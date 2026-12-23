@@ -172,8 +172,30 @@ func material(slot: String, tier: int) -> Material:
 			s.albedo_color = Color(0.02, 0.015, 0.01)
 	if tone.a > 0.0 and slot in ["cloth", "face", "crest"]:          # poor cloth is faded, rich cloth deep
 		s.albedo_color = s.albedo_color.lerp(tone.darkened(0.08 * tier), 0.55 + 0.1 * minf(tier, 3))
+	_grain(s, slot)
 	_mats[key] = s
 	return s
+
+
+## Pattern and bumps of a material, and the soft shade that the factory left in the vertex colours. [picture, repeats, bump, light]
+const GRAIN: Dictionary = {
+	"hair": ["strand", Vector3(1, 1.6, 1), 0.45, 1.3], "cloth": ["cloth", Vector3(3, 2.2, 1), 0.9, 1.45], "linen": ["cloth", Vector3(6, 6, 1), 0.8, 1.45], "crest": ["strand", Vector3(9, 4, 1), 1.0, 1.7],
+	"leather": ["leather", Vector3(4, 4, 1), 0.25, 1.4], "metal": ["metal", Vector3(2.5, 2.5, 1), 0.10, 1.2], "trim": ["metal", Vector3(4, 4, 1), 0.12, 1.2],
+	"wood": ["strand", Vector3(5, 1.2, 1), 0.6, 1.6], "face": ["leather", Vector3(2, 2, 1), 0.2, 1.35],
+}
+
+
+func _grain(s: StandardMaterial3D, slot: String) -> void:
+	s.vertex_color_use_as_albedo = true
+	if not GRAIN.has(slot):
+		return
+	var g: Array = GRAIN[slot]
+	s.albedo_texture = load("res://assets/arena/%s.webp" % g[0])
+	s.albedo_color = Color(s.albedo_color.r * g[3], s.albedo_color.g * g[3], s.albedo_color.b * g[3])
+	s.uv1_scale = g[1]
+	s.normal_enabled = true
+	s.normal_texture = load("res://assets/arena/%s_n.webp" % g[0])
+	s.normal_scale = g[2]
 
 
 const SKIN_TINT: Dictionary = {"pale": Color(0.88, 0.80, 0.77), "fair": Color(0.86, 0.73, 0.65), "olive": Color(0.74, 0.60, 0.49), "tan": Color(0.62, 0.47, 0.36), "brown": Color(1.2, 1.0, 0.85), "dark": Color(0.95, 0.87, 0.80), "black": Color(0.72, 0.68, 0.66)}

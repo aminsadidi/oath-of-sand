@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/mace_t3.svg-b09f9c7ceb2a5cfd6653f3f27617d995.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.82
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

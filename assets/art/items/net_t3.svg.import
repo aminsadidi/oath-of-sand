@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/net_t3.svg-410f64c9755f5aafc33b0bb4a5086b9f.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.82
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

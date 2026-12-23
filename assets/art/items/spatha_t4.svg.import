@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/spatha_t4.svg-bc51e95386a9a2647d3fc750a1c1f62
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.82
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

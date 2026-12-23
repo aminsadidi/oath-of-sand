@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/bed.webp-f8e8528ec376f8ba57c423d2be10c51d.cte
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

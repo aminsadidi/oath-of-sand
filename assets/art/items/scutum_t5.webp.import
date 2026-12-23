@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/scutum_t5.webp-4365b7dcd0f6d0a88a878733e2f967
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.82
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -237,6 +237,36 @@ def dress(body,rig,kind):
     sock('helmet','head',Matrix.Translation((0,cy-.004,top)))
 def t_strap(c,ank): return c.z<ank+.03 and math.sin(c.y*150)>.1
 
+# ---------------------------------------------------------------- surface: where cloth, leather and hair patterns lie, and soft shade in the hollows
+def lay(o,head=None):
+    """UV in metres: a box around the thing; hair runs down from the crown."""
+    me=o.data; uv=me.uv_layers.active or me.uv_layers.new(name='UVMap'); hair=me.materials[0] and me.materials[0].name=='hair'
+    for p in me.polygons:
+        n=p.normal; ax=max(range(3),key=lambda i:abs(n[i])); u0=None
+        for l in p.loop_indices:
+            c=me.vertices[me.loops[l].vertex_index].co
+            if hair and head:
+                u=math.atan2(c.x,c.y-head.y)/(2*math.pi); u0=u if u0 is None else u0
+                if u-u0>.5: u-=1
+                elif u0-u>.5: u+=1
+                uv.data[l].uv=(u,head.z-c.z)
+            else: uv.data[l].uv=((c.y,c.z) if ax==0 else (c.x,c.z) if ax==1 else (c.x,c.y))
+def shade(objs,reach=.22,rays=40):
+    """Ambient shade per vertex, each thing alone, kept in the vertex colours."""
+    from mathutils.bvhtree import BVHTree
+    rnd=np.random.default_rng(4); d=rnd.normal(size=(rays,3)); d/=np.linalg.norm(d,axis=1)[:,None]; d=[Vector(x) for x in d]
+    for o in objs:
+        me=o.data; bm=bmesh.new(); bm.from_mesh(me); bm.normal_update(); tree=BVHTree.FromBMesh(bm); col=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); me.color_attributes.active_color=col; me.color_attributes.render_color_index=0
+        for v in bm.verts:
+            hit=0.; al=0.; at=v.co+v.normal*.004
+            for q in d:
+                k=q.dot(v.normal)
+                if k<0: q=-q; k=-k
+                al+=k; r=tree.ray_cast(at,q,reach)
+                if r[0] is not None: hit+=k*(1-r[3]/reach)
+            a=1-min(1,(2.1 if o.name=='body' else 1.25)*hit/max(al,1e-6)); a=a**1.35 if o.name=='body' else a; col.data[v.index].color=(a,a,a,1)
+        bm.free()
+
 if __name__=='__main__':
     for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
     kind,out=sys.argv[2:4]; os.makedirs(os.path.dirname(os.path.abspath(out)),exist_ok=True); bpy.context.scene.render.fps=30
@@ -250,6 +280,11 @@ if __name__=='__main__':
             if o.type=='MESH' and o.name=='body':
                 e=[lathe('eye',[(0.0,-.0125),(.0088,-.0088),(.0125,0),(.0088,.0088),(0.0,.0125)],10,'eye') for _ in range(0)]
         anim=dict(export_animation_mode='NLA_TRACKS',export_optimize_animation_size=True)
+    worn=[o for o in bpy.data.objects if o.type=='MESH']
+    hz=next((o for o in worn if o.name=='body'),None); hz=max((v.co for v in hz.data.vertices),key=lambda c:c.z).copy() if hz else None
+    for o in worn:
+        if o.name!='body': lay(o,hz)
+    shade(worn)
     print('tris',{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects if o.type=='MESH'})
-    bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_image_format='NONE',export_morph=False,export_yup=True,export_animations=bool(anim),**anim)
+    bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_image_format='NONE',export_morph=False,export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_animations=bool(anim),**anim)
     print('OUT',out,os.path.getsize(out)//1024,'KB')

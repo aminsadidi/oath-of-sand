@@ -5,6 +5,7 @@ cd "$(dirname "$0")/../.."
 mkdir -p assets/arena
 python tools/factory/looks.py
 python tools/factory/skins.py "$1" assets/arena
+python tools/factory/cloth.py assets/arena
 python tools/factory/fighters.py "$1" gear assets/arena/gear.glb | grep -E "OUT"      # first one alone: it installs the add-on
 python tools/factory/fighters.py "$1" man assets/arena/man.glb | grep -E "OUT"
 pids=()

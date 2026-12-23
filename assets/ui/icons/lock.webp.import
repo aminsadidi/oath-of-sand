@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/lock.webp-fb52c30f233e171ca0f0f5c472e1d0ea.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
