@@ -54,11 +54,16 @@ static func plate(id: String, pad: float = 16.0, rim: Color = Color.TRANSPARENT)
 	return p
 
 
+## Nothing smaller than 11 sp on a phone (the screen is 720 units = 360 dp wide); the steps between small sizes stay.
+static func readable(size: int) -> int:
+	return size if size >= 26 else roundi(lerpf(22.0, 26.0, clampf((size - 16) / 10.0, 0.0, 1.0)))
+
+
 static func label(t: String, size: int = 24, c: Color = SAND, font: Font = TEXT) -> Label:
 	var l: Label = Label.new()
 	l.text = Fa.digits(t)
 	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", readable(size))
 	l.add_theme_color_override("font_color", c)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -78,7 +83,7 @@ static func button(t: String, call: Callable, kind: String = "dark", size: int =
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size.y = 76
 	b.add_theme_font_override("font", BOLD)
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", readable(size))
 	var ink: Color = Color("3a1c05") if kind == "gold" else SAND
 	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var pl: Plate = Plate.of("off" if st == "disabled" else kind + "_down" if st.contains("pressed") else kind, 12)
