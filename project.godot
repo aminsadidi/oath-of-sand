@@ -1,0 +1,49 @@
+config_version=5
+
+[application]
+
+config/name="Oath of Sand"
+config/description="مدیریت مدرسه‌ی گلادیاتوری"
+config/version="0.1.0"
+run/main_scene="res://src/ui/main.tscn"
+config/quit_on_go_back=false
+config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0.09, 0.06, 0.05, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+App="*res://src/ui/app.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=540
+window/size/window_height_override=960
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
+
+[gui]
+
+theme/custom_font="res://assets/fonts/vazirmatn/Vazirmatn-Medium.ttf"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/fallback="fa"
+locale/test="fa"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

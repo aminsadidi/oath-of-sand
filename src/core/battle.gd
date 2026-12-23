@@ -1,0 +1,588 @@
+class_name Battle
+extends RefCounted
+## One 3v3 fight, advanced 0.1 second at a time with step(). Same seed and same inputs give the same fight.
+## Whoever shows the fight reads `units` and the events returned by step(); the rules never wait for the screen.
+
+const W: float = 160.0
+const H: float = 96.0
+const ROUND_TICKS: int = 260
+const ROUNDS: int = 3
+const MAX_CROWD: int = 10
+const ORDER_KINDS: Array[String] = ["shout", "focus", "yield"]
+
+
+class Unit:
+	var i: int
+	var side: int
+	var slot: int
+	var g: Dictionary
+	var d: Dictionary
+	var ord: Dictionary
+	var x: float
+	var y: float
+	var hp: float
+	var max_hp: float
+	var st: float
+	var cd: float = 0.0
+	var ab: Dictionary = {}
+	var out: String = ""  ## "" fighting, "down", "yield"
+	var by: int = -1
+	var stun: int = 0
+	var net: int = 0
+	var disarm: int = 0
+	var wall: int = 0
+	var scare: int = 0
+	var bleed: float = 0.0
+	var fake: int = 0
+	var used: Dictionary = {}
+	var target: int = -1
+	var mult: float = 1.0
+	var block_add: float = 0.0
+	var brother: int = -1
+	var duo_cd: int = 90
+	var dealt: float = 0.0
+	var saves: int = 0
+	var shun: Array = []
+
+
+var rng: Pcg32
+var teams: Array
+var units: Array[Unit] = []
+var tick: int = 0
+var round_no: int = 1
+var round_over: bool = false
+var winner: int = -1
+var friendly: bool = false
+var cheer: Array[float] = [0.0, 0.0]
+var used_orders: Array = [{}, {}]
+var focus: Array[int] = [-1, -1]
+var _ev: Array = []
+
+
+## team: {id, name, glads:[3], orders:[3], smithy, bonds:{}}
+func _init(a: Dictionary, b: Dictionary, seed_value: int, opts: Dictionary = {}) -> void:
+	rng = Pcg32.new(seed_value)
+	teams = [a, b]
+	friendly = opts.get("friendly", false)
+	var hour: int = opts.get("hour", 19)
+	for side: int in 2:
+		var gl: Array = teams[side]["glads"]
+		for s: int in gl.size():
+			units.append(_unit(side, s, gl[s], teams[side]["orders"][s], int(teams[side].get("smithy", 0)), hour))
+		var pop: int = 0
+		for g: Dictionary in gl:
+			pop += int(g["pop"])
+		cheer[side] = minf(45.0, 10.0 + pop / 6.0)
+	for u: Unit in units:
+		_team_mods(u)
+
+
+func _unit(side: int, slot: int, g: Dictionary, ord: Dictionary, smithy: int, hour: int) -> Unit:
+	var u: Unit = Unit.new()
+	u.i = units.size()
+	u.side = side
+	u.slot = slot
+	u.g = g
+	u.d = Glad.derive(g, smithy)
+	u.ord = ord
+	var front: float = 26.0 if ord.get("row", "front") == "front" else 10.0
+	u.x = front if side == 0 else W - front
+	u.y = 18.0 + 30.0 * slot
+	u.max_hp = u.d["hp"]
+	u.hp = u.max_hp
+	u.st = float(u.d["stamina"]) * (0.6 + 0.4 * float(g["energy"]) / 100.0)
+	u.cd = rng.range_int(2, 12)
+	for a: String in g["abil"]:
+		u.ab[a] = rng.range_int(20, 90)
+	u.mult = 1.0 + (float(g["morale"]) - 60.0) / 500.0 - maxf(0.0, 50.0 - float(g["energy"])) / 250.0
+	if Glad.has(g, "night"):
+		u.mult += 0.12 if hour >= 19 else -0.08
+	if Glad.has(g, "omen"):
+		u.mult += 0.10 * int(g["omen"])
+	if g.get("weak", false):
+		u.mult -= 0.45
+	return u
+
+
+func _team_mods(u: Unit) -> void:
+	var foes: Array[Unit] = _side(1 - u.side)
+	var mine: int = Glad.power(u.g)
+	for f: Unit in foes:
+		if Glad.has(f.g, "muscle"):
+			u.mult -= 0.03
+		if int(f.g.get("former", 0)) != 0 and int(f.g["former"]) == int(teams[u.side].get("id", 0)):
+			if Glad.has(u.g, "soft"):
+				u.shun.append(f.i)
+	if Glad.has(u.g, "soft") and int(u.g.get("former", 0)) != 0 and int(u.g["former"]) == int(teams[1 - u.side].get("id", 0)):
+		for f: Unit in foes:
+			u.shun.append(f.i)
+	if u.shun.size() >= foes.size():
+		u.shun.clear()
+		u.mult -= 0.15
+	if Glad.has(u.g, "proud") and Glad.power(foes[u.slot % foes.size()].g) > mine:
+		u.mult += 0.10
+	if Glad.has(u.g, "grudge") and int(teams[1 - u.side].get("id", 0)) in u.g["lost_to"]:
+		u.mult += 0.15
+	for m: Unit in _side(u.side):
+		if m == u:
+			continue
+		if Glad.has(m.g, "leader"):
+			u.mult += 0.05
+		var b: int = int(teams[u.side].get("bonds", {}).get(bond_key(u.g["id"], m.g["id"]), 0))
+		if b >= 80:
+			u.brother = m.i
+		if b >= 50:
+			u.block_add += 4.0
+		elif b <= -60:
+			u.mult -= 0.05
+
+
+static func bond_key(a: int, b: int) -> String:
+	return "%d|%d" % [mini(a, b), maxi(a, b)]
+
+
+func _side(s: int) -> Array[Unit]:
+	var r: Array[Unit] = []
+	for u: Unit in units:
+		if u.side == s:
+			r.append(u)
+	return r
+
+
+func alive(s: int) -> Array[Unit]:
+	var r: Array[Unit] = []
+	for u: Unit in units:
+		if u.side == s and u.out == "":
+			r.append(u)
+	return r
+
+
+func _e(type: String, a: int, b: int = -1, v: int = 0) -> void:
+	_ev.append({"k": tick, "t": type, "a": a, "b": b, "v": v})
+
+
+## Opening moves (tricks and poems). Call once before the first step.
+func open() -> Array:
+	_ev = []
+	for u: Unit in units:
+		if Glad.has(u.g, "poet"):
+			var liked: bool = rng.range_int(0, 1) == 1
+			cheer[u.side] = clampf(cheer[u.side] + (20.0 if liked else -12.0), 0.0, 100.0)
+			_e("poem", u.i, -1, 1 if liked else 0)
+		if Glad.has(u.g, "trick"):
+			var f: Array[Unit] = _side(1 - u.side)
+			var t: Unit = f[rng.range_int(0, f.size() - 1)]
+			t.stun = maxi(t.stun, 18)
+			cheer[u.side] = maxf(0.0, cheer[u.side] - 6.0)
+			_e("trick", u.i, t.i)
+	return _ev
+
+
+func next_round() -> void:
+	round_no += 1
+	round_over = false
+	for u: Unit in units:
+		if u.out == "":
+			u.st = minf(float(u.d["stamina"]), u.st + float(u.d["stamina"]) * 0.35)
+			u.bleed = 0.0
+
+
+## The owner's orders between rounds. Each kind works once per fight.
+func order(side: int, kind: String, arg: int = -1) -> bool:
+	if used_orders[side].has(kind) or winner >= 0:
+		return false
+	match kind:
+		"shout":
+			var u: Unit = units[arg]
+			if u.side != side or u.out != "":
+				return false
+			u.st = float(u.d["stamina"])
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.08)
+			_e("shout", arg)
+		"focus":
+			if units[arg].side == side or units[arg].out != "":
+				return false
+			focus[side] = arg
+		"yield":
+			for u: Unit in alive(side):
+				if not _never_yields(u):
+					_leave(u, "yield", -1)
+			_check_end()
+		_:
+			return false
+	used_orders[side][kind] = true
+	return true
+
+
+## Spectators push the meter; it falls back over time, so cheering has to go on.
+func add_cheer(side: int, amount: float) -> void:
+	cheer[side] = clampf(cheer[side] + amount, 0.0, 100.0)
+
+
+func give_water(side: int) -> void:
+	for u: Unit in alive(side):
+		u.st = minf(float(u.d["stamina"]), u.st + 18.0)
+	_e("water", side)
+
+
+func _never_yields(u: Unit) -> bool:
+	return Glad.has(u.g, "oath") or Glad.has(u.g, "blood") or int(u.g["loyalty"]) < 15
+
+
+func step() -> Array:
+	_ev = []
+	if round_over or winner >= 0:
+		return _ev
+	tick += 1
+	for s: int in 2:
+		cheer[s] = maxf(0.0, cheer[s] - 0.06)
+	var start: int = tick % units.size()
+	for n: int in units.size():
+		var u: Unit = units[(start + n) % units.size()]
+		if u.out == "" and winner < 0:
+			_act(u)
+	if winner < 0 and tick >= ROUND_TICKS * round_no:
+		round_over = true
+		if round_no >= ROUNDS:
+			_judge()
+	return _ev
+
+
+func _act(u: Unit) -> void:
+	u.cd -= float(u.d["speed"]) / 100.0
+	u.duo_cd -= 1
+	for k: String in ["stun", "net", "disarm", "wall", "scare"]:
+		if int(u.get(k)) > 0:
+			u.set(k, int(u.get(k)) - 1)
+	if u.bleed > 0.0:
+		var b: float = minf(u.bleed, u.max_hp * 0.004)
+		u.bleed -= b
+		_hurt(u, b, null)
+		if u.out != "":
+			return
+	if u.fake > 0:
+		u.fake -= 1
+		if u.fake == 0:
+			var near: Unit = _pick_target(u)
+			if near:
+				u.x = near.x + (6.0 if near.side == 1 else -6.0)
+				u.y = clampf(near.y + 5.0, 4.0, H - 4.0)
+				_e("rise", u.i, near.i)
+				_strike(u, near, 1.7, true)
+		return
+	if u.stun > 0:
+		return
+	u.st = minf(float(u.d["stamina"]), u.st + 0.55)
+	if u.ab.has("second_wind") and not u.used.has("second_wind") and u.st < 15.0:
+		u.used["second_wind"] = true
+		u.st = float(u.d["stamina"])
+		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12)
+		_e("second_wind", u.i)
+	var t: Unit = _pick_target(u)
+	if not t:
+		return
+	u.target = t.i
+	var dist: float = _dist(u, t)
+	_abilities(u, t, dist)
+	if u.out != "" or t.out != "" or winner >= 0:
+		return
+	if dist > float(u.d["reach"]):
+		if u.net == 0:
+			var sp: float = (0.75 + float(u.g["agi"]) / 130.0) * (0.7 if u.st < 12.0 else 1.0)
+			if u.ord.get("style", "bal") == "def" and tick < 90:
+				sp *= 0.45
+			_move(u, t.x, t.y, minf(sp, dist - float(u.d["reach"]) + 0.5))
+	elif u.cd <= 0.0 and u.disarm == 0:
+		var style: String = u.ord.get("style", "bal")
+		var cost: float = 7.0 + float(u.d["cd"]) * 0.25 + (2.0 if Glad.has(u.g, "showman") else 0.0) + (1.5 if style == "aggr" else 0.0)
+		if u.st < cost:
+			return
+		u.st -= cost
+		u.cd = float(u.d["cd"]) * (1.15 if style == "def" else 1.0)
+		if u.brother >= 0 and u.duo_cd <= 0 and units[u.brother].out == "" and units[u.brother].fake == 0:
+			u.duo_cd = 130
+			_e("duo", u.i, u.brother)
+			_strike(u, t, 1.35, true)
+			if t.out == "":
+				_strike(units[u.brother], t, 0.9, true)
+		else:
+			_strike(u, t, 1.0, false)
+	for o: Unit in units:
+		if o != u and o.out == "" and _dist(o, u) < 7.0 and u.net == 0:
+			_move(u, u.x + (u.x - o.x) + 0.1 * (u.i - o.i), u.y + (u.y - o.y) + 0.2 * (u.i - o.i), 0.5)
+
+
+func _abilities(u: Unit, t: Unit, dist: float) -> void:
+	for a: String in u.ab:
+		var cd: int = int(DB.c()["abilities"][a]["cd"])
+		if cd == 0:
+			continue
+		u.ab[a] = int(u.ab[a]) - 1
+		if int(u.ab[a]) > 0:
+			continue
+		var ok: bool = true
+		match a:
+			"net_trap":
+				ok = int(u.d["net"]) > 0 and dist < 45.0
+				if ok:
+					if int(t.d["antinet"]) > 0:
+						_e("net_fail", u.i, t.i)
+					else:
+						t.net = 32
+						t.stun = maxi(t.stun, 14)
+						_e("net_trap", u.i, t.i)
+			"shield_wall":
+				ok = dist < 45.0
+				if ok:
+					u.wall = 40
+					var m: Unit = _nearest(u, alive(u.side))
+					if m:
+						m.wall = 40
+					_e("shield_wall", u.i)
+			"charge":
+				ok = dist > 24.0 and dist < 90.0 and u.net == 0
+				if ok:
+					_move(u, t.x, t.y, dist - 9.0)
+					_e("charge", u.i, t.i)
+					_strike(u, t, 1.45, false)
+			"deep_cut":
+				ok = dist <= float(u.d["reach"]) and u.disarm == 0
+				if ok:
+					t.bleed += float(u.d["dmg"]) * 1.1
+					_e("deep_cut", u.i, t.i)
+			"war_cry":
+				ok = dist < 40.0
+				if ok:
+					for f: Unit in alive(1 - u.side):
+						if _dist(u, f) < 45.0:
+							f.scare = 40
+					_e("war_cry", u.i)
+			"disarm":
+				ok = dist < 22.0
+				if ok:
+					t.disarm = 30
+					_e("disarm", u.i, t.i)
+			"whirl":
+				ok = dist < 24.0 and u.disarm == 0
+				if ok:
+					_e("whirl", u.i)
+					for f: Unit in alive(1 - u.side):
+						if f.fake == 0 and _dist(u, f) < 28.0 and winner < 0:
+							_strike(u, f, 0.85, true)
+		u.ab[a] = cd if ok else 5
+
+
+func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
+	if t.out != "" or t.fake > 0:
+		return
+	if not sure:
+		for m: Unit in alive(t.side):
+			if m != t and Glad.has(m.g, "devoted") and m.stun == 0 and m.fake == 0 and _dist(m, t) < 24.0 and rng.range_int(1, 100) <= 22:
+				_e("guard", m.i, t.i)
+				m.saves += 1
+				t = m
+				break
+		var dodge: float = float(t.d["dodge"]) - float(u.d["precise"])
+		if t.net > 0 or t.stun > 0:
+			dodge = 0.0
+		if rng.range_int(1, 1000) <= int(clampf(dodge, 0.0, 45.0) * 10.0):
+			_e("dodge", t.i, u.i)
+			return
+		var block: float = float(t.d["block"]) + t.block_add + (25.0 if t.wall > 0 else 0.0)
+		match str(t.ord.get("style", "bal")):
+			"def": block += 9.0
+			"aggr": block -= 5.0
+		if Glad.has(t.g, "calm") and t.hp < t.max_hp * 0.3:
+			block += 15.0
+		if t.stun > 0:
+			block *= 0.3
+		if rng.range_int(1, 1000) <= int(clampf(block, 0.0, 70.0) * 10.0):
+			t.st = maxf(0.0, t.st - 2.0)
+			_e("block", t.i, u.i)
+			if t.ab.has("riposte") and rng.range_int(1, 100) <= 40 and _dist(t, u) <= float(t.d["reach"]) + 6.0:
+				_e("riposte", t.i, u.i)
+				_strike(t, u, 0.7, true)
+			return
+	var dmg: float = float(u.d["dmg"]) * power * u.mult * float(rng.range_int(82, 118)) / 100.0
+	var classes: Dictionary = DB.c()["classes"]
+	if classes[u.g["cls"]]["beats"] == t.g["cls"]:
+		dmg *= 1.14
+	elif classes[t.g["cls"]]["beats"] == u.g["cls"]:
+		dmg *= 0.92
+	match str(u.ord.get("style", "bal")):
+		"aggr": dmg *= 1.09
+		"def": dmg *= 0.90
+	if Glad.has(u.g, "loner") and alive(u.side).size() == 1:
+		dmg *= 1.3
+	if Glad.has(t.g, "muscle"):
+		dmg *= 0.92
+	if u.scare > 0:
+		dmg *= 0.8
+	dmg *= 1.0 + cheer[u.side] / 100.0 * MAX_CROWD / 100.0 * (2.0 if u.ab.has("roar") else 1.0)
+	var crit: bool = rng.range_int(1, 100) <= int(u.d["crit"])
+	if crit:
+		dmg *= 1.75
+	var armor: float = float(t.d["armor"]) * (100.0 - minf(80.0, float(u.d["pierce"]))) / 100.0
+	dmg *= 300.0 / (300.0 + armor)
+	if int(u.d["bleed"]) > 0:
+		t.bleed += dmg * float(u.d["bleed"]) / 100.0
+	if int(u.d["stun"]) > 0 and rng.range_int(1, 100) <= int(u.d["stun"]):
+		t.stun = maxi(t.stun, 12)
+		_e("stun", u.i, t.i)
+	u.dealt += minf(dmg, t.hp)
+	_e("crit" if crit else "hit", u.i, t.i, int(maxf(1.0, dmg)))
+	if crit:
+		add_cheer(u.side, 3.0)
+	_hurt(t, dmg, u)
+
+
+func _hurt(t: Unit, dmg: float, by: Unit) -> void:
+	t.hp -= dmg
+	if by:
+		t.by = by.i
+	if t.hp <= 0.0 and t.ab.has("last_breath") and not t.used.has("last_breath"):
+		t.used["last_breath"] = true
+		t.hp = 1.0
+		t.bleed = 0.0
+		t.st = float(t.d["stamina"])
+		add_cheer(t.side, 12.0)
+		_e("last_breath", t.i)
+		return
+	if t.hp <= 0.0:
+		t.hp = 0.0
+		_leave(t, "down", t.by)
+		return
+	if t.ab.has("play_dead") and not t.used.has("play_dead") and t.hp < t.max_hp * 0.35 and alive(t.side).size() > 1:
+		t.used["play_dead"] = true
+		t.fake = 30
+		t.bleed = 0.0
+		_e("play_dead", t.i)
+		return
+	var lim: float = float(t.ord.get("yield", 15)) / 100.0
+	if Glad.has(t.g, "coward"):
+		lim = maxf(lim, 0.35)
+	if lim > 0.0 and t.hp < t.max_hp * lim and not _never_yields(t):
+		_leave(t, "yield", t.by)
+
+
+func _leave(u: Unit, how: String, by: int) -> void:
+	u.out = how
+	u.by = by
+	_e(how, u.i, by)
+	_check_end()
+
+
+func _check_end() -> void:
+	for s: int in 2:
+		if alive(s).is_empty() and winner < 0:
+			winner = 1 - s
+			_e("end", winner)
+
+
+func _judge() -> void:
+	var share: Array[float] = [0.0, 0.0]
+	for u: Unit in units:
+		if u.out == "":
+			share[u.side] += u.hp / u.max_hp
+	winner = 0 if share[0] > share[1] or (share[0] == share[1] and rng.range_int(0, 1) == 0) else 1
+	_e("judge", winner)
+	_e("end", winner)
+
+
+func _pick_target(u: Unit) -> Unit:
+	var foes: Array[Unit] = []
+	for f: Unit in alive(1 - u.side):
+		if f.fake == 0 and not (f.i in u.shun):
+			foes.append(f)
+	if foes.is_empty():
+		for f: Unit in alive(1 - u.side):
+			if f.fake == 0:
+				foes.append(f)
+	if foes.is_empty():
+		return null
+	var loyal: bool = int(u.g["loyalty"]) >= 15
+	if loyal and focus[u.side] >= 0:
+		for f: Unit in foes:
+			if f.i == focus[u.side]:
+				return f
+	var want: String = u.ord.get("target", "near") if loyal else "near"
+	var best: Unit = null
+	var best_v: float = 1e9
+	for f: Unit in foes:
+		var v: float = _dist(u, f)
+		match want:
+			"weak": v = v * 0.4 + f.hp / f.max_hp * 60.0 + float(f.d["armor"]) * 0.08
+			"strong": v = v * 0.4 - float(f.d["dmg"]) * 1.5
+			"mark": v = v * 0.3 + (0.0 if f.slot == int(u.ord.get("mark", u.slot)) else 80.0)
+			"guard":
+				var al: Unit = _side(u.side)[int(u.ord.get("mark", 0)) % _side(u.side).size()]
+				v = _dist(al, f) if al != u and al.out == "" else v
+		if f.i == u.target:
+			v -= 8.0
+		if v < best_v:
+			best_v = v
+			best = f
+	return best
+
+
+func _nearest(u: Unit, list: Array[Unit]) -> Unit:
+	var best: Unit = null
+	for m: Unit in list:
+		if m != u and (not best or _dist(u, m) < _dist(u, best)):
+			best = m
+	return best
+
+
+func _dist(a: Unit, b: Unit) -> float:
+	return sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
+
+
+func _move(u: Unit, tx: float, ty: float, amount: float) -> void:
+	var dx: float = tx - u.x
+	var dy: float = ty - u.y
+	var l: float = sqrt(dx * dx + dy * dy)
+	if l < 0.01:
+		return
+	u.x = clampf(u.x + dx / l * amount, 5.0, W - 5.0)
+	u.y = clampf(u.y + dy / l * amount, 6.0, H - 6.0)
+
+
+## Chance (percent) that a beaten fighter dies. Yielding always saves a life.
+func death_chance(u: Unit, mercy: int = 0) -> int:
+	if friendly or u.out != "down":
+		return 0
+	if u.by >= 0 and Glad.has(units[u.by].g, "noble"):
+		return 0
+	var c: int = 30 if u.side != winner else 16
+	c -= int(u.d["survive"]) / 2 + mini(12, int(u.g["pop"]) / 6) + mercy
+	if u.by >= 0 and Glad.has(units[u.by].g, "blood"):
+		c += 8
+	return clampi(c, 2, 45)
+
+
+## Runs to the end without a viewer. `auto` = the computer gives sensible orders between rounds.
+func run_all() -> void:
+	open()
+	while winner < 0:
+		step()
+		if round_over and winner < 0:
+			for s: int in 2:
+				auto_orders(s)
+			if winner < 0:
+				next_round()
+
+
+func auto_orders(s: int) -> void:
+	var tired: Unit = null
+	for u: Unit in alive(s):
+		if not tired or u.st < tired.st:
+			tired = u
+	if tired and tired.st < 45.0:
+		order(s, "shout", tired.i)
+
+
+func result() -> Dictionary:
+	var r: Dictionary = {"winner": winner, "ticks": tick, "units": []}
+	for u: Unit in units:
+		r["units"].append({"id": u.g["id"], "side": u.side, "out": u.out, "by": units[u.by].g["id"] if u.by >= 0 else -1, "hp": int(100.0 * u.hp / u.max_hp), "dealt": int(u.dealt), "saves": u.saves, "st": int(u.st), "death": death_chance(u)})
+	return r
