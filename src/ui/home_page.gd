@@ -652,19 +652,7 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 	if out.has("cleared") and not own and not win and int(out["cleared"]) > 0:
 		title = "برگشتند، با دست پر"
 	var box: VBoxContainer = m.pop(title, m.refresh)
-	var h: Control = Control.new()
-	h.custom_minimum_size.y = 190
-	var ray: ColorRect = Fx.rays(Color(1.0, 0.75, 0.25, 0.9) if win or own else Color(0.8, 0.12, 0.06, 0.7), 0)
-	var ic: TextureRect = UI.icon("dummy" if own else "laurel" if win else "skull", 0)
-	for x: Array in [[ray, 190], [ic, 88]]:
-		h.add_child(x[0])
-		x[0].set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		x[0].offset_left = -x[1]
-		x[0].offset_right = x[1]
-		x[0].offset_top = -x[1]
-		x[0].offset_bottom = x[1]
-	box.add_child(h)
-	Fx.pulse(ic, 1.05, 0.9)
+	box.add_child(_emblem("dummy" if own else "laurel" if win else "skull", win or own))
 	if win and not own:
 		Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.42), 90)
 	if int(out["coins"]) > 0 or out.has("gems"):
@@ -681,18 +669,7 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 		if not u.g.has("beast") and (not best or u.dealt + (120.0 if u.side == b.winner else 0.0) > best.dealt + (120.0 if best.side == b.winner else 0.0)):
 			best = u
 	if best and b.units.size() > 2:
-		var bp: PanelContainer = UI.plate("panel_gold", 12)
-		var br: HBoxContainer = UI.row(14)
-		br.add_child(UI.portrait(best.g, 104, UI.GOLD))
-		var bc: VBoxContainer = UI.col(0)
-		UI.grow(bc)
-		bc.add_child(UI.bright("بهترین میدان", 21, UI.GOLD))
-		bc.add_child(UI.bright(best.g["name"], 31, UI.SAND, UI.TITLE))
-		bc.add_child(UI.label("از «%s»، ضربه %d" % [b.teams[best.side]["name"], int(best.dealt)], 20, Color("e8c98c"), UI.BOLD))
-		br.add_child(bc)
-		br.add_child(UI.icon("star", 66))
-		bp.add_child(br)
-		box.add_child(bp)
+		box.add_child(_hero("بهترین میدان", best.g, "از «%s»، ضربه %d" % [b.teams[best.side]["name"], int(best.dealt)]))
 	for u: Battle.Unit in b.units:
 		if int(b.teams[u.side]["id"]) != Game.ME:
 			continue
@@ -737,16 +714,82 @@ static func _end(m: Main) -> void:
 	box.add_child(UI.button("صبح شد", m.close, "gold"))
 
 
+## A big picture with turning rays behind it.
+static func _emblem(icon: String, good: bool) -> Control:
+	var h: Control = Control.new()
+	h.custom_minimum_size.y = 220
+	var ray: ColorRect = Fx.rays(Color(1.0, 0.75, 0.25, 0.9) if good else Color(0.8, 0.12, 0.06, 0.7), 0)
+	var ic: TextureRect = UI.icon(icon, 0)
+	for x: Array in [[ray, 190], [ic, 88]]:
+		h.add_child(x[0])
+		x[0].set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		x[0].offset_left = -x[1]
+		x[0].offset_right = x[1]
+		x[0].offset_top = -x[1]
+		x[0].offset_bottom = x[1]
+	Fx.pulse(ic, 1.05, 0.9)
+	return h
+
+
+## The season is over: what it brought, who carried it, who stayed on the sand.
 static func _season(m: Main, e: Dictionary) -> void:
+	var g: Game = App.game
+	var up: int = int(e["old"]) - int(e["new"])
+	var good: bool = int(e["rank"]) <= 3 or up > 0
 	App.sfx("win" if int(e["rank"]) <= 5 else "lose", -4.0)
 	var box: VBoxContainer = m.pop("پایان فصل %d" % e["season"], func() -> void: m.go("home"))
-	box.add_child(UI.label("جایگاه %d از ۱۰" % e["rank"], 44, UI.SAND, UI.TITLE))
-	var up: int = int(e["old"]) - int(e["new"])
+	box.add_child(_emblem("trophy" if int(e["rank"]) == 1 else "laurel" if good else "skull" if up < 0 else "league", good or up == 0))
+	if good:
+		Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.3), 120)
+	var t: Label = Fx.title("قهرمان لیگ!" if int(e["rank"]) == 1 else "جایگاه %d از ۱۰" % e["rank"], 46)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
 	var ln: String = DB.c()["leagues"][int(e["new"]) - 1]["name"]
-	box.add_child(UI.wrap("به %s صعود کردی! حریف‌ها قوی‌ترند، جایزه‌ها هم بزرگ‌ترند." % ln if up > 0 else "به %s سقوط کردی. دوباره می‌سازیمش." % ln if up < 0 else "در %s ماندی." % ln, 25, UI.GREEN if up > 0 else UI.MUTED, UI.BOLD))
-	box.add_child(UI.wrap("قهرمان: «%s»" % e["champion"], 23))
+	var w: Label = UI.wrap("به %s صعود کردی! حریف‌ها قوی‌ترند، جایزه‌ها هم بزرگ‌ترند." % ln if up > 0 else "به %s سقوط کردی. دوباره می‌سازیمش." % ln if up < 0 else "در %s ماندی." % ln, 25, UI.GREEN if up > 0 else UI.SAND, UI.BOLD)
+	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(w)
 	var r: HBoxContainer = UI.row(24)
-	r.add_child(UI.money(int(e["coins"]), "coin", 30))
-	r.add_child(UI.money(int(e["gems"]), "gem", 30))
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_child(UI.money(int(e["coins"]), "coin", 34))
+	r.add_child(UI.money(int(e["gems"]), "gem", 34))
 	box.add_child(r)
-	box.add_child(UI.button("فصل تازه", m.close, "gold"))
+	if e.has("top"):
+		var f: HFlowContainer = UI.flow(8)
+		f.alignment = FlowContainer.ALIGNMENT_CENTER
+		for x: String in ["%d برد، %d باخت" % [e["w"], e["l"]], "جام: جایگاه %d" % e["cup"], "رودررو با %s: %d به %d" % [Fate.rival(g)["owner"], Fate.rival(g)["won"], Fate.rival(g)["lost"]]]:
+			f.add_child(UI.chip(x))
+		box.add_child(f)
+		var tb: PanelContainer = UI.plate("panel", 12)
+		var tc: VBoxContainer = UI.col(6)
+		for i: int in e["top"].size():
+			var x: Dictionary = e["top"][i]
+			var h: HBoxContainer = UI.row(12)
+			h.add_child(UI.bright(str(i + 1), 28, [UI.GOLD, Color("c9c9cf"), Color("c98a52")][i], UI.TITLE))
+			h.add_child(LeaguePage.badge(x, 46))
+			h.add_child(UI.grow(UI.label(x["name"], 23, UI.GOLD if int(x["id"]) == Game.ME else UI.SAND, UI.BOLD)))
+			h.add_child(UI.label("%d امتیاز" % x["pts"], 20, UI.MUTED))
+			tc.add_child(h)
+		tb.add_child(tc)
+		box.add_child(tb)
+		var star: Dictionary = g.glad(int(e["star"].get("id", 0)))
+		if not star.is_empty() and int(e["star"]["wins"]) > 0:
+			box.add_child(_hero("مرد فصل" if not star["woman"] else "زن فصل", star, "%d برد در این فصل" % e["star"]["wins"]))
+		if not e["fell"].is_empty():
+			box.add_child(UI.wrap("روی شن ماندند: %s" % "، ".join(e["fell"]), 21, UI.MUTED))
+	box.add_child(UI.button("فصل تازه", m.close, "gold", 30))
+
+
+static func _hero(head: String, g: Dictionary, note: String) -> Control:
+	var bp: PanelContainer = UI.plate("panel_gold", 12)
+	var br: HBoxContainer = UI.row(14)
+	br.add_child(UI.portrait(g, 104, UI.GOLD))
+	var bc: VBoxContainer = UI.col(0)
+	UI.grow(bc)
+	bc.add_child(UI.bright(head, 21, UI.GOLD))
+	bc.add_child(UI.bright(g["name"], 31, UI.SAND, UI.TITLE))
+	bc.add_child(UI.label(note, 20, Color("e8c98c"), UI.BOLD))
+	br.add_child(bc)
+	br.add_child(UI.icon("star", 66))
+	bp.add_child(br)
+	return bp
+

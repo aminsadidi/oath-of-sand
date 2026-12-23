@@ -1357,6 +1357,17 @@ func _night_bonds() -> void:
 				add_bond(l[i], l[j], by)
 
 
+## The fighter with the most wins since the last season: {"id", "wins"}. Also resets the counting for the next one.
+func _season_star() -> Dictionary:
+	var best: Dictionary = {}
+	for g: Dictionary in s["glads"]:
+		var n: int = int(g["wins"]) - int(g.get("wins_then", 0))
+		if best.is_empty() or n > int(best["wins"]):
+			best = {"id": g["id"], "wins": n}
+		g["wins_then"] = g["wins"]
+	return best
+
+
 func _end_season() -> void:
 	var t: Array = table()
 	var me: int = rank_of(ME)
@@ -1373,7 +1384,9 @@ func _end_season() -> void:
 		s["titles"] += 1
 		for g: Dictionary in s["glads"]:
 			change(g, "loyalty", 15 if g["wish"] == "glory" else 5)
-	s["season_end"] = {"rank": me, "gems": gems, "coins": coins, "old": old, "new": s["league"], "champion": t[0]["name"], "season": s["season"]}
+	s["season_end"] = {"rank": me, "gems": gems, "coins": coins, "old": old, "new": s["league"], "champion": t[0]["name"], "season": s["season"], "w": s["teams"][0]["w"], "l": s["teams"][0]["l"], "cup": s["cup"].get("place", 0),
+		"top": t.slice(0, 3).map(func(x: Dictionary) -> Dictionary: return {"id": x["id"], "name": x["name"], "pts": x["pts"], "glads": []}),
+		"star": _season_star(), "fell": s["hall"].filter(func(h: Dictionary) -> bool: return h["why"] == "dead" and h["season"] == s["season"]).map(func(h: Dictionary) -> String: return h["name"])}
 	news("فصل تمام شد. قهرمان «%s»: «%s»." % [DB.c()["leagues"][old - 1]["name"], t[0]["name"]])
 	var carry: Array = []
 	for i: int in t.size():

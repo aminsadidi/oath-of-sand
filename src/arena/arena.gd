@@ -28,6 +28,7 @@ var _look: Vector3 = Vector3.ZERO
 var _dist: float = 13.0
 var _crowd: MultiMeshInstance3D
 var _mood: String = "clear"
+var _spot: int = 0
 var _slow: float = 0.0               ## seconds left of slow motion
 var _star: Actor                     ## who the camera is on meanwhile
 var tones: Array[Color] = [Color.TRANSPARENT, Color.TRANSPARENT]   ## colour of each side's clothes
@@ -460,10 +461,12 @@ func _number(a: Actor, text: String, c: Color, k: float) -> void:
 	l.pixel_size = 0.0062 * k
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	l.position = a.pos + Vector3(randf_range(-0.25, 0.25), 2.0, 0)
+	# each new one takes the next of four places round the head, so that they stay readable
+	_spot = (_spot + 1) % 4
+	l.position = a.pos + Vector3([-0.42, 0.42, -0.1, 0.12][_spot], 1.9 + 0.3 * (_spot / 2), 0)
 	add_child(l)
 	var tw: Tween = create_tween().set_parallel()
-	tw.tween_property(l, "position:y", 2.9, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "position:y", l.position.y + 0.9, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.5)
 	tw.tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.5)
 	tw.chain().tween_callback(l.queue_free)
@@ -674,7 +677,7 @@ func _build_place(league: int) -> void:
 	tex.color_ramp = g
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(40, 40)
-	_add(plane, _shader(SAND, {"grain": tex, "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95)}.get(_mood, Vector3.ONE)}))
+	_add(plane, _shader(SAND, {"grain": tex, "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95), "dust": Vector3(0.86, 0.90, 0.98)}.get(_mood, Vector3.ONE)}))
 	var wall: Color = [Color(0.40, 0.26, 0.15), Color(0.50, 0.36, 0.23), Color(0.60, 0.44, 0.31), Color(0.70, 0.58, 0.44), Color(0.82, 0.74, 0.62)][rich]
 	var r: float = 9.6
 	var brick: float = 0.0 if rich == 0 else 1.0

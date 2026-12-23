@@ -100,5 +100,11 @@ func _run() -> void:
 	g.s["event"] = {"id": "sick", "star": g.s["glads"][0]["id"], "rand": g.s["glads"][1]["id"], "rand2": g.s["glads"][2]["id"]}
 	HomePage._event(_m)
 	await _shot("i_event")
+	_m.close()
+	while g.s["season_end"].is_empty():
+		g.s["event"] = {}
+		g.end_day()
+	HomePage._season(_m, g.s["season_end"])
+	await _shot("j_season")
 	print("wave ", b.wave, " cleared ", b.cleared, " units ", b.units.size(), " shop ", g.s["shop"].size())
 	get_tree().quit()
