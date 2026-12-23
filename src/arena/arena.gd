@@ -31,6 +31,7 @@ var _mood: String = "clear"
 var _spot: int = 0
 var _slow: float = 0.0               ## seconds left of slow motion
 var _star: Actor                     ## who the camera is on meanwhile
+var _hold: Actor                     ## the camera stays on this one (the vote of the crowd)
 var tones: Array[Color] = [Color.TRANSPARENT, Color.TRANSPARENT]   ## colour of each side's clothes
 var _joy: float = 0.0
 var _done: bool = false
@@ -385,6 +386,28 @@ func _finish() -> void:
 	fight_over.emit()
 
 
+## The vote of the crowd: everybody looks at the one on the sand.
+func hold(i: int) -> void:
+	paused = true
+	speed = 1.0
+	_hold = actors[i]
+	_joy = 1.2
+
+
+## Thumb up: he stands up again. Thumb down: he stays.
+func fate(i: int, dead: bool) -> void:
+	var a: Actor = actors[i]
+	_joy = 3.0 if not dead else 0.0
+	if dead:
+		_shake = 0.25
+		_puff(a.pos, true)
+	else:
+		var c: String = a.f.clip("getup")
+		if a.f.anim.has_animation(c):
+			a.f.anim.get_animation(c).loop_mode = Animation.LOOP_NONE
+			a.f.play(c, 1.0, 0.15)
+
+
 ## Straight to the end (the skip button).
 func skip() -> void:
 	if b.winner >= 0 or b.round_over:
@@ -429,7 +452,10 @@ func _aim(k: float) -> void:
 			if a.u.out == "" or b.winner >= 0:
 				var r: Vector3 = a.pos - mid
 				want = clampf(maxf(want, (absf(r.x) + 0.75) / side + r.z * 0.78), 7.4, 21.0)
-	if _slow > 0.0 and _star:
+	if _hold:                           # a little lower, the sheet covers the bottom of the screen
+		mid = _hold.pos + Vector3(0, -0.5, 1.15)
+		want = 6.3
+	elif _slow > 0.0 and _star:
 		mid = _star.pos
 		k = minf(1.0, k * 3.0)
 	_look = _look.lerp(mid + Vector3(0, 0.7, 0.3), k)

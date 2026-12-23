@@ -30,15 +30,20 @@ func _ready() -> void:
 	HomePage._open(_m, App.game.my_pair(), false)
 	await _wait(1.0)
 	var s: BattleScreen = _m.get_children().filter(func(c: Node) -> bool: return c is BattleScreen)[0]
+	for u: Battle.Unit in s.b.units:         # somebody of ours ends on the sand, so the crowd votes
+		if u.side == s.me:
+			u.hp = 1.0
+			u.g["traits"] = ["oath"]
 	s.b.run_all()
 	s.closed.emit(s.b.result())
 	await _wait(0.5)
-	if not App.game.is_played(pair):         # somebody is lying on the sand: the crowd votes
-		_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
-		_is("the vote cannot be skipped", _m._pops.size() == 1)
-		(_m._pops.back() as Control).find_children("*", "Button", true, false).back().pressed.emit()
-		await _wait(0.5)
-	_is("the result is written", App.game.is_played(pair) and not App.game.s.has("live"))
+	_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	_is("the vote cannot be skipped", not App.game.is_played(pair) and not _m._frame.visible)
+	for i: int in 6:
+		if not App.game.is_played(pair):
+			(s.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.is_visible_in_tree()).back() as Button).pressed.emit()
+			await _wait(0.2)
+	_is("the result is written before the thumbs turn", App.game.is_played(pair) and not App.game.s.has("live"))
 	await _kill()
 	_is("and stays written", App.game.is_played(pair) and _m._pops.is_empty())
 	var f: FileAccess = FileAccess.open(App.SAVE, FileAccess.READ_WRITE)

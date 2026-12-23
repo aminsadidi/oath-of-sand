@@ -193,6 +193,12 @@ def dummy():                       # the training post of the yard
 def fist():
     k = mat('skin', (.62, .33, .19), 0, .5, .15, 14); b = mat('lea', (.30, .12, .05), 0, .55, .4, 20); a = [box((.95, .62, .8), (0, 0, .15), k, .22)] + [ball(.165, (-.33 + i * .22, -.34, .38 - .02 * abs(i - 1.5)), k, (1, 1.1, 1.5)) for i in range(4)] + [tube([(.5, -.1, -.05), (.42, -.42, .05), (.08, -.46, .02)], .13, k), cyl(.34, .75, (0, 0, -.62), k, r2=.4)] + [ring(.40, .07, (0, 0, -.32 - i * .15), b, sc=(1, .92, 1)) for i in range(4)] + [ring(.46, .06, (0, -.02, .12), b, (.2, 0, 0), (1.12, .82, 1))]; spin(a, (0, 0, 26), (0, 0, .15))
 
+def thumb():                       # the vote of the crowd: a fist seen from the side of the fingers, thumb up
+    k = mat('skin', (.62, .33, .19), 0, .5, .15, 14); g = gold(); box((.80, .62, .92), (.06, 0, -.28), k, .2)
+    for i in range(4): tube([(.34, -.30, .06 - i * .225), (-.10, -.42, .06 - i * .225), (-.34, -.28, .06 - i * .225)], .125, k)
+    tube([(.26, -.06, .02), (.10, -.08, .34), (.03, -.08, .52), (-.04, -.08, .72)], .175, k); ball(.185, (-.045, -.08, .74), k); ball(.26, (.24, -.06, .10), k)
+    cyl(.30, .55, (.66, 0, -.28), k, (0, math.pi / 2, 0)); cyl(.37, .30, (.86, 0, -.28), red(), (0, math.pi / 2, 0)); [ring(.375, .045, (x, 0, -.28), g, (0, math.pi / 2, 0)) for x in (.70, 1.02)]
+
 def beast(kind):
     bpy.ops.import_scene.gltf(filepath=f'{ROOT}/assets/arena/{kind}.glb'); r = next(o for o in S.objects if o.type == 'ARMATURE'); r.animation_data_clear() if 0 else None
     act = next(a for a in bpy.data.actions if a.name.startswith('roar' if kind != 'bear' else 'idle')); r.animation_data_create(); r.animation_data.action = act
@@ -231,13 +237,13 @@ def water():
     lathe([(0, -.95), (.38, -.92), (.66, -.62), (.72, -.25), (.56, .14), (.28, .42), (.19, .60), (.24, .74), (0, .74)], l); ring(.22, .06, (0, 0, .52), r); cyl(.15, .24, (0, 0, .84), wood())
     tube([(.62 * math.cos(t) + .12, -.1, .05 + .85 * math.sin(t)) for t in [math.radians(-10 + 115 * i / 16) for i in range(17)]], .05, r)
     w = mat('drop', (.05, .35, .95), .1, .15, 0, 9, .15, coat=1); ball(.2, (-.62, -.5, -.62), w); cyl(.18, .34, (-.62, -.5, -.38), w, r2=.01)
-ICONS = dict(water=water, sun=sun, rain=rain, dust=dust, coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy)
+ICONS = dict(water=water, sun=sun, rain=rain, dust=dust, coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy, thumb=thumb)
 if WHAT == 'icons':
     for n in ICONS:
         if ONLY and n not in ONLY: continue
         fresh(200)
         ICONS[n]()
-        camera(); shoot(f'{OUT}/{n}.webp', 128, 86)
+        camera(); shoot(f'{OUT}/{n}.webp', 256 if n == 'thumb' else 128, 86)
 else:
     for n in ('wolf', 'bear', 'lion'):
         if ONLY and n not in ONLY: continue

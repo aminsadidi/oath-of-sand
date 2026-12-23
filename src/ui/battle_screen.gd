@@ -390,6 +390,131 @@ func _who(side: int, kind: String) -> Control:
 	return r
 
 
+# ------------------------------------------------------------------ the vote of the crowd
+
+signal _voted
+
+## One after another the fallen lie in the middle of the picture; the owner begs for them. Returns unit index -> mercy.
+func vote(g: Game, fallen: Array) -> Dictionary:
+	var mercy: Dictionary = {}
+	var left: Array = [12]
+	for c: Node in get_children():
+		if c is MarginContainer or c is TextureRect:
+			c.visible = false
+	_shade(false, 640)
+	App.sfx("horn", -5.0)
+	for k: int in fallen.size():
+		var u: Battle.Unit = fallen[k]
+		arena.hold(u.i)
+		var p: PanelContainer = _low_sheet()
+		var c: VBoxContainer = p.get_child(0)
+		var top: HBoxContainer = UI.row(16)
+		top.add_child(UI.portrait(u.g, 120, UI.GOLD))
+		var tx: VBoxContainer = UI.col(4)
+		UI.grow(tx)
+		tx.add_child(UI.bright(Glad.full_name(u.g), 31, UI.GOLD, UI.TITLE))
+		tx.add_child(UI.wrap(["مردم سرپا ایستاده‌اند و به دست تو نگاه می‌کنند.", "نفس‌ها حبس است. حرفی بزن!", "روی شن افتاده و چشمش به سکوهاست."][k % 3], 22, UI.SAND))
+		top.add_child(tx)
+		c.add_child(top)
+		var th: TextureRect = _thumb(150)
+		var row: HBoxContainer = UI.row(18)
+		row.add_child(th)
+		var rc: VBoxContainer = UI.col(8)
+		rc.alignment = BoxContainer.ALIGNMENT_CENTER
+		UI.grow(rc)
+		var rl: Label = UI.bright("", 27, UI.RED.lightened(0.4))
+		var rb: ProgressBar = UI.bar(0.0, UI.RED, 18)
+		var ll: Label = UI.label("", 20, UI.MUTED)
+		for x: Control in [rl, rb, ll]:
+			rc.add_child(x)
+		row.add_child(rc)
+		c.add_child(row)
+		var bt: Button = UI.button("ببخشیدش!", func() -> void: pass, "gold", 32, "shout")
+		var draw: Callable = func() -> void:
+			var risk: int = g.death_risk(b, u, int(mercy.get(u.i, 0)))
+			rl.text = Fa.digits("خطر مرگ: %d٪" % risk)
+			ll.text = Fa.digits("%d فریاد دیگر داری%s" % [left[0], "، برای %d نفر" % (fallen.size() - k) if fallen.size() - k > 1 else ""])
+			var tw: Tween = th.create_tween().set_parallel()
+			tw.tween_property(rb, "value", risk / 45.0 * rb.max_value, 0.2)
+			tw.tween_property(th, "rotation_degrees", -90.0 - clampf(risk - 12.0, -12.0, 25.0) * 1.6, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			bt.disabled = left[0] <= 0 or int(mercy.get(u.i, 0)) >= 10 or risk <= 0
+		bt.pressed.connect(func() -> void:
+			left[0] -= 1
+			mercy[u.i] = int(mercy.get(u.i, 0)) + 1
+			arena._joy = minf(2.0, arena._joy + 0.5)
+			App.sfx("shout" if ResourceLoader.exists("res://assets/audio/sfx/shout.ogg") else "cheer", -14.0, randf_range(0.95, 1.1))
+			App.buzz(20)
+			draw.call())
+		c.add_child(bt)
+		c.add_child(UI.button("بسپارش به مردم", func() -> void: _voted.emit(), "dark", 26))
+		draw.call()
+		await _voted
+		p.queue_free()
+	return mercy
+
+
+## The thumbs turn. dead: unit indexes.
+func reveal(fallen: Array, dead: Array) -> void:
+	for u: Battle.Unit in fallen:
+		var gone: bool = u.i in dead
+		arena.hold(u.i)
+		var o: Control = Control.new()
+		o.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(UI.full(o))
+		var th: TextureRect = _thumb(300)
+		o.add_child(th)
+		th.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
+		th.offset_left = -150.0
+		th.offset_right = 150.0
+		th.offset_top = -560.0
+		th.offset_bottom = -260.0
+		th.rotation_degrees = -90.0
+		var tw: Tween = th.create_tween()
+		for i: int in 3:                    # it trembles before it turns
+			tw.tween_callback(App.sfx.bind("timer_tick", -4.0, 0.7))
+			tw.tween_property(th, "rotation_degrees", -90.0 + (14.0 if i % 2 == 0 else -14.0), 0.32).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(th, "rotation_degrees", -180.0 if gone else 0.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		await tw.finished
+		arena.fate(u.i, gone)
+		App.sfx("power_down" if gone else "cheer", -3.0, 0.7 if gone else 1.0)
+		App.buzz(160 if gone else 50)
+		var t: Label = Fx.title("%s بخشیده نشد" % u.g["name"] if gone else "%s زنده ماند!" % u.g["name"], 46)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		o.add_child(t)
+		t.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+		t.offset_top = -220.0
+		t.offset_bottom = -140.0
+		if gone:
+			var dark: ColorRect = ColorRect.new()
+			dark.mouse_filter = MOUSE_FILTER_IGNORE
+			dark.color = Color(0.12, 0.0, 0.0, 0.0)
+			o.add_child(UI.full(dark))
+			o.move_child(dark, 0)
+			dark.create_tween().tween_property(dark, "color:a", 0.5, 0.8)
+		await get_tree().create_timer(2.3 if gone else 1.7).timeout
+		o.queue_free()
+
+
+func _thumb(size: int) -> TextureRect:
+	var t: TextureRect = UI.icon("thumb", size)
+	t.size_flags_vertical = SIZE_SHRINK_CENTER
+	t.pivot_offset = Vector2.ONE * size / 2.0
+	t.rotation_degrees = -90.0
+	return t
+
+
+func _low_sheet() -> PanelContainer:
+	var p: PanelContainer = UI.plate("sheet", 28)
+	p.add_child(UI.col(14))
+	add_child(p)
+	p.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	p.offset_left = 14
+	p.offset_right = -14
+	p.offset_bottom = -20
+	p.grow_vertical = GROW_DIRECTION_BEGIN
+	return p
+
+
 func _next() -> void:
 	if _sheet:
 		_sheet.queue_free()

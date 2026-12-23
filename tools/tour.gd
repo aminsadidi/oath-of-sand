@@ -66,10 +66,21 @@ func _run(sd: int, days: int) -> void:
 			u.g["traits"] = ["oath"]
 	s.arena.skip()
 	await get_tree().create_timer(3.2).timeout
-	await _shot("8_after")
-	if g.s["played"].is_empty():
-		_m._pops.back().find_children("*", "Button", true, false).back().pressed.emit()
-		await _shot("9_result")
+	var n: int = 0
+	while is_instance_valid(s) and not s.is_queued_for_deletion():        # the crowd votes about each of the fallen
+		await get_tree().create_timer(0.9).timeout
+		if not is_instance_valid(s):
+			break
+		n += 1
+		if n < 9:
+			await _shot("8_vote%d" % n)
+		if is_instance_valid(s) and not s.is_queued_for_deletion():
+			var l: Array = s.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.is_visible_in_tree() and not x.disabled)
+			if not l.is_empty():
+				l[0 if n < 4 else -1].pressed.emit()
+	await _shot("9_result")
+	HomePage._farewell(_m, [HomePage._memory(g, g.s["glads"][0])], _m.refresh)
+	await _shot("9_wake")
 	while not _m._pops.is_empty():
 		_m.close()
 	HomePage._end(_m)

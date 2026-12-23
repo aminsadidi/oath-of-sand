@@ -9,6 +9,10 @@ static func tone(t: Dictionary) -> Color:
 	return Main.COLORS[(absi(str(t["name"]).hash()) / 7) % 6]
 
 
+## Whoever calls himself a wolf wears a wolf.
+const SIGNS: Dictionary = {"گرگ": 6, "عقاب": 1, "وولکان": 4, "سایه": 2, "شیر": 7, "نیزه": 9, "کلاغ": 1, "توفان": 11, "تیغ": 2, "آتش": 4, "زنجیر": 3, "سپر": 10, "مار": 8, "غول": 0, "ارواح": 11, "پنجه": 6, "خاندان": 5, "تاج": 3, "شاخ": 0, "دیوار": 5}
+
+
 ## Crest of any team. Rivals keep the same one for ever; free fighters show their face.
 static func badge(t: Dictionary, size: int) -> Control:
 	var s: Dictionary = App.game.s
@@ -17,7 +21,11 @@ static func badge(t: Dictionary, size: int) -> Control:
 	if t["glads"].size() == 1:
 		return UI.portrait(t["glads"][0], size)
 	var h: int = absi(str(t["name"]).hash())
-	return Main.crest(h % 6, (h / 7) % 6, size)
+	var sign: int = h % Main.EMBLEMS
+	for k: String in SIGNS:
+		if str(t["name"]).begins_with(k):
+			sign = SIGNS[k]
+	return Main.crest(sign, (h / 7) % 6, size)
 
 
 static func build(m: Main, box: VBoxContainer) -> void:

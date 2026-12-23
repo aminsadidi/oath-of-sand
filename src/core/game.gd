@@ -83,8 +83,8 @@ func news(t: String) -> void:
 		s["news"].resize(60)
 
 
-func log_day(icon: String, t: String) -> void:
-	s["report"].append({"i": icon, "t": t})
+func log_day(icon: String, t: String, who: int = 0) -> void:
+	s["report"].append({"i": icon, "t": t, "who": who})
 
 
 func pct(chance: int) -> bool:
@@ -303,6 +303,19 @@ func _remove(g: Dictionary, why: String) -> void:
 		for k: String in s["bonds"].keys():
 			if str(g["id"]) in k.split("|"):
 				s["bonds"].erase(k)
+
+
+func funeral_cost() -> int:
+	return money(45)
+
+
+## A great pyre: it costs, and the ones who stay remember it.
+func funeral(g: Dictionary) -> void:
+	s["coins"] = int(s["coins"]) - funeral_cost()
+	for o: Dictionary in s["glads"]:
+		change(o, "morale", 10)
+		change(o, "loyalty", 5)
+	news("مدرسه‌ی «%s» با %s آن‌طور که باید وداع کرد." % [s["school"], Glad.full_name(g)])
 
 
 func can_be_trainer(g: Dictionary) -> String:
@@ -1304,13 +1317,13 @@ func _night_of(g: Dictionary) -> void:
 		rest += 14
 	change(g, "energy", rest)
 	if Glad.overall(g) > before:
-		log_day("sword", "%s پیشرفت کرد (قدرت کلی %d)." % [g["name"], Glad.overall(g)])
+		log_day("sword", "%s پیشرفت کرد (قدرت کلی %d)." % [g["name"], Glad.overall(g)], g["id"])
 	g["sulk"] = maxi(0, int(g["sulk"]) - 1)
 	if not g["injury"].is_empty():
 		g["injury"]["days"] -= 1
 		if int(g["injury"]["days"]) <= 0:
 			g["injury"] = {}
-			log_day("heart", "%s خوب شد." % g["name"])
+			log_day("heart", "%s خوب شد." % g["name"], g["id"])
 	g["bench"] += 1
 	var loy: int = 0
 	if int(g["bench"]) >= 3:

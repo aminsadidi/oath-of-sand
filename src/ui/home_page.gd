@@ -407,6 +407,20 @@ static func _tactics(m: Main, pair: Array) -> void:
 		if few > 0:
 			box.add_child(UI.wrap("%d نفر کمتر می‌فرستی. حریف کامل می‌آید و هیچ امتیازی هم به تو نمی‌دهند." % few, 21, UI.RED.lightened(0.3)))
 		box.add_child(_scouted(g, pair))
+		if g.sent().size() > 2:
+			var ap: PanelContainer = UI.plate("panel_gold", 12)
+			var ac: VBoxContainer = UI.col(8)
+			ac.add_child(UI.label("یک دستور برای همه", 22, UI.GOLD, UI.BOLD))
+			var ar: HBoxContainer = UI.row(8)
+			for k: Array in [["style", STYLES, "شیوه"], ["target", TARGETS, "هدف"], ["yield", YIELDS, "تسلیم"], ["row", ROWS, "جا"]]:
+				var same: bool = g.s["orders"].slice(0, g.s["lineup"].size()).all(func(o: Dictionary) -> bool: return o[k[0]] == g.s["orders"][0][k[0]])
+				ar.add_child(UI.grow(_cycle(g.s["orders"][0], k[0], k[1], k[2], func() -> void:
+					for o: Dictionary in g.s["orders"]:
+						o[k[0]] = g.s["orders"][0][k[0]]
+					draw[0].call(), not same)))
+			ac.add_child(ar)
+			ap.add_child(ac)
+			box.add_child(ap)
 		for i: int in g.s["lineup"].size():
 			if int(g.s["lineup"][i]) == 0:
 				box.add_child(UI.button("جای خالی؛ یکی را بفرست", func() -> void: _swap(m, i, draw[0]), "dark", 24, "plus"))
@@ -463,7 +477,7 @@ static func _scouted(g: Game, pair: Array) -> Control:
 	return p
 
 
-static func _cycle(o: Dictionary, key: String, list: Array, name: String, redraw: Callable) -> Control:
+static func _cycle(o: Dictionary, key: String, list: Array, name: String, redraw: Callable, mixed: bool = false) -> Control:
 	var at: int = 0
 	for i: int in list.size():
 		if o[key] == list[i][0]:
@@ -471,7 +485,7 @@ static func _cycle(o: Dictionary, key: String, list: Array, name: String, redraw
 	var p: PanelContainer = PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Plate.of("dark", 9))
 	var c: VBoxContainer = UI.col(0)
-	for t: Array in [[name, 16, UI.MUTED, UI.TEXT], [list[at][1], 20, UI.GOLD, UI.BOLD]]:
+	for t: Array in [[name, 16, UI.MUTED, UI.TEXT], ["متفاوت" if mixed else list[at][1], 20, UI.GOLD, UI.BOLD]]:
 		var l: Label = UI.label(t[0], t[1], t[2], t[3])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(l)
@@ -604,10 +618,10 @@ static func _bout(m: Main, d: Dictionary, a: Array, z: Array, wooden: bool) -> v
 	g.s["live"] = {"bout": d["id"], "a": ids.call(a), "z": ids.call(z), "wooden": wooden}
 	App.save()
 	var b: Battle = Bout.battle(g, d, a, z, wooden)
-	_play(m, b, 0, false, func(mercy: Dictionary) -> void:
-		var dead: Array = g.verdict(b, mercy)
+	_play(m, b, 0, false, func(dead: Array) -> Callable:
 		g.s.erase("live")
-		_result(m, b, 0, dead, Bout.apply(g, d, b, dead), d["id"] == "own"))
+		var out: Dictionary = Bout.apply(g, d, b, dead)
+		return func() -> void: _result(m, b, 0, dead, out, d["id"] == "own"))
 
 
 ## The game was shut in the middle of a fight (a call, an empty battery, a clever owner):
@@ -646,71 +660,86 @@ static func _open(m: Main, pair: Array, watching: bool) -> void:
 		App.save()
 	var b: Battle = g.make_battle(pair)
 	var me: int = maxi(0, pair.find(0))
-	_play(m, b, me, watching, func(mercy: Dictionary) -> void:
-		var dead: Array = g.verdict(b, mercy)
-		var out: Dictionary = g.apply_battle(pair, b, dead)
+	_play(m, b, me, watching, func(dead: Array) -> Callable:
 		if not watching:
 			g.s.erase("live")
-		if watching:
-			App.save()
-			m.refresh()
-			m.toast("«%s» برنده شد." % b.teams[b.winner]["name"])
-		else:
-			_result(m, b, me, dead, out, false))
+		var out: Dictionary = g.apply_battle(pair, b, dead)
+		return func() -> void:
+			if watching:
+				m.refresh()
+				m.toast("«%s» برنده شد." % b.teams[b.winner]["name"])
+			else:
+				_result(m, b, me, dead, out, false))
 
 
-## Shows a fight, lets the crowd vote and calls done(mercy).
+## Shows a fight and lets the crowd vote. done(dead) writes the result and returns what to show afterwards.
 static func _play(m: Main, b: Battle, me: int, watching: bool, done: Callable) -> void:
 	m._frame.visible = false
-	var s: BattleScreen = BattleScreen.open(b, me, int(App.game.s["league"]), watching)
+	var g: Game = App.game
+	var s: BattleScreen = BattleScreen.open(b, me, int(g.s["league"]), watching)
 	s.closed.connect(func(_r: Dictionary) -> void:
+		var fallen: Array = [] if watching else b.units.filter(func(u: Battle.Unit) -> bool: return int(b.teams[u.side]["id"]) == Game.ME and g.death_risk(b, u) > 0)
+		var mercy: Dictionary = {} if fallen.is_empty() else await s.vote(g, fallen)
+		var dead: Array = g.verdict(b, mercy)
+		var lost: Array = fallen.filter(func(u: Battle.Unit) -> bool: return u.i in dead).map(func(u: Battle.Unit) -> Dictionary: return _memory(g, u.g))
+		var after: Callable = done.call(dead)
+		App.save()                          # written before anybody sees it: fate cannot be switched off
+		if not fallen.is_empty():
+			await s.reveal(fallen, dead)
 		m._frame.visible = true
 		s.queue_free()
-		if watching:
-			done.call({})
-		else:
-			_verdict(m, b, me, done))
+		_farewell(m, lost, after))
 	m.add_child(s)
 
 
-## The crowd decides about the fallen. Begging takes a little of the danger away.
-static func _verdict(m: Main, b: Battle, me: int, done: Callable) -> void:
-	var g: Game = App.game
-	var fallen: Array = b.units.filter(func(u: Battle.Unit) -> bool: return int(b.teams[u.side]["id"]) == Game.ME and g.death_risk(b, u) > 0)
-	if fallen.is_empty():
-		done.call({})
+## What is said at the pyre; taken before the bonds are gone.
+static func _memory(g: Game, x: Dictionary) -> Dictionary:
+	var friend: String = ""
+	var most: int = 49
+	for o: Dictionary in g.s["glads"]:
+		if o != x and g.bond(x["id"], o["id"]) > most:
+			most = g.bond(x["id"], o["id"])
+			friend = o["name"]
+	return {"g": x.duplicate(true), "friend": friend}
+
+
+static func _farewell(m: Main, lost: Array, after: Callable) -> void:
+	if lost.is_empty():
+		after.call()
 		return
-	var mercy: Dictionary = {}
-	var left: Array = [12]
-	var box: VBoxContainer = m.pop("مردم رأی می‌دهند", Callable(), false)
-	var draw: Array = [Callable()]
-	draw[0] = func() -> void:
-		UI.clear(box)
-		box.add_child(UI.wrap("انگشت شست بالا یا پایین؟ از مردم بخواه ببخشندشان. %d بار دیگر می‌توانی فریاد بزنی." % left[0], 23, UI.MUTED))
-		for u: Battle.Unit in fallen:
-			var risk: int = g.death_risk(b, u, int(mercy.get(u.i, 0)))
-			var p: PanelContainer = UI.panel(UI.PANEL_2, 14)
-			var r: HBoxContainer = UI.row(12)
-			r.add_child(UI.portrait(u.g, 110))
-			var c: VBoxContainer = UI.col(6)
-			UI.grow(c)
-			c.add_child(UI.label(Glad.full_name(u.g), 26, UI.SAND, UI.BOLD))
-			c.add_child(UI.label("خطر مرگ: %d٪" % risk, 24, UI.RED.lightened(0.35), UI.BOLD))
-			c.add_child(UI.bar(risk / 45.0, UI.RED, 12))
-			r.add_child(c)
-			var bt: Button = UI.button("ببخشید!", func() -> void:
-				left[0] -= 1
-				mercy[u.i] = mini(10, int(mercy.get(u.i, 0)) + 1)
-				draw[0].call(), "gold", 24)
-			bt.custom_minimum_size.x = 150
-			bt.disabled = left[0] <= 0 or int(mercy.get(u.i, 0)) >= 10
-			r.add_child(bt)
-			p.add_child(r)
-			box.add_child(p)
-		box.add_child(UI.button("سرنوشت معلوم شود", func() -> void:
-			m.close()
-			done.call(mercy), "dark", 28))
-	draw[0].call()
+	var g: Game = App.game
+	var x: Dictionary = lost[0]["g"]
+	var box: VBoxContainer = m.pop("وداع", func() -> void: _farewell(m, lost.slice(1), after))
+	var pt: Control = UI.portrait(x, 250, UI.GOLD)
+	pt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pt.modulate = Color(0.86, 0.78, 0.72)
+	box.add_child(pt)
+	var words: Array = ["«بگو ایستاده مردم.»", "«شن گرم بود...»", "«سهم نانم را بدهید به بچه‌ها.»", "«صدایشان را شنیدی؟ اسمم را می‌گفتند.»"]
+	for k: Array in [["joker", "«حداقل دیگر آشپزی سرآشپز را نمی‌خورم.»"], ["poet", "«شعرم نیمه‌کاره ماند. تو تمامش کن.»"], ["proud", "«هیچ‌کس نگفت التماس کردم. یادت باشد.»"], ["coward", "«دیدی؟ این بار فرار نکردم.»"], ["glutton", "«شام چی بود امشب؟»"], ["devoted", "«پشت سرم... همه سالم‌اند؟»"]]:
+		if Glad.has(x, k[0]):
+			words = [k[1]]
+	var lines: Array = [[Glad.full_name(x), 38, UI.GOLD, UI.TITLE], ["%d ساله، %s" % [x["age"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.MUTED, UI.TEXT], [words[int(x["id"]) % words.size()], 27, UI.SAND, UI.BOLD]]
+	if lost[0]["friend"] != "":
+		lines.append(["%s کنارش نشسته و از جایش بلند نمی‌شود." % lost[0]["friend"], 21, UI.SAND, UI.TEXT])
+	for q: Array in lines:
+		var l: Label = UI.wrap(q[0], q[1], q[2], q[3])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	var f: HFlowContainer = UI.flow(8)
+	f.alignment = FlowContainer.ALIGNMENT_CENTER
+	for t: String in ["%d برد" % x["wins"], "%d حریف زمین‌خورده" % x["kills"], "%d جای زخم" % x["scars"]]:
+		f.add_child(UI.chip(t, UI.PANEL_2, UI.SAND, 21))
+	box.add_child(f)
+	var cost: int = g.funeral_cost()
+	var big: Button = UI.button("آتش بزرگ و سکوت همه‌ی مدرسه: %d" % cost, func() -> void:
+		g.funeral(x)
+		App.save()
+		App.sfx("horn", -8.0, 0.8)
+		m.close()
+		m.toast("شعله تا صبح روشن ماند. بچه‌ها دیدند که فراموششان نمی‌کنی."), "gold", 24, "coin")
+	big.disabled = int(g.s["coins"]) < cost
+	box.add_child(big)
+	box.add_child(UI.button("وداع ساده", m.close, "dark", 24))
 
 
 static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, own: bool) -> void:
@@ -778,14 +807,53 @@ static func _end(m: Main) -> void:
 		var then: Callable = after
 		after = func() -> void: _cup_won(m, w, then)
 	var box: VBoxContainer = m.pop("شب روز %d" % (int(g.s["day"]) - 1), after)
-	var mn: TextureRect = UI.icon("moon", 130)
-	box.add_child(mn)
-	for r: Dictionary in g.s["report"]:
-		var h: HBoxContainer = UI.row(12)
-		h.add_child(UI.icon(r["i"], 40))
-		h.add_child(UI.wrap(r["t"], 22))
-		box.add_child(h)
+	box.add_child(UI.icon("moon", 110))
+	for people: bool in [false, true]:
+		for r: Dictionary in g.s["report"]:
+			var x: Dictionary = g.glad(int(r.get("who", 0)))
+			if x.is_empty() == people:
+				continue
+			var h: HBoxContainer = UI.row(12)
+			h.add_child(UI.portrait(x, 58) if people else UI.icon(r["i"], 40))
+			var l: Label = UI.wrap(r["t"], 22)
+			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(l)
+			if people:
+				h.add_child(UI.icon(r["i"], 34))
+			box.add_child(h)
+	if g.s["season_end"].is_empty() and int(g.s["sday"]) > 1:
+		box.add_child(_tomorrow(g))
 	box.add_child(UI.button("صبح شد", m.close, "gold"))
+
+
+## What waits in the morning: the rival, the sky, and who is in no shape for it.
+static func _tomorrow(g: Game) -> Control:
+	var pair: Array = g.my_pair()
+	var p: PanelContainer = UI.plate("panel_red", 14)
+	var c: VBoxContainer = UI.col(8)
+	p.add_child(c)
+	c.add_child(UI.label("فردا", 21, UI.GOLD, UI.BOLD))
+	if not pair.is_empty():
+		var foe: Dictionary = g.party(pair[1 - pair.find(0)])
+		var h: HBoxContainer = UI.row(14)
+		h.add_child(LeaguePage.badge(foe, 72))
+		var v: VBoxContainer = UI.col(0)
+		UI.grow(v)
+		v.add_child(UI.wrap(foe["name"], 26, UI.SAND, UI.BOLD))
+		v.add_child(UI.label("جام حذفی، تک‌به‌تک" if g.is_cup() else "نبرد لیگ، %d به %d" % [g.size_today(), g.size_today()], 20, UI.MUTED))
+		h.add_child(v)
+		c.add_child(h)
+	if Fate.sky(g) != "clear":
+		c.add_child(_sky(g))
+	var tired: Array = g.s["glads"].filter(func(x: Dictionary) -> bool: return int(x["energy"]) < 35 and x["injury"].is_empty()).map(func(x: Dictionary) -> String: return x["name"])
+	var hurt: Array = g.s["glads"].filter(func(x: Dictionary) -> bool: return not x["injury"].is_empty()).map(func(x: Dictionary) -> String: return "%s (%d روز)" % [x["name"], x["injury"]["days"]])
+	for q: Array in [["خسته: ", tired, "bolt"], ["زخمی: ", hurt, "medicine"]]:
+		if not q[1].is_empty():
+			var r: HBoxContainer = UI.row(10)
+			r.add_child(UI.icon(q[2], 34))
+			r.add_child(UI.wrap(q[0] + "، ".join(q[1]), 21, UI.SAND))
+			c.add_child(r)
+	return p
 
 
 ## A big picture with turning rays behind it.
