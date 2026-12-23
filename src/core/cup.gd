@@ -92,3 +92,5 @@ static func _prize(g: Game) -> void:
 		var it: Dictionary = Items.make(g.rng, g._id(), g.tier(), "", 2)
 		g.s["items"].append(it)
 		g.log_day("star", "جایزه‌ی قهرمان جام: %s" % Items.name(it))
+		g.s["cup_won"] = {"item": Items.name(it), "league": g.s["league"]}
+		g.trophy("cup")

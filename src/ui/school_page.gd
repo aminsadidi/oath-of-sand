@@ -113,6 +113,32 @@ static func _trainers(m: Main, box: VBoxContainer) -> void:
 
 static func _hall(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
+	var shelf: Array = g.s.get("shelf", [])
+	box.add_child(Main.title("تاقچه‌ی جام‌ها", "%d جام" % shelf.size()))
+	var sp: PanelContainer = UI.panel(UI.PANEL_2, 14)
+	if shelf.is_empty():
+		var sr: HBoxContainer = UI.row(14)
+		var sh: TextureRect = UI.icon("trophy", 84)
+		sh.modulate = Color(0.08, 0.05, 0.04, 0.75)
+		sr.add_child(sh)
+		sr.add_child(UI.grow(UI.wrap("هنوز خالی است. جای اولین جامت را خودم گردگیری کرده‌ام.", 22, UI.MUTED)))
+		sp.add_child(sr)
+	else:
+		var fl: HFlowContainer = UI.flow(14)
+		for t: Dictionary in shelf.slice(0, 20):
+			var tv: VBoxContainer = UI.col(0)
+			tv.custom_minimum_size.x = 146
+			var ti: TextureRect = UI.icon("trophy" if t["kind"] == "cup" else "laurel", 92)
+			ti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			tv.add_child(ti)
+			for q: Array in [["جام" if t["kind"] == "cup" else "قهرمان", 21, UI.GOLD], [DB.c()["leagues"][int(t["league"]) - 1]["place"], 18, UI.SAND], ["فصل %d" % t["season"], 17, UI.MUTED]]:
+				var tl: Label = UI.label(q[0], q[1], q[2], UI.BOLD)
+				tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				tv.add_child(tl)
+			fl.add_child(tv)
+		sp.add_child(fl)
+	box.add_child(sp)
+	box.add_child(Main.title("دیوار یادبود"))
 	if g.s["hall"].is_empty():
 		box.add_child(UI.wrap("دیوار یادبود خالی است. نام کسانی که برایت جنگیدند اینجا می‌ماند.", 23, UI.MUTED))
 	for h: Dictionary in g.s["hall"]:

@@ -703,6 +703,11 @@ static func _end(m: Main) -> void:
 		var e: Dictionary = g.s["season_end"]
 		g.s["season_end"] = {}
 		after = func() -> void: _season(m, e)
+	if g.s.has("cup_won"):
+		var w: Dictionary = g.s["cup_won"]
+		g.s.erase("cup_won")
+		var then: Callable = after
+		after = func() -> void: _cup_won(m, w, then)
 	var box: VBoxContainer = m.pop("شب روز %d" % (int(g.s["day"]) - 1), after)
 	var mn: TextureRect = UI.icon("moon", 130)
 	box.add_child(mn)
@@ -729,6 +734,22 @@ static func _emblem(icon: String, good: bool) -> Control:
 		x[0].offset_bottom = x[1]
 	Fx.pulse(ic, 1.05, 0.9)
 	return h
+
+
+static func _cup_won(m: Main, w: Dictionary, then: Callable) -> void:
+	App.sfx("win", -3.0)
+	App.sfx("cheer", -6.0)
+	var box: VBoxContainer = m.pop("جام مال ماست!", then)
+	box.add_child(_emblem("trophy", true))
+	Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.4), 140)
+	var t: Label = Fx.title("قهرمان جام %s" % DB.c()["leagues"][int(w["league"]) - 1]["place"], 42)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	for q: Array in [["مردم نام مدرسه‌ات را تا دم دروازه‌ی شهر فریاد زدند.", UI.SAND], ["جایزه: %s" % w["item"], UI.GOLD], ["۱۵+ شهرت", UI.GOLD]]:
+		var l: Label = UI.wrap(q[0], 24, q[1], UI.BOLD)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	box.add_child(UI.button("بگذارش روی تاقچه", m.close, "gold", 28))
 
 
 ## The season is over: what it brought, who carried it, who stayed on the sand.

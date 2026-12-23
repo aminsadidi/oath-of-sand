@@ -1360,6 +1360,13 @@ func _night_bonds() -> void:
 				add_bond(l[i], l[j], by)
 
 
+## A trophy for the shelf in the hall of memory.
+func trophy(kind: String, league: int = 0) -> void:
+	if not s.has("shelf"):
+		s["shelf"] = []
+	s["shelf"].push_front({"kind": kind, "league": league if league > 0 else int(s["league"]), "season": s["season"]})
+
+
 ## The fighter with the most wins since the last season: {"id", "wins"}. Also resets the counting for the next one.
 func _season_star() -> Dictionary:
 	var best: Dictionary = {}
@@ -1385,6 +1392,7 @@ func _end_season() -> void:
 		s["league"] = old + 1
 	if me == 1:
 		s["titles"] += 1
+		trophy("league", old)
 		if old == 1:
 			s["reign"] = int(s.get("reign", 0)) + 1
 		for g: Dictionary in s["glads"]:
