@@ -18,7 +18,7 @@ static func make(x: Dictionary) -> DressRoom:
 	d.add_child(v)
 	var w: Node3D = Node3D.new()
 	v.add_child(w)
-	Stage.light(w)
+	Stage.light(w, Vector3(-42, -38, 0), 0.8)
 	d.fighter = Fighter.make(Look.of(x), x["gear"], Main.COLORS[int(App.game.s["color"])] if App.game else Color.TRANSPARENT)
 	w.add_child(d.fighter)
 	var clip: String = "idle_free"

@@ -163,7 +163,7 @@ static func _sky(g: Game, ahead: int = 0) -> Control:
 	var r: HBoxContainer = UI.row(8)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(UI.icon("moon" if night else SKY_ICON[id], 40))
-	r.add_child(UI.grow(UI.wrap("نبرد شبانه زیر نور مشعل" if night else "%s%s: %s" % ["فردا " if ahead > 0 else "", Fate.SKY[id][0], Fate.SKY[id][1]], 19, Color("d3b78e") if id == "clear" else UI.GOLD, UI.BOLD)))
+	r.add_child(UI.grow(UI.wrap("نبرد شبانه زیر نور مشعل" if night else "%s%s: %s" % ["فردا " if ahead > 0 else "", Fate.SKY[id][0], Fate.SKY[id][1]], 20, Color("d3b78e") if id == "clear" else UI.GOLD, UI.BOLD)))
 	return r
 
 
@@ -345,7 +345,7 @@ static func _side(t: Dictionary, note: String, mine: bool) -> Control:
 	f.alignment = FlowContainer.ALIGNMENT_CENTER
 	var pw: int = 0
 	for g: Dictionary in t["glads"]:
-		f.add_child(UI.portrait(g, 168 if n2 == 1 else 124 if n2 == 2 else 86, UI.GOLD if mine else Color("c4452f")))
+		f.add_child(UI.portrait(g, 168 if n2 == 1 else 124 if n2 == 2 else 86 if n2 == 3 else 66 if n2 == 4 else 52, UI.GOLD if mine else Color("c4452f")))
 		pw += Glad.power(g)
 	c.add_child(f)
 	var l: Label = UI.bright(("%s   قدرت %d" % [note, pw / maxi(1, n2)]).strip_edges(), 19, Color("d3b78e"), UI.BOLD)

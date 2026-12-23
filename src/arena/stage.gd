@@ -6,7 +6,7 @@ extends RefCounted
 static func light(w: Node3D, sun_from: Vector3 = Vector3(-42, -38, 0), power: float = 1.0, mood: String = "clear") -> void:
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = sun_from
-	sun.light_color = Color(1.0, 0.91, 0.78)
+	sun.light_color = Color(1.0, 0.94, 0.86)
 	sun.light_energy = 0.72 * power
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
