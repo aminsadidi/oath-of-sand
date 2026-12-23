@@ -404,6 +404,8 @@ func did(answer: String, good: String = "") -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if has_meta("night"):
+			return
 		if not _frame.visible:              # a fight is on: the sand has no back door
 			toast("نبرد نیمه‌کاره نمی‌ماند.", true)
 		elif not _pops.is_empty():

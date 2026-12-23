@@ -594,7 +594,7 @@ static func _swap(m: Main, i: int, redraw: Callable) -> void:
 		if x["id"] in g.s["lineup"] or not g.can_fight(x):
 			continue
 		b.add_child(UI.tap(TeamPage.card(x), func() -> void:
-			g.s["lineup"][i] = x["id"]
+			g.place(i, x["id"])
 			m.close()))
 	if b.get_child_count() == 0:
 		b.add_child(UI.wrap("نیمکت خالی است؛ کس دیگری نمی‌تواند بجنگد.", 23, UI.MUTED))
@@ -698,6 +698,8 @@ static func _prepare(m: Main, d: Dictionary) -> void:
 # ------------------------------------------------------------------ the fight and after
 
 static func _bout(m: Main, d: Dictionary, a: Array, z: Array, wooden: bool) -> void:
+	if m.has_meta("night"):
+		return
 	var g: Game = App.game
 	var ids: Callable = func(l: Array) -> Array: return l.map(func(x: Dictionary) -> int: return int(x["id"]))
 	g.s["live"] = {"bout": d["id"], "a": ids.call(a), "z": ids.call(z), "wooden": wooden}
@@ -739,6 +741,8 @@ static func resume(m: Main) -> void:
 
 
 static func _open(m: Main, pair: Array, watching: bool) -> void:
+	if m.has_meta("night"):
+		return
 	var g: Game = App.game
 	if not watching:
 		g.s["live"] = {"pair": pair.duplicate()}
@@ -881,7 +885,7 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 
 static func _end(m: Main) -> void:
 	var g: Game = App.game
-	if m.has_meta("night"):
+	if m.has_meta("night") or not m._frame.visible:
 		return
 	m.set_meta("night", true)
 	var dark: ColorRect = ColorRect.new()            # night falls while the others fight, one bout a frame

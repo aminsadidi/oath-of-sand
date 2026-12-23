@@ -195,7 +195,8 @@ func sent() -> Array:
 func place(i: int, id: int) -> String:
 	if id == 0 and sent().size() <= 1:
 		return "دست‌کم یک نفر باید برود؛ وگرنه انصراف بده."
-	s["lineup"][i] = id
+	if i < s["lineup"].size():
+		s["lineup"][i] = id
 	return ""
 
 
