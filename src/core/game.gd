@@ -733,12 +733,14 @@ func _new_season(carry: Array) -> void:
 		var late: int = 10 - s["teams"].size()
 		var strength: int = late / 4 if int(s["season"]) == 1 else 1 + late / 4
 		var soft: int = maxi(0, 6 - late) if int(s["season"]) == 1 else maxi(0, 15 - late) if not (tier() in s["been"]) else 0
+		# the two great leagues are for masters, and everybody trains to beat a champion of Rome
+		var great: int = maxi(0, tier() - 3) * 3 + (mini(15, int(s.get("reign", 0)) * 3) if tier() == 5 else 0)
 		for i: int in 6:
 			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
 			_own_name(n)
 			_own_name(n, gl)
 			for st: String in Glad.STATS:
-				n[st] = maxi(6, int(n[st]) - soft + maxi(0, tier() - 3) * 3)      # the two great leagues are for masters
+				n[st] = maxi(6, int(n[st]) - soft + great)
 			gl.append(n)
 		s["teams"].append(_team(_id(), names.pop_back(), gl))
 	if not (tier() in s["been"]):
@@ -1383,6 +1385,8 @@ func _end_season() -> void:
 		s["league"] = old + 1
 	if me == 1:
 		s["titles"] += 1
+		if old == 1:
+			s["reign"] = int(s.get("reign", 0)) + 1
 		for g: Dictionary in s["glads"]:
 			change(g, "loyalty", 15 if g["wish"] == "glory" else 5)
 	s["season_end"] = {"rank": me, "gems": gems, "coins": coins, "old": old, "new": s["league"], "champion": t[0]["name"], "season": s["season"], "w": s["teams"][0]["w"], "l": s["teams"][0]["l"], "cup": s["cup"].get("place", 0),
