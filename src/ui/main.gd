@@ -89,6 +89,8 @@ func enter() -> void:
 	np.add_child(_nav)
 	_frame.add_child(np)
 	go(tab)
+	if App.game.s.has("live"):
+		HomePage.resume.call_deferred(self)
 
 
 func go(id: String) -> void:
@@ -272,6 +274,7 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 	var c: VBoxContainer = UI.col(14)
 	p.add_child(c)
 	o.set_meta("closed", closed)
+	o.set_meta("locked", not can_close)
 	var head: Control = Control.new()          # red ribbon over the upper edge
 	head.mouse_filter = MOUSE_FILTER_IGNORE
 	head.custom_minimum_size.y = 20
@@ -312,7 +315,7 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 	sc.add_child(box)
 	var fit: Callable = func() -> void: sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, size.y - 250.0 - UI.notch())
 	box.minimum_size_changed.connect(fit)
-	fit.call_deferred()
+	fit.call()
 	_pops.append(o)
 	o.modulate.a = 0.0
 	create_tween().tween_property(o, "modulate:a", 1.0, 0.12)
@@ -423,10 +426,17 @@ func did(answer: String, good: String = "") -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if not _pops.is_empty():
-			close()
+		if not _frame.visible:              # a fight is on: the sand has no back door
+			toast("نبرد نیمه‌کاره نمی‌ماند.", true)
+		elif not _pops.is_empty():
+			if not _pops.back().get_meta("locked"):
+				close()
 		elif App.game and tab != "home":
 			go("home")
+		elif App.game:
+			ask("می‌روی؟", "همه‌چیز ذخیره شده. بچه‌ها منتظرت می‌مانند.", "خروج از بازی", func() -> void:
+				App.save()
+				get_tree().quit(), "dark")
 
 
 static func title(t: String, note: String = "") -> Control:

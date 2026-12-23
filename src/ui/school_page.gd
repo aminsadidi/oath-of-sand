@@ -77,7 +77,7 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 			c.add_child(l), "dark", 21))
 	box.add_child(UI.button("شروع دوباره", func() -> void: m.ask("مدرسه‌ی تازه", "همه چیز پاک می‌شود و دیگر برنمی‌گردد. مطمئنی؟", "پاک کن و از نو بساز", func() -> void:
 		App.game = null
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(App.SAVE))
+		App.wipe()
 		m.tab = "home"
 		Intro.build(m), "red"), "dark", 21))
 

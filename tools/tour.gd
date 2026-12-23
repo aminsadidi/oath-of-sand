@@ -20,8 +20,7 @@ func _shot(n: String) -> void:
 
 
 func _run(sd: int, days: int) -> void:
-	if FileAccess.file_exists(App.SAVE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(App.SAVE))
+	App.wipe()
 	_m = Main.new()
 	add_child(_m)
 	await _shot("0_intro")

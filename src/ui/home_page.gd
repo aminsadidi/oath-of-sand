@@ -564,10 +564,7 @@ static func _prepare(m: Main, d: Dictionary) -> void:
 				draw[0].call()))
 		var go: Button = UI.button("دروازه را باز کنید", func() -> void:
 			m.close()
-			var b: Battle = Bout.battle(g, d, picked[0], picked[1], wooden[0])
-			_play(m, b, 0, false, func(mercy: Dictionary) -> void:
-				var dead: Array = g.verdict(b, mercy)
-				_result(m, b, 0, dead, Bout.apply(g, d, b, dead), own)), "gold", 30, "sword")
+			_bout(m, d, picked[0], picked[1], wooden[0]), "gold", 30, "sword")
 		go.disabled = picked[0].is_empty() or own and picked[1].is_empty()
 		box.add_child(go)
 	draw[0].call()
@@ -575,13 +572,59 @@ static func _prepare(m: Main, d: Dictionary) -> void:
 
 # ------------------------------------------------------------------ the fight and after
 
+static func _bout(m: Main, d: Dictionary, a: Array, z: Array, wooden: bool) -> void:
+	var g: Game = App.game
+	var ids: Callable = func(l: Array) -> Array: return l.map(func(x: Dictionary) -> int: return int(x["id"]))
+	g.s["live"] = {"bout": d["id"], "a": ids.call(a), "z": ids.call(z), "wooden": wooden}
+	App.save()
+	var b: Battle = Bout.battle(g, d, a, z, wooden)
+	_play(m, b, 0, false, func(mercy: Dictionary) -> void:
+		var dead: Array = g.verdict(b, mercy)
+		g.s.erase("live")
+		_result(m, b, 0, dead, Bout.apply(g, d, b, dead), d["id"] == "own"))
+
+
+## The game was shut in the middle of a fight (a call, an empty battery, a clever owner):
+## the gate opens again for the same people.
+static func resume(m: Main) -> void:
+	var g: Game = App.game
+	var l: Dictionary = g.s["live"]
+	var again: Callable
+	if l.has("pair"):
+		var pair: Array = l["pair"]
+		if g.my_pair() != pair or g.is_played(pair) or not g.can_field():
+			g.s.erase("live")
+			return
+		again = func() -> void: _open(m, pair, false)
+	else:
+		var who: Callable = func(ids: Array) -> Array: return ids.map(func(id: int) -> Dictionary: return g.glad(id)).filter(func(x: Dictionary) -> bool: return not x.is_empty())
+		var ds: Array = Bout.list().filter(func(d: Dictionary) -> bool: return d["id"] == l["bout"])
+		var a: Array = who.call(l["a"])
+		var z: Array = who.call(l["z"])
+		if ds.is_empty() or Bout.done_today(g) or a.is_empty() or l["bout"] == "own" and z.is_empty():
+			g.s.erase("live")
+			return
+		again = func() -> void: _bout(m, ds[0], a, z, l["wooden"])
+	var box: VBoxContainer = m.pop("نبرد نیمه‌کاره", Callable(), false)
+	box.add_child(_emblem("sword", true))
+	box.add_child(UI.wrap("بازی وسط نبرد بسته شد. مردم هنوز روی سکوها نشسته‌اند و همان بچه‌ها پشت دروازه‌اند. نبرد از اول شروع می‌شود.", 24))
+	box.add_child(UI.button("دروازه را باز کنید", func() -> void:
+		m.close()
+		again.call(), "gold", 30, "sword"))
+
+
 static func _open(m: Main, pair: Array, watching: bool) -> void:
 	var g: Game = App.game
+	if not watching:
+		g.s["live"] = {"pair": pair.duplicate()}
+		App.save()
 	var b: Battle = g.make_battle(pair)
 	var me: int = maxi(0, pair.find(0))
 	_play(m, b, me, watching, func(mercy: Dictionary) -> void:
 		var dead: Array = g.verdict(b, mercy)
 		var out: Dictionary = g.apply_battle(pair, b, dead)
+		if not watching:
+			g.s.erase("live")
 		if watching:
 			App.save()
 			m.refresh()

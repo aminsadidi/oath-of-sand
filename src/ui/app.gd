@@ -87,32 +87,54 @@ func buzz(ms: int) -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE)
+	return FileAccess.file_exists(SAVE) or FileAccess.file_exists(SAVE + ".old")
 
 
-## Written to a second file first, so a phone dying in the middle never eats the save.
+## Written to a second file first, so a phone dying in the middle never eats the save. The last good one stays as well.
 func save() -> void:
 	if not game:
 		return
 	var f: FileAccess = FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if not f:
 		return
-	f.store_var({"game": game.to_save(), "sound": sound, "tunes": tunes})
+	var ok: bool = f.store_var({"game": game.to_save(), "sound": sound, "tunes": tunes})
 	f.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE + ".new"), ProjectSettings.globalize_path(SAVE))
+	if not ok:                               # the phone is full: keep what is there
+		return
+	var at: Callable = func(end: String) -> String: return ProjectSettings.globalize_path(SAVE + end)
+	if FileAccess.file_exists(SAVE):
+		DirAccess.rename_absolute(at.call(""), at.call(".old"))
+	DirAccess.rename_absolute(at.call(".new"), at.call(""))
 
 
 func load_save() -> bool:
-	if not has_save():
-		return false
-	var f: FileAccess = FileAccess.open(SAVE, FileAccess.READ)
-	var d: Variant = f.get_var() if f and f.get_length() > 8 else null
-	if not (d is Dictionary) or not (d as Dictionary).has("game"):
-		return false
-	game = Game.from_save(d["game"])
-	sound = d.get("sound", true)
-	tunes = d.get("tunes", true)
-	return true
+	for end: String in ["", ".old"]:
+		var d: Dictionary = _read(SAVE + end)
+		if not d.is_empty():
+			game = Game.from_save(d["game"])
+			sound = d.get("sound", true)
+			tunes = d.get("tunes", true)
+			return true
+	return false
+
+
+func wipe() -> void:
+	for end: String in ["", ".old", ".new"]:
+		if FileAccess.file_exists(SAVE + end):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE + end))
+
+
+func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if not f or f.get_length() < 9 or f.get_32() + 4 > f.get_length():       # cut short
+		return {}
+	f.seek(0)
+	var d: Variant = f.get_var()
+	if not (d is Dictionary) or not (d.get("game") is Dictionary) or not d["game"].has_all(["rng", "v", "glads", "teams"]):
+		return {}
+	return d
 
 
 func _notification(what: int) -> void:
