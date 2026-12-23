@@ -11,6 +11,17 @@ func _run() -> void:
 	seed(int(a[0]))
 	App.sound = false
 	App.game = Game.start("آزمون", 1, 0, int(a[0]))
+	if OS.has_environment("DAYS"):       # a school with a long past
+		var sim: GDScript = load("res://tools/season_sim.gd")
+		for d: int in int(OS.get_environment("DAYS")):
+			var pair: Array = App.game.my_pair()
+			sim.call("play", App.game)
+			App.game.play_pair(pair)
+			App.game.end_day()
+		App.save()
+		var ms: int = Time.get_ticks_usec()
+		App.save()
+		print("save: %d KB, %.1f ms" % [FileAccess.get_file_as_bytes(App.SAVE).size() / 1024, (Time.get_ticks_usec() - ms) / 1000.0])
 	var m: Main = Main.new()
 	add_child(m)
 	var t0: int = Time.get_ticks_msec()

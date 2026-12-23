@@ -147,9 +147,10 @@ func _process(delta: float) -> void:
 		var a: Fighter = _men[_turn % 2][0]
 		var b: Fighter = _men[1 - _turn % 2][0]
 		_do(a, ["jab", "cross", "hook"].pick_random() if a.unarmed else ["cut_a", "cut_b", "cut_c", "slash"].pick_random(), 1.1)
-		get_tree().create_timer(0.28).timeout.connect(func() -> void:
-			if is_instance_valid(b):
-				_do(b, "block" if b.has_shield or not b.unarmed else ["hit", "hit_head"].pick_random()))
+		var tw: Tween = b.create_tween()       # dies with him
+		tw.tween_interval(0.28)
+		tw.tween_callback(func() -> void:
+			_do(b, "block" if b.has_shield or not b.unarmed else ["hit", "hit_head"].pick_random()))
 	if _men.size() > 2 and _turn % 2 == 0:
 		var c: Fighter = _men[2][0]
 		_do(c, ["jab", "cross", "hook"].pick_random() if c.unarmed else ["cut_a", "cut_b"].pick_random())

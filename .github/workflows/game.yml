@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: godot --headless --import || true
       - run: godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://test --ignoreHeadlessMode
+      - name: Shut in the middle of a fight, broken save, back button
+        run: timeout 120 godot --headless --path . res://tools/resume_check.tscn
 
   apk:
     name: فایل نصبی
