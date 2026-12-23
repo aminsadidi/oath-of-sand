@@ -31,9 +31,9 @@ static func enemies(g: Game, d: Dictionary) -> Array:
 		for k: Variant in w:
 			id -= 1
 			if k is String:
-				l.append(Glad.beast(r, id, k, g.tier()))
+				l.append(Glad.beast(r, id, k, g.tier(), g.half()))
 			else:
-				var x: Dictionary = Glad.make(r, id, g.tier(), int(k))
+				var x: Dictionary = Glad.make(r, id, g.tier(), int(k), g.half())
 				g._own_name(x)
 				l.append(x)
 		out.append(l)
@@ -110,7 +110,7 @@ static func _trophy(g: Game, d: Dictionary, best: Battle.Unit, out: Dictionary) 
 		g.s["gems"] = int(g.s["gems"]) + gems
 		out["gems"] = gems
 	if d["id"] == "pros" and g.pct(25):
-		var it: Dictionary = Items.make(g.rng, g._id(), g.tier(), Items.pick(g.rng, Game.WEAPONS))
+		var it: Dictionary = Items.make(g.rng, g._id(), g.tier(), Items.pick(g.rng, Game.WEAPONS), 0, g.half())
 		g.s["items"].append(it)
 		out["notes"].append("سلاحشان را گرفتی: %s" % Items.name(it))
 	if best and d.has("mark"):

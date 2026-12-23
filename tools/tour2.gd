@@ -73,7 +73,7 @@ func _run() -> void:
 		await _shot("b_wave2", 2.4)
 	s.queue_free()
 	_m._frame.visible = true
-	g.s["league"] = 4
+	g.s["league"] = 8
 	g.s["coins"] = 5000
 	g.s["shop"] = []
 	for k: int in 6:
@@ -107,7 +107,7 @@ func _run() -> void:
 	HomePage._season(_m, g.s["season_end"])
 	await _shot("j_season")
 	_m.close()
-	HomePage._cup_won(_m, {"item": "سیکا فولادی", "league": 4}, _m.refresh)
+	HomePage._cup_won(_m, {"item": "سیکا فولادی", "league": 8}, _m.refresh)
 	await _shot("k_cup")
 	_m.close()
 	g.trophy("cup")

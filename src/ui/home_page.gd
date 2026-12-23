@@ -169,6 +169,8 @@ static func _sky(g: Game, ahead: int = 0) -> Control:
 
 static func _finish_day(m: Main) -> void:
 	var g: Game = App.game
+	if not _answered(m):
+		return
 	if not g.my_pair().is_empty() and not g.is_played(g.my_pair()):
 		m.ask("هنوز نجنگیده‌ای", "اگر روز را تمام کنی، تیمت بدون دستورهای تو می‌جنگد.", "باشد، تمامش کن", func() -> void: _end(m))
 	else:
@@ -250,18 +252,49 @@ static func _event(m: Main) -> void:
 		if who.get_child_count() > 0:
 			c.add_child(who)
 	c.add_child(UI.wrap(g.event_text(e["text"]), 25))
+	var why: String = Story.stake(g, e)
+	if why != "":
+		var wp: PanelContainer = UI.plate("panel_red", 12)
+		var wr: HBoxContainer = UI.row(10)
+		wr.add_child(UI.icon("eye", 36))
+		var wl: Label = UI.wrap(why, 22, UI.SAND, UI.BOLD)
+		wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wr.add_child(wl)
+		wp.add_child(wr)
+		c.add_child(wp)
 	for i: int in e["choices"].size():
 		var cost: int = g.event_cost(i)
-		var b: Button = UI.button(g.event_text(e["choices"][i]["t"]) + (" (%d سکه)" % cost if cost > 0 else ""), func() -> void:
+		var b: Button = UI.button(g.event_text(e["choices"][i]["t"]), func() -> void:
 			var lines: Array = g.choose_event(i)
+			App.save()
 			m.close_all()
 			var d: VBoxContainer = m.pop(e["title"], m.refresh)
 			for k: int in lines.size():
 				d.add_child(UI.wrap(lines[k], 25 if k == 0 else 22, UI.SAND if k == 0 else UI.GOLD))
-			d.add_child(UI.button("ادامه", m.close, "gold")), "dark", 24)
+			d.add_child(UI.button("ادامه", m.close, "gold")), "dark", 25)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = cost > int(g.s["coins"])
-		c.add_child(b)
+		b.disabled = cost > int(g.s["coins"]) or g.too_late(i)
+		var cell: VBoxContainer = UI.col(4)
+		cell.add_child(b)
+		var f: HFlowContainer = HFlowContainer.new()
+		f.alignment = FlowContainer.ALIGNMENT_CENTER
+		f.add_theme_constant_override("h_separation", 8)
+		f.add_theme_constant_override("v_separation", 4)
+		for t: Array in Story.price_tags(g, i):
+			f.add_child(UI.chip(t[0], UI.PANEL_2, UI.GREEN.lightened(0.35) if t[1] else UI.RED.lightened(0.45), 19))
+		if b.disabled:
+			f.add_child(UI.chip("سکه‌ات نمی‌رسد" if cost > int(g.s["coins"]) else "نبرد امروز تمام شده", UI.PANEL_2, UI.MUTED, 19))
+		cell.add_child(f)
+		c.add_child(cell)
+
+
+## A letter that waits for an answer comes before the fight and before the night.
+static func _answered(m: Main) -> bool:
+	if App.game.s["event"].is_empty() or int(App.game.s["tut"]) == 0:
+		return true
+	_event(m)
+	m.toast("اول جواب این را بده.", true)
+	return false
 
 
 static func _who(face: Control, name: String) -> Control:
@@ -311,7 +344,11 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	r.add_child(_side(g.side_team(pair[1 - pair.find(0)]), "" if g.is_cup() else "جایگاه %d" % g.rank_of(int(foe["id"])), false))
 	c.add_child(r)
 	if g.can_field():
-		var go: Button = UI.button("برو به میدان", func() -> void: _tactics(m, pair), "gold", 36, "sword")
+		var go: Button = UI.button("برو به میدان", func() -> void:
+			if _answered(m):
+				_tactics(m, pair), "gold", 36, "sword")
+		if int(g.s.get("deal", {}).get("day", 0)) == int(g.s["day"]):
+			c.add_child(UI.wrap("قرار گذاشته‌ای که امروز ببازی. اگر ببری، دو برابر پس می‌گیرند.", 21, UI.RED.lightened(0.45), UI.BOLD))
 		go.custom_minimum_size.y = 96
 		c.add_child(go)
 	else:

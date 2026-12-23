@@ -13,7 +13,7 @@ static func draw(g: Game) -> void:
 	var lone: Array = []
 	var first: bool = int(g.s["season"]) == 1
 	for i: int in 6:
-		var x: Dictionary = Glad.make(g.rng, g._id(), g.tier(), 0 if first else 1 + i % 2)
+		var x: Dictionary = Glad.make(g.rng, g._id(), g.tier(), 0 if first else 1 + i % 2, g.half())
 		g._own_name(x)
 		if first:
 			for st: String in Glad.STATS:
@@ -89,7 +89,7 @@ static func _prize(g: Game) -> void:
 	if place == 1:
 		g.s["cups"] = int(g.s.get("cups", 0)) + 1
 		g.s["fame"] = int(g.s["fame"]) + 15
-		var it: Dictionary = Items.make(g.rng, g._id(), g.tier(), "", 2)
+		var it: Dictionary = Items.make(g.rng, g._id(), g.tier(), "", 2, g.half())
 		g.s["items"].append(it)
 		g.log_day("star", "جایزه‌ی قهرمان جام: %s" % Items.name(it))
 		g.s["cup_won"] = {"item": Items.name(it), "league": g.s["league"]}

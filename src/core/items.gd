@@ -4,6 +4,9 @@ extends RefCounted
 
 const TIER_POWER: Array[int] = [100, 145, 200, 265, 340]
 ## A real weapon is the big dream of every league: days of prize money. Armour pieces are the small steps before it.
+## Gear of the upper league of a grade: stronger and dearer by this much.
+const HALF: int = 116
+const HALF_PRICE: int = 135
 const WEAPON_PRICE: Array[int] = [150, 390, 690, 1150, 1850]
 const ARMOR_PRICE: Array[int] = [75, 145, 245, 400, 640]
 ## Career wins a gladiator needs before they may carry a weapon of this rarity. Cannot be bought.
@@ -13,7 +16,7 @@ const RARITY_W: Array = [[700, 220, 70, 10], [610, 270, 104, 16], [510, 325, 143
 
 
 ## tier: 1..5. Shops only sell the tier of the player's league.
-static func make(rng: Pcg32, id: int, tier: int, type: String = "", min_rarity: int = 0) -> Dictionary:
+static func make(rng: Pcg32, id: int, tier: int, type: String = "", min_rarity: int = 0, half: bool = false) -> Dictionary:
 	var c: Dictionary = DB.c()
 	if type == "":
 		type = pick(rng, c["items"].keys().filter(func(t: String) -> bool: return not (t in PIT)))
@@ -25,12 +28,16 @@ static func make(rng: Pcg32, id: int, tier: int, type: String = "", min_rarity: 
 		if slot == "any" or (slot == "weapon") == weapon:
 			pool.append(p)
 	rng.shuffle(pool)
-	return {
+	var it: Dictionary = {
 		"id": id, "type": type, "tier": tier, "rar": rarity,
-		"mat": pick(rng, c["materials"][tier - 1]), "maker": pick(rng, c["makers"][tier - 1]),
+		"mat": pick(rng, (c["materials"][tier - 1] as Array).slice(2) if half else (c["materials"][tier - 1] as Array).slice(0, 2)), "maker": pick(rng, c["makers"][tier - 1]),
 		"pow": TIER_POWER[tier - 1] * int(c["rarities"][rarity]["mult"]) * rng.range_int(94, 106) / 10000,
 		"perks": pool.slice(0, int(c["rarities"][rarity]["perks"])),
 	}
+	if half:
+		it["half"] = true
+		it["pow"] = int(it["pow"]) * HALF / 100
+	return it
 
 
 ## Home-made things of the poorest league: no tiers, no perks, and they break.
@@ -72,7 +79,7 @@ static func price(it: Dictionary) -> int:
 	if d.has("pit"):
 		return d["pit"]
 	var base: int = WEAPON_PRICE[it["tier"] - 1] if d["slot"] == "weapon" else ARMOR_PRICE[it["tier"] - 1] * (45 + int(d.get("armor", 0))) / 80
-	return base * int(DB.c()["rarities"][it["rar"]]["price"]) / 100
+	return base * (HALF_PRICE if it.get("half", false) else 100) / 100 * int(DB.c()["rarities"][it["rar"]]["price"]) / 100
 
 
 static func weighted(rng: Pcg32, weights: Array) -> int:

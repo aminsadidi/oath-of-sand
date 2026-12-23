@@ -104,6 +104,8 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 		ic.append("medicine")
 	if int(x["camp"]) > 0:
 		ic.append("dummy")
+	if int(x.get("away", 0)) > int(g.s["day"]):
+		ic.append("flag")
 	if g.promise_due(x):
 		ic.append("laurel")
 	for id: String in ic:
@@ -319,6 +321,8 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 	if int(x["camp"]) > 0:
 		box.add_child(UI.wrap("در تمرین فشرده است. %d روز مانده." % x["camp"], 23, UI.GOLD, UI.BOLD))
 		box.add_child(UI.button("همین حالا تمام شود: %d الماس" % Game.COST["camp"], func() -> void: act.call(g.finish_camp(x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
+	elif g.busy(x) != "":
+		box.add_child(UI.wrap("در مدرسه نیست. %d روز دیگر برمی‌گردد." % (int(x["away"]) - int(g.s["day"])), 23, UI.GOLD, UI.BOLD))
 	else:
 		box.add_child(UI.label("تمرین هر شب", 25, UI.GOLD, UI.TITLE))
 		var r: HBoxContainer = UI.row(6)

@@ -48,7 +48,7 @@ func _ready() -> void:
 	arena.tones = [LeaguePage.tone(b.teams[0]), LeaguePage.tone(b.teams[1])]
 	if arena.tones[0].is_equal_approx(arena.tones[1]):
 		arena.tones[1 - me] = Main.COLORS[(Main.COLORS.find(arena.tones[1 - me]) + 2) % Main.COLORS.size()]
-	App.music("beasts" if b.units.any(func(u: Battle.Unit) -> bool: return u.g.has("beast")) else "grand" if int(get_meta("league")) <= 2 else "battle")
+	App.music("beasts" if b.units.any(func(u: Battle.Unit) -> bool: return u.g.has("beast")) else "grand" if int(get_meta("league")) <= 4 else "battle")
 	arena.setup(b, me, int(get_meta("league")))
 	arena.hp_changed.connect(_hp)
 	arena.logged.connect(_say)

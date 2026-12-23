@@ -9,7 +9,9 @@ const HOURS: Array[int] = [12, 17, 19, 21, 23]
 const CAL: Array[String] = ["l", "l", "c", "l", "l", "c", "l", "l", "c", "l", "l", "c", "l"]
 const DAYS: int = 13
 const MAX_SIDE: int = 5
-const MONEY: Array[int] = [100, 170, 270, 420, 650]
+## One entry for each of the ten leagues, the poorest first.
+const MONEY: Array[int] = [100, 132, 170, 216, 270, 338, 420, 525, 650, 800]
+const LAST: int = 10
 const COST: Dictionary = {"camp": 8, "heal": 3, "shop": 5, "build": 6, "slot": 60}
 const WEAPONS: Array[String] = ["gladius", "spatha", "sica", "hasta", "trident", "axe", "mace", "pugio"]
 const WEAR: Array[String] = ["net", "scutum", "scutum", "parma", "parma", "helmet_murmillo", "helmet_thraex", "helmet_open", "cuirass", "tunic", "tunic", "manica", "bracer", "gloves", "greaves", "trousers", "sandals"]
@@ -23,7 +25,7 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 	var g: Game = Game.new()
 	g.rng = Pcg32.new(seed_value)
 	g.s = {
-		"v": 2, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": 5,
+		"v": 3, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": LAST,
 		"coins": 120, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
 		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "stands": 0}, "work": {},
 		"trainers": [], "camp_slots": 1, "teams": [], "fixtures": [], "lineup": [], "orders": [], "played": [],
@@ -54,6 +56,16 @@ static func from_save(d: Dictionary) -> Game:
 		d["v"] = 2
 		g._new_season([])
 		g.auto_lineup()
+	if int(d["v"]) < 3:                 # five leagues became ten: everybody stays on the same level
+		d["v"] = 3
+		d["league"] = int(d["league"]) * 2
+		d["best_league"] = int(d.get("best_league", int(d["league"]) / 2)) * 2
+		d["been"] = d.get("been", []).map(func(t: int) -> int: return 12 - 2 * t)
+		for x: Dictionary in d.get("shelf", []) + ([d["cup_won"]] if not d.get("cup_won", {}).is_empty() else []):
+			x["league"] = int(x["league"]) * 2
+		if not d["season_end"].is_empty():
+			d["season_end"]["old"] = int(d["season_end"]["old"]) * 2
+			d["season_end"]["new"] = int(d["season_end"]["new"]) * 2
 	if Fate.rival(g).is_empty():
 		Fate.keep_rival(g)
 	return g
@@ -69,12 +81,17 @@ func _id() -> int:
 	return s["next"]
 
 
+## Ten leagues, five grades of gear: two leagues share a grade, the upper one gets its better half.
 func tier() -> int:
-	return 6 - int(s["league"])
+	return 6 - ceili(int(s["league"]) / 2.0)
+
+
+func half() -> bool:
+	return int(s["league"]) % 2 == 1
 
 
 func money(base: int) -> int:
-	return base * MONEY[tier() - 1] / 100
+	return base * MONEY[LAST - int(s["league"])] / 100
 
 
 func news(t: String) -> void:
@@ -126,6 +143,8 @@ func change(g: Dictionary, key: String, by: int) -> void:
 func busy(g: Dictionary) -> String:
 	if int(g["camp"]) > 0:
 		return "در تمرین فشرده"
+	if int(g.get("away", 0)) > int(s["day"]):
+		return "بیرون از مدرسه"
 	return ""
 
 
@@ -402,7 +421,7 @@ func camp_risk(g: Dictionary) -> int:
 func start_camp(g: Dictionary, stat: String) -> String:
 	if camps() >= int(s["camp_slots"]):
 		return "جای تمرین فشرده پر است."
-	if int(g["camp"]) > 0 or not g["injury"].is_empty():
+	if int(g["camp"]) > 0 or busy(g) != "" or not g["injury"].is_empty():
 		return "الان نمی‌تواند تمرین فشرده برود."
 	if _plays_today(g):
 		return "امروز در ترکیب نبرد است. اول از ترکیب بیرونش بیاور یا بعد از نبرد بفرستش."
@@ -532,7 +551,7 @@ func stock_shop() -> void:
 	for i: int in pit:
 		s["shop"].append(Items.make_pit(rng, _id()))
 	for i: int in 6 - pit / 2:      # one real weapon a day, the rest is clothing, armour and shields
-		s["shop"].append(Items.make(rng, _id(), tier(), Items.pick(rng, WEAPONS if i == 0 else WEAR)))
+		s["shop"].append(Items.make(rng, _id(), tier(), Items.pick(rng, WEAPONS if i == 0 else WEAR), 0, half()))
 
 
 func refresh_shop() -> String:
@@ -623,7 +642,7 @@ func sell_item(id: int) -> void:
 func stock_market() -> void:
 	s["market"] = []
 	for i: int in 5:
-		var g: Dictionary = Glad.make(rng, _id(), tier(), 0)
+		var g: Dictionary = Glad.make(rng, _id(), tier(), 0, half())
 		_own_face(g, s["glads"] + s["market"].map(func(m: Dictionary) -> Dictionary: return m["g"]))
 		var from: Dictionary = Items.pick(rng, s["teams"].slice(1))
 		g["former"] = from["id"]
@@ -688,7 +707,7 @@ func _sales() -> void:
 
 
 func _arm(g: Dictionary) -> void:
-	Glad._basic_gear(rng, g, tier(), 2)
+	Glad._basic_gear(rng, g, tier(), 2, half())
 
 
 # ---------------------------------------------------------------- buildings
@@ -745,11 +764,11 @@ func _new_season(carry: Array) -> void:
 		# every league is a little softer the first time the school arrives there
 		var late: int = 10 - s["teams"].size()
 		var strength: int = late / 4 if int(s["season"]) == 1 else 1 + late / 4
-		var soft: int = maxi(0, 6 - late) if int(s["season"]) == 1 else maxi(0, 15 - late) if not (tier() in s["been"]) else 0
+		var soft: int = maxi(0, 6 - late) if int(s["season"]) == 1 else maxi(0, 8 - late) if not (int(s["league"]) in s["been"]) else 0
 		# the two great leagues are for masters, and everybody trains to beat a champion of Rome
-		var great: int = maxi(0, tier() - 3) * 3 + (mini(15, int(s.get("reign", 0)) * 3) if tier() == 5 else 0)
+		var great: int = mini(6, LAST - int(s["league"])) + (mini(15, int(s.get("reign", 0)) * 3) if int(s["league"]) == 1 else 0)
 		for i: int in 6:
-			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
+			var n: Dictionary = Glad.make(rng, _id(), tier(), strength, half())
 			_own_name(n)
 			_own_name(n, gl)
 			_own_face(n, gl)
@@ -757,9 +776,9 @@ func _new_season(carry: Array) -> void:
 				n[st] = maxi(6, int(n[st]) - soft + great)
 			gl.append(n)
 		s["teams"].append(_team(_id(), names.pop_back(), gl))
-	if not (tier() in s["been"]):
-		s["been"].append(tier())
-	s["sizes"] = [2, 3, 2, 3, 4, 3, 2, 4, 3] if int(s["season"]) == 1 else [2, 2, 3, 3, 3, 4, 4, 5, 5]
+	if not (int(s["league"]) in s["been"]):
+		s["been"].append(int(s["league"]))
+	s["sizes"] = [2, 3, 2, 3, 4, 3, 2, 4, 3] if int(s["season"]) == 1 else (DB.c()["leagues"][int(s["league"]) - 1]["sizes"] as Array).map(func(x: float) -> int: return int(x))
 	if int(s["season"]) > 1:
 		rng.shuffle(s["sizes"])
 	s["quits"] = 0
@@ -898,6 +917,8 @@ func give_up() -> void:
 	s["fame"] = maxi(0, int(s["fame"]) - 14)
 	s["shame"] = int(s["day"]) + 3
 	s["quits"] = int(s.get("quits", 0)) + 1
+	_ran(false)
+	_settle(false)
 	for g: Dictionary in s["glads"]:
 		change(g, "morale", -14)
 		change(g, "loyalty", -7)
@@ -953,7 +974,7 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 		else:
 			var team: Dictionary = party(pair[u.side])
 			team["glads"].erase(u.g)
-			team["glads"].append(Glad.make(rng, _id(), tier(), 2))
+			team["glads"].append(Glad.make(rng, _id(), tier(), 2, half()))
 	if 0 in pair:
 		var me: int = pair.find(0)
 		out["win"] = b.winner == me
@@ -983,7 +1004,7 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 		g["injury"] = {"part": "arm", "days": 2} if u.out == "down" else {}
 		if pct(35):
 			var st: String = Items.pick(rng, Glad.STATS)
-			if int(g[st]) < Glad.TIER_STAT[tier() - 1] + 14:
+			if int(g[st]) < Glad.base(tier(), half()) + 14:
 				g[st] += 1
 		return
 	_wear(g, notes)
@@ -1014,9 +1035,15 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 		g["sulk"] = 2
 		notes.append("%s جشن می‌خواهد (پاداش بده)، وگرنه دو روز تمرین نمی‌کند." % g["name"])
 	if official and won and Glad.has(g, "thief") and pct(25):
-		var it: Dictionary = Items.make(rng, _id(), tier())
+		var it: Dictionary = Items.make(rng, _id(), tier(), "", 0, half())
 		s["items"].append(it)
 		notes.append("%s «پیدا کرده»: %s." % [g["name"], Items.name(it)])
+
+
+## Wins (+) or defeats (-) in a row.
+func _ran(win: bool) -> void:
+	var was: int = int(s.get("run", 0))
+	s["run"] = (maxi(0, was) + 1) if win else (mini(0, was) - 1)
 
 
 func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
@@ -1024,6 +1051,11 @@ func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
 	var c: int = money(135 if win else 70) * (100 if is_cup() else 80 + size_today() * 10) / 100 + int(s["fame"]) / 2
 	s["coins"] += c
 	s["fame"] = maxi(0, int(s["fame"]) + (6 if win else -1))
+	_ran(win)
+	var word: String = _settle(win)
+	if word != "":
+		out["notes"].push_front(word)
+		news(word)
 	out["coins"] = c
 	Fate.fought(self, b, me, true)
 	if not is_cup() and Fate.is_rival(self, pair[1 - me]):
@@ -1095,35 +1127,7 @@ func _morning() -> void:
 	for g: Dictionary in s["glads"]:
 		g["omen"] = (1 if pct(50) else -1) if Glad.has(g, "omen") else 0
 	if int(s["day"]) > 1 and s["glads"].size() >= 2:
-		_story()
-
-
-## Today's event. A story that was promised for today comes first; otherwise something the school has not seen lately.
-func _story() -> void:
-	var soon: Array = s.get("soon", [])
-	for x: Dictionary in soon.duplicate():
-		if int(x["day"]) <= int(s["day"]):
-			soon.erase(x)
-			if x["who"].all(func(id: int) -> bool: return not glad(id).is_empty()):
-				s["event"] = {"id": x["id"], "star": x["who"][0], "rand": x["who"][1], "rand2": x["who"][2]}
-				return
-	if not pct(65):
-		return
-	var ev: Array = DB.events()
-	var past: Array = s.get("past_events", [])
-	var w: Array = ev.map(func(e: Dictionary) -> int: return 0 if e["id"] in past or not _fits(e) else e["w"])
-	var e: Dictionary = ev[Items.weighted(rng, w)]
-	var l: Array = s["glads"].duplicate()
-	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["pop"]) > int(b["pop"]))
-	var star: int = l[0]["id"]
-	rng.shuffle(l)
-	past.append(e["id"])
-	s["past_events"] = past.slice(-14)
-	s["event"] = {"id": e["id"], "star": star, "rand": l[0]["id"], "rand2": l[1]["id"]}
-
-
-func _fits(e: Dictionary) -> bool:
-	return int(s["fame"]) >= int(e.get("fame", 0)) and int(s["league"]) <= int(e.get("league", 5)) and (not e.has("room") or s["glads"].size() < capacity())
+		Story.morning(self)
 
 
 func event_def() -> Dictionary:
@@ -1160,24 +1164,89 @@ func event_cost(i: int) -> int:
 	return 0
 
 
+## A promise to lose can only be sold before the fight.
+func too_late(i: int) -> bool:
+	return is_played(my_pair()) and event_def()["choices"][i]["fx"].any(func(f: Array) -> bool: return f[0] == "deal")
+
+
+## The people who paid for a defeat come to see what they got.
+func _settle(win: bool) -> String:
+	var d: Dictionary = s.get("deal", {})
+	s["deal"] = {}
+	if d.is_empty() or int(d["day"]) != int(s["day"]):
+		return ""
+	if not win:
+		return "قرارت را نگه داشتی. هیچ‌کس تبریک نگفت."
+	var v: int = mini(int(s["coins"]), int(d["pay"]) * 2)
+	s["coins"] = int(s["coins"]) - v
+	var x: Dictionary = glad(int(d["who"]))
+	if not x.is_empty() and x["injury"].is_empty():
+		hurt(x, 4)
+		return "زیر قرارت زدی و بردی. %d سکه پس گرفتند و شب، %s را در کوچه گیر انداختند." % [v, x["name"]]
+	return "زیر قرارت زدی و بردی. %d سکه پس گرفتند." % v
+
+
 func _effects(fx: Array, lines: Array) -> void:
 	var names: Dictionary = {"loyalty": "وفاداری", "morale": "روحیه", "energy": "انرژی", "pop": "محبوبیت"}
 	for f: Array in fx:
 		var kind: String = f[0]
 		match kind:
 			"coins":
-				var v: int = int(f[1]) * MONEY[tier() - 1] / 100
+				var v: int = money(int(f[1]))
 				s["coins"] = maxi(0, int(s["coins"]) + v)
 				lines.append("%+d سکه" % v)
 			"fame":
 				s["fame"] = maxi(0, int(s["fame"]) + int(f[1]))
 				lines.append("%+d شهرت مدرسه" % int(f[1]))
-			"flag":
-				glad(s["event"]["star"])["weak"] = true
+			"deal":
+				if not is_played(my_pair()):
+					var v: int = money(int(f[1]))
+					s["coins"] = int(s["coins"]) + v
+					s["deal"] = {"day": int(s["day"]), "pay": v, "who": s["event"]["star"]}
+					lines.append("%+d سکه. امروز باید ببازی." % v)
+			"tithe":
+				var v: int = int(s["coins"]) * int(f[1]) / 100
+				s["coins"] = int(s["coins"]) - v
+				lines.append("−%d سکه" % v)
+			"pts":
+				s["teams"][0]["pts"] = maxi(0, int(s["teams"][0]["pts"]) + int(f[1]))
+				lines.append("%+d امتیاز لیگ" % int(f[1]))
+			"out_star", "out_rand", "out_rand2":
+				var x: Dictionary = glad(s["event"][kind.trim_prefix("out_")])
+				if not x.is_empty():
+					x["away"] = int(s["day"]) + int(f[1])
+					x["train"] = "rest"
+					fix_lineup()
+					lines.append("%s %d روز در مدرسه نیست" % [x["name"], int(f[1])])
+			"take_star":
+				var x: Dictionary = glad(s["event"]["star"])
+				var w: Dictionary = x.get("gear", {}).get("weapon", {})
+				if w.is_empty() or Items.is_pit(w):
+					s["coins"] = int(s["coins"]) * 3 / 4
+					lines.append("سلاح به‌دردبخوری نبود؛ از صندوق برداشتند")
+				else:
+					x["gear"].erase("weapon")
+					lines.append("%s رفت" % Items.name(w))
+			"leave_rand", "sell_star":
+				var x: Dictionary = glad(s["event"][kind.get_slice("_", 1)])
+				if not x.is_empty() and s["glads"].size() > 3:
+					if kind == "sell_star":
+						var v: int = Glad.value(x) * 13 / 10
+						s["coins"] = int(s["coins"]) + v
+						lines.append("%+d سکه" % v)
+					_remove(x, "sold")
+					fix_lineup()
+					lines.append("%s از مدرسه رفت" % x["name"])
+			"worse_star", "worse_rand":
+				var x: Dictionary = glad(s["event"][kind.trim_prefix("worse_")])
+				if not x.is_empty():
+					var st: String = Items.pick(rng, Glad.STATS)
+					x[st] = maxi(5, int(x[st]) - int(f[1]))
+					lines.append("%s: %s −%d" % [x["name"], DB.c()["stats"][st], int(f[1])])
 			"chance":
 				_effects(f[2] if pct(f[1]) else f[3], lines)
 			"item":
-				var it: Dictionary = Items.make(rng, _id(), tier(), "", f[1])
+				var it: Dictionary = Items.make(rng, _id(), tier(), "", f[1], half())
 				s["items"].append(it)
 				lines.append("یک وسیله: %s" % Items.name(it))
 			"gems":
@@ -1186,15 +1255,15 @@ func _effects(fx: Array, lines: Array) -> void:
 			"later":
 				if not s.has("soon"):
 					s["soon"] = []
-				s["soon"].append({"id": f[1], "day": int(s["day"]) + int(f[2]), "who": [s["event"]["star"], s["event"]["rand"], s["event"]["rand2"]]})
+				s["soon"].append({"id": f[1], "day": int(s["day"]) + int(f[2]) + rng.range_int(0, 5), "who": [s["event"]["star"], s["event"]["rand"], s["event"]["rand2"]]})
 			"join":
 				if s["glads"].size() < capacity():
-					var n: Dictionary = Glad.make(rng, _id(), tier(), int(f[1]))
+					var n: Dictionary = Glad.make(rng, _id(), tier(), int(f[1]), half())
 					_own_face(n, s["glads"])
 					s["glads"].append(n)
 					lines.append("%s به مدرسه پیوست" % n["name"])
-			"hurt_rand":
-				var x: Dictionary = glad(s["event"]["rand"])
+			"hurt_rand", "hurt_rand2", "hurt_star":
+				var x: Dictionary = glad(s["event"][kind.trim_prefix("hurt_")])
 				if not x.is_empty() and x["injury"].is_empty():
 					hurt(x, f[1])
 					lines.append("%s زخمی شد: %d روز" % [x["name"], x["injury"]["days"]])
@@ -1217,7 +1286,7 @@ func _effects(fx: Array, lines: Array) -> void:
 						g["injury"]["days"] -= int(f[1])
 						if int(g["injury"]["days"]) <= 0:
 							g["injury"] = {}
-				lines.append("زخم‌ها بهتر شدند")
+				lines.append("زخم‌ها بهتر شدند" if int(f[1]) > 0 else "زخم‌ها بدتر شدند")
 			"train_all":
 				for g: Dictionary in s["glads"]:
 					_gain(g, Items.pick(rng, Glad.STATS), 100)
@@ -1240,6 +1309,9 @@ func food_cost() -> int:
 
 func end_day() -> void:
 	s["report"] = []
+	if not s["event"].is_empty():       # silence is an answer too, and rarely the right one
+		var t: String = event_def()["title"]
+		log_day("news", "%s: تو جوابی ندادی و دیگران تصمیم گرفتند. %s" % [t, "، ".join(choose_event(event_def()["choices"].size() - 1).slice(1))])
 	for p: Array in today():
 		if not is_played(p):
 			var r: Dictionary = play_pair(p)
@@ -1259,10 +1331,10 @@ func end_day() -> void:
 	s["day"] += 1
 	s["did"] = {}
 	s["paid"] = []
-	s["best_league"] = mini(int(s["league"]), int(s.get("best_league", 5)))
+	s["best_league"] = mini(int(s["league"]), int(s.get("best_league", LAST)))
 	s["gems"] += 2
 	if int(s.get("gift_day", 0)) == int(s["day"]) and s["glads"].size() < capacity():
-		var g: Dictionary = Glad.make(rng, _id(), tier(), 0)
+		var g: Dictionary = Glad.make(rng, _id(), tier(), 0, half())
 		_own_face(g, s["glads"])
 		g["talent"] = 5
 		g["age"] = 19
@@ -1402,7 +1474,7 @@ func _end_season() -> void:
 	var old: int = s["league"]
 	if me <= 2 and old > 1 and int(s.get("quits", 0)) < 3:
 		s["league"] = old - 1
-	if (me >= 9 or int(s.get("quits", 0)) >= 3) and old < 5:
+	if (me >= 9 or int(s.get("quits", 0)) >= 3) and old < LAST:
 		s["league"] = old + 1
 	if me == 1:
 		s["titles"] += 1
@@ -1411,6 +1483,7 @@ func _end_season() -> void:
 			s["reign"] = int(s.get("reign", 0)) + 1
 		for g: Dictionary in s["glads"]:
 			change(g, "loyalty", 15 if g["wish"] == "glory" else 5)
+	s["came_from"] = old
 	s["season_end"] = {"rank": me, "gems": gems, "coins": coins, "old": old, "new": s["league"], "champion": t[0]["name"], "season": s["season"], "w": s["teams"][0]["w"], "l": s["teams"][0]["l"], "cup": s["cup"].get("place", 0),
 		"top": t.slice(0, 3).map(func(x: Dictionary) -> Dictionary: return {"id": x["id"], "name": x["name"], "pts": x["pts"], "glads": []}),
 		"star": _season_star(), "fell": s["hall"].filter(func(h: Dictionary) -> bool: return h["why"] == "dead" and h["season"] == s["season"]).map(func(h: Dictionary) -> String: return h["name"])}

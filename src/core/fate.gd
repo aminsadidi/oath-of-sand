@@ -27,7 +27,7 @@ const HONOURS: Array = [
 	["fame", "نامی بر دیوارها", "بیشترین شهرت", [50, 200, 600], [5, 10, 25]],
 	["freed", "آزادی‌بخش", "گلادیاتور آزادشده", [1, 4, 10], [6, 12, 25]],
 	["rival", "زبان رقیب بسته شد", "برد در برابر رقیب", [1, 5, 15], [5, 10, 20]],
-	["league", "به سوی کولوسئوم", "لیگ بالارفته", [1, 2, 3, 4], [10, 15, 25, 50]],
+	["league", "به سوی کولوسئوم", "لیگ بالارفته", [1, 3, 6, 9], [10, 15, 25, 50]],
 	["days", "صاحب مدرسه", "روز سرپا ماندن", [7, 30, 100], [4, 8, 20]],
 	["goals", "وظیفه‌شناس", "هدف روزانه", [5, 30, 100], [4, 8, 20]],
 ]
@@ -98,7 +98,7 @@ static func count(g: Game, id: String) -> int:
 	match id:
 		"titles", "cups": return int(g.s.get(id, 0))
 		"fame": return maxi(int(g.s["fame"]), int(g.s.get("top_fame", 0)))
-		"league": return 5 - mini(int(g.s["league"]), int(g.s.get("best_league", 5)))
+		"league": return Game.LAST - mini(int(g.s["league"]), int(g.s.get("best_league", Game.LAST)))
 		"days": return int(g.s["day"]) - 1
 	return int(g.s.get("stat", {}).get(id, 0))
 

@@ -39,11 +39,13 @@ func test_fight_always_ends() -> void:
 
 func test_shop_sells_only_own_league() -> void:
 	var g: Game = Game.start("الف", 0, 0, 5)
-	for league: int in [5, 3, 1]:
+	for league: int in [10, 9, 6, 3, 1]:
 		g.s["league"] = league
 		g.stock_shop()
 		for it: Dictionary in g.s["shop"]:
-			assert_int(it["tier"]).is_equal(6 - league)
+			assert_int(it["tier"]).is_equal(6 - ceili(league / 2.0))
+			if not Items.is_pit(it):
+				assert_bool(it.get("half", false)).is_equal(league % 2 == 1)
 
 
 func test_buy_wear_and_take_off() -> void:
@@ -91,7 +93,7 @@ func test_two_seasons_stay_sane_and_save() -> void:
 			_play_day(g)
 			assert_int(g.s["coins"]).is_greater_equal(0)
 			assert_int(g.s["teams"].size()).is_equal(10)
-			assert_bool(int(g.s["league"]) in [1, 2, 3, 4, 5]).is_true()
+			assert_bool(int(g.s["league"]) in range(1, 11)).is_true()
 			var ids: Dictionary = {}
 			for it: Dictionary in g.s["items"]:
 				ids[it["id"]] = true

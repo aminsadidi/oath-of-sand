@@ -9,14 +9,18 @@ const FACE_OF: Array = [["fury", ["blood", "rebel", "grudge"]], ["showman", ["fa
 const TIER_STAT: Array[int] = [22, 34, 47, 60, 73]
 
 
-static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
+static func base(tier: int, half: bool) -> int:
+	return TIER_STAT[tier - 1] + (6 if half else 0)
+
+
+static func make(rng: Pcg32, id: int, tier: int, geared: int = 1, half: bool = false) -> Dictionary:
 	var c: Dictionary = DB.c()
 	var nation: String = Items.pick(rng, c["nations"].keys())
 	var woman: bool = rng.range_int(1, 100) <= 18
 	var cls: String = Items.pick(rng, c["classes"].keys())
 	var age: int = rng.range_int(18, 33)
 	var talent: int = Items.weighted(rng, [14, 30, 32, 18, 6]) + 1
-	var base: int = TIER_STAT[tier - 1] + (age - 25) * 2 / 3
+	var mid: int = base(tier, half) + (age - 25) * 2 / 3
 	var g: Dictionary = {
 		"id": id, "nation": nation, "woman": woman, "cls": cls, "age": age, "talent": talent,
 		"name": Items.pick(rng, c["nations"][nation]["f" if woman else "m"]), "nick": "",
@@ -27,7 +31,7 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
 		"train": "rest", "camp": 0, "promise": 0, "habit": "", "off_habit": 0, "omen": 0, "sulk": 0, "former": 0, "lost_to": [], "bonus_day": -9,
 	}
 	for s: String in STATS:
-		g[s] = maxi(8, base + rng.range_int(-6, 6))
+		g[s] = maxi(8, mid + rng.range_int(-6, 6))
 	var pool: Array = c["traits"].keys()
 	rng.shuffle(pool)
 	g["traits"] = pool.slice(0, 2)
@@ -40,7 +44,7 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
 	g["face"] = nation + "_" + _face(rng, g)
 	g["marks"] = []
 	if geared > 0:
-		_basic_gear(rng, g, tier, geared)
+		_basic_gear(rng, g, tier, geared, half)
 	return g
 
 
@@ -70,22 +74,22 @@ static func pick_best(g: Dictionary) -> String:
 	return {"str": "brute", "agi": "swift", "end": "stoic", "skl": "cunning"}[best]
 
 
-static func _basic_gear(rng: Pcg32, g: Dictionary, tier: int, geared: int) -> void:
+static func _basic_gear(rng: Pcg32, g: Dictionary, tier: int, geared: int, half: bool = false) -> void:
 	var cd: Dictionary = DB.c()["classes"][g["cls"]]
-	if tier == 1 and rng.range_int(1, 100) > geared * 22 - 12:      # the sand pit: mostly fists, sticks and clubs
+	if tier == 1 and not half and rng.range_int(1, 100) > geared * 22 - 12:      # the sand pit: mostly fists, sticks and clubs
 		if rng.range_int(1, 100) <= 55 + geared * 10:
 			g["gear"]["weapon"] = Items.make_pit(rng, 0, Items.pick(rng, ["wraps", "stick", "stick", "cudgel", "stone_hammer", "nail_club"]))
 		if rng.range_int(1, 100) <= geared * 20:
 			g["gear"]["off"] = Items.make_pit(rng, 0, "board")
 	else:
-		g["gear"]["weapon"] = Items.make(rng, 0, tier, Items.pick(rng, cd["weapons"]), 1 if has(g, "gold") else 0)
-		g["gear"]["off"] = Items.make(rng, 0, tier, cd["off"])
+		g["gear"]["weapon"] = Items.make(rng, 0, tier, Items.pick(rng, cd["weapons"]), 1 if has(g, "gold") else 0, half)
+		g["gear"]["off"] = Items.make(rng, 0, tier, cd["off"], 0, half)
 	if g["gear"].has("weapon"):
 		g["habit"] = g["gear"]["weapon"]["type"]
 	if geared >= 2:
 		for t: String in [cd["helmet"], "cuirass", "manica", "greaves", "gloves", "sandals"]:
 			if t != "" and rng.range_int(1, 100) <= (35 if tier > 1 else 5) + geared * 12:
-				var it: Dictionary = Items.make(rng, 0, tier, t)
+				var it: Dictionary = Items.make(rng, 0, tier, t, 0, half)
 				if refuse_reason(g, it) == "":
 					g["gear"][Items.slot(it)] = it
 
@@ -127,9 +131,9 @@ static func potential(g: Dictionary) -> int:
 
 
 ## An animal for the arena, in the same shape as a gladiator so that every screen can show it.
-static func beast(rng: Pcg32, id: int, kind: String, tier: int) -> Dictionary:
+static func beast(rng: Pcg32, id: int, kind: String, tier: int, half: bool = false) -> Dictionary:
 	var d: Dictionary = DB.c()["beasts"][kind]
-	var k: int = TIER_STAT[tier - 1] * rng.range_int(94, 106) / 100
+	var k: int = base(tier, half) * rng.range_int(94, 106) / 100
 	return {
 		"id": id, "beast": kind, "nation": "", "woman": false, "cls": "", "age": 5, "talent": 1, "name": d["name"], "nick": "", "face": "beast_" + kind, "flip": 0,
 		"energy": 100, "morale": 60, "loyalty": 100, "pop": 0, "traits": [], "seen": [], "abil": (d["abil"] as Array).duplicate(), "gear": {}, "injury": {}, "scars": 0,

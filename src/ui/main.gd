@@ -121,7 +121,7 @@ func refresh() -> void:
 	if home:
 		yard.show_school(g)
 	else:
-		var bg: String = "res://assets/art/%s.webp" % PLACE[tab]
+		var bg: String = "res://assets/art/%s.webp" % ("places/arena_%d" % (6 - g.tier()) if tab == "league" else PLACE[tab])
 		if ResourceLoader.exists(bg):
 			_bg.texture = load(bg)
 			_bg.modulate = Color(0.42, 0.38, 0.36)

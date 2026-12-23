@@ -32,9 +32,11 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var s: Dictionary = g.s
 	box.add_child(Main.title(DB.c()["leagues"][int(s["league"]) - 1]["name"], "فصل %d" % s["season"]))
-	if m.tabs("league", ["جدول", "جام", "برنامه‌ی من"], box) != 0:
+	if m.tabs("league", ["جدول", "جام", "برنامه", "راه روم"], box) != 0:
 		if m.sub["league"] == 1:
 			_cup(m, box)
+		elif m.sub["league"] == 3:
+			_road(box)
 		else:
 			_plan(box)
 		return
@@ -42,7 +44,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	for i: int in t.size():
 		var x: Dictionary = t[i]
 		var mine: bool = int(x["id"]) == Game.ME
-		var edge: Color = UI.GREEN if i < 2 and int(s["league"]) > 1 else UI.RED if i > 7 and int(s["league"]) < 5 else UI.LINE
+		var edge: Color = UI.GREEN if i < 2 and int(s["league"]) > 1 else UI.RED if i > 7 and int(s["league"]) < Game.LAST else UI.LINE
 		var p: PanelContainer = UI.panel(Color("3d2f14") if mine else UI.PANEL, 12, edge)
 		var r: HBoxContainer = UI.row(12)
 		var n: Label = UI.bright(str(i + 1), 30, UI.GOLD if i == 0 else edge.lightened(0.35), UI.TITLE)
@@ -62,6 +64,49 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		else:
 			box.add_child(UI.tap(p, func() -> void: _team(m, x)))
 	box.add_child(UI.wrap("دو تیم اول بالا می‌روند و دو تیم آخر پایین. روی هر تیم بزن تا گلادیاتورهایش را ببینی.", 20, UI.MUTED))
+
+
+## All ten leagues, Rome on top, and how far the school has come.
+static func _road(box: VBoxContainer) -> void:
+	var s: Dictionary = App.game.s
+	var now: int = int(s["league"])
+	var best: int = mini(now, int(s.get("best_league", Game.LAST)))
+	for i: int in range(1, Game.LAST + 1):
+		var l: Dictionary = DB.c()["leagues"][i - 1]
+		var here: bool = i == now
+		var p: PanelContainer = UI.plate("panel_gold" if here else "panel", 12)
+		var r: HBoxContainer = UI.row(14)
+		var n: Label = UI.bright(str(i), 34, UI.GOLD if i >= best else UI.MUTED, UI.TITLE)
+		n.custom_minimum_size.x = 48
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r.add_child(n)
+		var v: VBoxContainer = UI.grow(UI.col(0))
+		v.add_child(UI.wrap("%s، %s" % [l["name"], l["place"]], 25, UI.GOLD if here else UI.SAND, UI.BOLD))
+		v.add_child(UI.wrap(l["say"], 20, UI.SAND if here else UI.MUTED))
+		r.add_child(v)
+		var won: int = s.get("shelf", []).filter(func(t: Dictionary) -> bool: return int(t["league"]) == i).size()
+		r.add_child(UI.icon("league" if here else "trophy" if won > 0 else "star" if i >= best else "lock", 48))
+		var strip: Control = Control.new()           # a look into the arena of that league
+		strip.custom_minimum_size.y = 112
+		strip.clip_contents = true
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pic: TextureRect = TextureRect.new()
+		var cut: AtlasTexture = AtlasTexture.new()
+		cut.atlas = load("res://assets/art/places/arena_%d.webp" % ceili(i / 2.0))
+		cut.region = Rect2(0, 330 if i % 2 == 1 else 250, 720, 140)
+		pic.texture = cut
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.flip_h = i % 2 == 1
+		pic.modulate = Color.WHITE if here else Color(0.80, 0.74, 0.68) if i >= best else Color(0.36, 0.33, 0.32)
+		strip.add_child(UI.full(pic))
+		strip.add_child(UI.full(UI.edging("frame", UI.GOLD if here else UI.LINE)))
+		var all: VBoxContainer = UI.col(8)
+		all.add_child(strip)
+		all.add_child(r)
+		p.add_child(all)
+		box.add_child(p)
+	box.add_child(UI.wrap("در هر لیگ دو تیم اول یک پله بالا می‌روند. سلاح‌ها، جایزه‌ها و حریف‌ها هم با هر پله بهتر می‌شوند.", 20, UI.MUTED))
 
 
 ## The road of a cup: today's pairs, own place, prizes.

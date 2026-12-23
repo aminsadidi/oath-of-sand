@@ -693,7 +693,8 @@ func _tier(r0: float, r1: float, y0: float, y1: float, mat: Material) -> void:
 
 ## 0 village pit of planks .. 4 the Colosseum: higher walls, more steps, marble, more people.
 func _build_place(league: int) -> void:
-	var rich: int = 5 - league
+	var rich: int = 5 - ceili(league / 2.0)
+	var upper: bool = league % 2 == 1               # the better league of the two that share a kind of arena
 	var n: FastNoiseLite = FastNoiseLite.new()
 	n.seed = 4
 	n.frequency = 0.03
@@ -712,6 +713,8 @@ func _build_place(league: int) -> void:
 	plane.size = Vector2(40, 40)
 	_add(plane, _shader(SAND, {"grain": tex, "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95), "dust": Vector3(0.86, 0.90, 0.98)}.get(_mood, Vector3.ONE)}))
 	var wall: Color = [Color(0.40, 0.26, 0.15), Color(0.50, 0.36, 0.23), Color(0.60, 0.44, 0.31), Color(0.70, 0.58, 0.44), Color(0.82, 0.74, 0.62)][rich]
+	if upper:
+		wall = wall.lerp(Color(0.86, 0.78, 0.66), 0.22)
 	var r: float = 9.6
 	var brick: float = 0.0 if rich == 0 else 1.0
 	var top: float = 1.25 + rich * 0.18
@@ -719,7 +722,7 @@ func _build_place(league: int) -> void:
 	if rich >= 2:                                        # painted red band with a gold line, as in the great arenas
 		_tier(r - 0.02, r, top * 0.62, top * 0.80, _mat2(Color(0.42, 0.07, 0.05)))
 		_tier(r - 0.03, r, top * 0.80, top * 0.83, _mat2(Color(0.80, 0.56, 0.20)))
-	var steps: int = 3 + rich
+	var steps: int = 3 + rich + int(upper)
 	var y: float = top + 0.05
 	for i: int in steps:
 		_tier(r + 0.35 + i * 0.95, r + 1.35 + i * 0.95, y + i * 0.5 - 0.5, y + i * 0.5, _shader(STONE, {"base": wall, "brick": brick, "high": 0.5, "shade": 0.62 - 0.04 * i}))
