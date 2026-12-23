@@ -11,12 +11,15 @@ func _init() -> void:
 	for z: int in seasons:
 		per.append([0, 0, 0, 0, 0])
 	var deaths: int = 0
+	var real: Array = []      # day of the first real weapon
 	var broke: int = 0
 	for p: int in n:
 		var g: Game = Game.start("x", 0, 0, int(a[2]) + p)
 		for d: int in seasons * 10:
 			_play(g)
 			g.end_day()
+			if real.size() <= p and g.s["glads"].any(func(x: Dictionary) -> bool: return x["gear"].has("weapon") and not Items.is_pit(x["gear"]["weapon"])):
+				real.append(d + 1)
 			broke += 1 if int(g.s["coins"]) == 0 else 0
 			if d % 10 == 9:
 				var e: Dictionary = g.s["season_end"]
@@ -25,6 +28,7 @@ func _init() -> void:
 		deaths += g.s["hall"].filter(func(h: Dictionary) -> bool: return h["why"] == "dead").size()
 	for z: int in seasons:
 		print("season %d: rank %.1f league %.1f -> %.1f coins %d team %.1f" % [z + 1, per[z][0] / float(n), per[z][1] / float(n), per[z][4] / float(n), per[z][2] / n, per[z][3] / float(n)])
+	print("first real weapon, day: ", real)
 	print("deaths/season %.2f  broke days %d  %.1fs" % [deaths / float(n * seasons), broke, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit()
 
@@ -48,8 +52,13 @@ func _play(g: Game) -> void:
 			worst = x
 	if g.s["glads"].size() >= 6 and int(worst.get("sale", 0)) == 0:
 		g.list_for_sale(worst, Glad.value(worst))
+	if g.repair_cost() < int(g.s["coins"]) / 3:
+		g.repair_all()
+	for id: int in g.s["lineup"]:
+		g.auto_equip(g.glad(id))
 	for it: Dictionary in g.s["shop"].duplicate():
-		if Items.price(it) < int(g.s["coins"]) * 45 / 100:
+		var holes: Array = g.s["lineup"].filter(func(id: int) -> bool: return Items.power(g.glad(id)["gear"].get(Items.slot(it), {"pow": 0})) * int(DB.item_def(g.glad(id)["gear"][Items.slot(it)]["type"]).get("dmg", 100)) < Items.power(it) * int(DB.item_def(it["type"]).get("dmg", 100)) * 9 / 10 if g.glad(id)["gear"].has(Items.slot(it)) else true)
+		if not holes.is_empty() and Items.price(it) < int(g.s["coins"]) * (90 if Items.slot(it) == "weapon" else 45) / 100:
 			g.buy_item(it["id"])
 			g.fix_lineup()
 			for id: int in g.s["lineup"]:

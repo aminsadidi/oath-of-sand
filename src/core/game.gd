@@ -8,6 +8,8 @@ const HOURS: Array[int] = [12, 17, 19, 21, 23]
 const DAYS: int = 10
 const MONEY: Array[int] = [100, 170, 270, 420, 650]
 const COST: Dictionary = {"camp": 8, "heal": 3, "shop": 5, "build": 6, "slot": 60}
+const WEAPONS: Array[String] = ["gladius", "spatha", "sica", "hasta", "trident", "axe", "mace", "pugio"]
+const WEAR: Array[String] = ["net", "scutum", "scutum", "parma", "parma", "helmet_murmillo", "helmet_thraex", "helmet_open", "cuirass", "tunic", "tunic", "manica", "bracer", "gloves", "greaves", "trousers", "sandals"]
 const DEFAULT_ORDER: Dictionary = {"target": "near", "style": "bal", "yield": 15, "row": "front", "mark": 0}
 
 var s: Dictionary = {}
@@ -19,22 +21,22 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 	g.rng = Pcg32.new(seed_value)
 	g.s = {
 		"v": 1, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": 5,
-		"coins": 260, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
+		"coins": 120, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
 		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "stands": 0}, "work": {},
 		"trainers": [], "camp_slots": 1, "teams": [], "fixtures": [], "lineup": [], "orders": [], "played": [],
 		"news": [], "hall": [], "event": {}, "report": [], "season_end": {}, "next": 10, "titles": 0, "tut": 0,
 	}
 	for i: int in 6:
-		var n: Dictionary = Glad.make(g.rng, g._id(), 1, 1)
+		var n: Dictionary = Glad.make(g.rng, g._id(), 1, 0)
 		if i < 3:
 			n["talent"] = maxi(2, int(n["talent"]))
+		g._own_face(n, g.s["glads"])
 		g.s["glads"].append(n)
-	for i: int in 2:
-		g.s["items"].append(Items.make(g.rng, g._id(), 1))
+	g.s["items"].append(Items.make_pit(g.rng, g._id(), "stick"))
 	g.auto_lineup()
 	g._new_season([])
 	g._morning()
-	g.news("مدرسه‌ی «%s» درهایش را باز کرد. شش تازه‌کار، یک حیاط خاکی و کلی رؤیا." % school)
+	g.news("مدرسه‌ی «%s» درهایش را باز کرد. شش تازه‌کار با دست خالی، یک تکه چوب و کلی رؤیا." % school)
 	return g
 
 
@@ -155,6 +157,8 @@ func equip(g: Dictionary, item_id: int) -> String:
 	if it.is_empty():
 		return "این وسیله پیدا نشد."
 	var no: String = Glad.refuse_reason(g, it)
+	if no == "":
+		no = Glad.unworthy(g, it)
 	if no != "":
 		return no
 	var slot: String = Items.slot(it)
@@ -201,9 +205,9 @@ func auto_equip(g: Dictionary) -> int:
 		var now: int = Glad.power(g)
 		var old: Variant = g["gear"].get(slot)
 		for it: Dictionary in s["items"]:
-			if Items.slot(it) != slot or Glad.refuse_reason(g, it) != "":
+			if Items.slot(it) != slot or Glad.refuse_reason(g, it) != "" or Glad.unworthy(g, it) != "":
 				continue
-			if slot == "weapon" and Glad.has(g, "obsessive") and g["habit"] != "" and it["type"] != g["habit"]:
+			if slot == "weapon" and Glad.has(g, "obsessive") and g["habit"] != "" and it["type"] != g["habit"] and not Items.is_pit(it):
 				continue
 			g["gear"][slot] = it
 			var p: int = Glad.power(g)
@@ -257,7 +261,7 @@ func _remove(g: Dictionary, why: String) -> void:
 	s["glads"].erase(g)
 	s["lineup"].erase(g["id"])
 	if why in ["dead", "freed", "trainer"]:
-		s["hall"].push_front({"why": why, "name": Glad.full_name(g), "nation": g["nation"], "face": g["face"], "wins": g["wins"], "losses": g["losses"], "kills": g["kills"], "day": s["day"], "season": s["season"], "age": g["age"]})
+		s["hall"].push_front({"why": why, "name": Glad.full_name(g), "nation": g["nation"], "face": g["face"], "flip": g["flip"], "woman": g["woman"], "scars": g["scars"], "wins": g["wins"], "losses": g["losses"], "kills": g["kills"], "day": s["day"], "season": s["season"], "age": g["age"]})
 	for o: Dictionary in s["glads"]:
 		var b: int = bond(g["id"], o["id"])
 		if b >= 50 and why != "trainer":
@@ -482,11 +486,11 @@ func heal_now(g: Dictionary) -> String:
 
 func stock_shop() -> void:
 	s["shop"] = []
-	for i: int in 6:
-		var type: String = ""
-		if i == 0:
-			type = Items.pick(rng, ["gladius", "spatha", "sica", "hasta", "trident", "axe", "mace", "pugio"])
-		s["shop"].append(Items.make(rng, _id(), tier(), type))
+	var pit: int = 3 if tier() == 1 else 1 if tier() == 2 else 0
+	for i: int in pit:
+		s["shop"].append(Items.make_pit(rng, _id()))
+	for i: int in 6 - pit / 2:      # one real weapon a day, the rest is clothing, armour and shields
+		s["shop"].append(Items.make(rng, _id(), tier(), Items.pick(rng, WEAPONS if i == 0 else WEAR)))
 
 
 func refresh_shop() -> String:
@@ -508,7 +512,48 @@ func buy_item(id: int) -> String:
 
 
 func sell_price(it: Dictionary) -> int:
-	return Items.price(it) * 35 / 100
+	return Items.price(it) * (10 + Items.dur(it) / 4) / 100
+
+
+## Every fight wears gear down. Home-made things break, real ones only get weak until the smith fixes them.
+func _wear(g: Dictionary, notes: Array) -> void:
+	for slot: String in g["gear"].keys():
+		var it: Dictionary = g["gear"][slot]
+		var pit: bool = Items.is_pit(it)
+		it["dur"] = maxi(0, Items.dur(it) - rng.range_int(5, 9) - (6 if pit else 0))
+		if pit and int(it["dur"]) == 0:
+			g["gear"].erase(slot)
+			notes.append("%s در دست %s شکست!" % [Items.name(it), g["name"]])
+
+
+func repair_cost() -> int:
+	var n: int = 0
+	for g: Dictionary in s["glads"]:
+		for slot: String in g["gear"]:
+			n += Items.repair_cost(g["gear"][slot])
+	return n * (100 - int(s["build"]["smithy"]) * 8) / 100
+
+
+func repair_all() -> String:
+	if not pay(repair_cost()):
+		return "سکه کافی نیست."
+	for g: Dictionary in s["glads"]:
+		for slot: String in g["gear"]:
+			if not Items.is_pit(g["gear"][slot]):
+				g["gear"][slot]["dur"] = 100
+	return ""
+
+
+## Two people in one school never share the same portrait while there is another one for them.
+func _own_face(g: Dictionary, among: Array) -> void:
+	var used: Array = among.map(func(o: Dictionary) -> String: return o["face"])
+	if not (g["face"] in used):
+		return
+	var free: Array = (["lioness", "shadow"] if g["woman"] else ["brute", "swift", "cunning", "stoic", "fury", "showman", "veteran" if int(g["age"]) >= 28 else "rookie"]).map(func(f: String) -> String: return g["nation"] + "_" + f).filter(func(f: String) -> bool: return not (f in used))
+	if free.is_empty():
+		g["flip"] = 1
+	else:
+		g["face"] = Items.pick(rng, free)
 
 
 func sell_item(id: int) -> void:
@@ -522,7 +567,8 @@ func sell_item(id: int) -> void:
 func stock_market() -> void:
 	s["market"] = []
 	for i: int in 5:
-		var g: Dictionary = Glad.make(rng, _id(), tier(), 1)
+		var g: Dictionary = Glad.make(rng, _id(), tier(), 0)
+		_own_face(g, s["glads"] + s["market"].map(func(m: Dictionary) -> Dictionary: return m["g"]))
 		var from: Dictionary = Items.pick(rng, s["teams"].slice(1))
 		g["former"] = from["id"]
 		s["market"].append({"g": g, "price": Glad.value(g) * rng.range_int(88, 125) / 100, "from": from["name"], "scouted": false})
@@ -788,6 +834,7 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 			if int(g[st]) < Glad.TIER_STAT[tier() - 1] + 14:
 				g[st] += 1
 		return
+	_wear(g, notes)
 	change(g, "energy", -26 - (8 if Glad.has(g, "showman") else 0))
 	change(g, "morale", 9 if won else -8)
 	change(g, "loyalty", (3 if won else 0) + (2 if won and g["wish"] in ["fame", "glory"] else 0))
@@ -979,7 +1026,8 @@ func end_day() -> void:
 	s["day"] += 1
 	s["gems"] += 2
 	if int(s.get("gift_day", 0)) == int(s["day"]) and s["glads"].size() < capacity():
-		var g: Dictionary = Glad.make(rng, _id(), tier(), 1)
+		var g: Dictionary = Glad.make(rng, _id(), tier(), 0)
+		_own_face(g, s["glads"])
 		g["talent"] = 5
 		g["age"] = 19
 		g["loyalty"] = 85

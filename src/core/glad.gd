@@ -3,7 +3,8 @@ extends RefCounted
 ## One gladiator, stored as a plain Dictionary. This file creates them and works out what their numbers mean.
 
 const STATS: Array[String] = ["str", "agi", "end", "skl"]
-const SLOTS: Array[String] = ["weapon", "off", "helmet", "body", "arm", "legs"]
+const SLOTS: Array[String] = ["weapon", "off", "helmet", "body", "arm", "hand", "legs", "feet"]
+const FACE_OF: Array = [["fury", ["blood", "rebel", "grudge"]], ["showman", ["fame", "showman", "muscle", "gold"]], ["cunning", ["trick", "thief", "gambler", "joker"]], ["stoic", ["calm", "noble", "oath", "devoted"]]]
 ## Typical attribute value of a decent fighter in league tier 1..5.
 const TIER_STAT: Array[int] = [22, 34, 47, 60, 73]
 
@@ -19,7 +20,7 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
 	var g: Dictionary = {
 		"id": id, "nation": nation, "woman": woman, "cls": cls, "age": age, "talent": talent,
 		"name": Items.pick(rng, c["nations"][nation]["f" if woman else "m"]), "nick": "",
-		"face": 4 if woman else (1 if age < 24 else (2 if age < 30 else 3)),
+		"face": "", "flip": 0,
 		"xp": {}, "energy": 100, "morale": rng.range_int(55, 75), "loyalty": rng.range_int(45, 65), "pop": rng.range_int(0, 8) + (tier - 1) * 8,
 		"traits": [], "seen": [], "abil": [], "gear": {}, "injury": {}, "scars": 0,
 		"wins": 0, "losses": 0, "kills": 0, "bench": 0, "wish": Items.pick(rng, c["wishes"].keys()),
@@ -36,20 +37,49 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
 	if cls != "retiarius":
 		ab.erase("net_trap")
 	g["abil"] = ab.slice(0, 1 + (1 if rng.range_int(1, 100) <= tier * 12 else 0))
+	g["face"] = nation + "_" + _face(rng, g)
 	if geared > 0:
 		_basic_gear(rng, g, tier, geared)
 	return g
 
 
+## Which portrait fits this character (assets/art/faces/<nation>_<type>).
+static func _face(rng: Pcg32, g: Dictionary) -> String:
+	if g["woman"]:
+		return "lioness" if has(g, "blood") or has(g, "leader") or has(g, "rebel") or rng.range_int(0, 1) == 0 else "shadow"
+	for p: Array in FACE_OF:
+		if p[1].any(func(t: String) -> bool: return has(g, t)):
+			return p[0]
+	if int(g["age"]) >= 31:
+		return "veteran"
+	if int(g["age"]) <= 21:
+		return "rookie"
+	return pick_best(g)
+
+
+static func pick_best(g: Dictionary) -> String:
+	var best: String = "str"
+	for s: String in STATS:
+		if int(g[s]) > int(g[best]):
+			best = s
+	return {"str": "brute", "agi": "swift", "end": "stoic", "skl": "cunning"}[best]
+
+
 static func _basic_gear(rng: Pcg32, g: Dictionary, tier: int, geared: int) -> void:
 	var cd: Dictionary = DB.c()["classes"][g["cls"]]
-	var w: Dictionary = Items.make(rng, 0, tier, Items.pick(rng, cd["weapons"]), 1 if has(g, "gold") else 0)
-	g["gear"]["weapon"] = w
-	g["habit"] = w["type"]
-	g["gear"]["off"] = Items.make(rng, 0, tier, cd["off"])
+	if tier == 1 and rng.range_int(1, 100) > geared * 22 - 12:      # the sand pit: mostly fists, sticks and clubs
+		if rng.range_int(1, 100) <= 55 + geared * 10:
+			g["gear"]["weapon"] = Items.make_pit(rng, 0, Items.pick(rng, ["wraps", "stick", "stick", "cudgel", "stone_hammer", "nail_club"]))
+		if rng.range_int(1, 100) <= geared * 20:
+			g["gear"]["off"] = Items.make_pit(rng, 0, "board")
+	else:
+		g["gear"]["weapon"] = Items.make(rng, 0, tier, Items.pick(rng, cd["weapons"]), 1 if has(g, "gold") else 0)
+		g["gear"]["off"] = Items.make(rng, 0, tier, cd["off"])
+	if g["gear"].has("weapon"):
+		g["habit"] = g["gear"]["weapon"]["type"]
 	if geared >= 2:
-		for t: String in [cd["helmet"], "cuirass", "manica", "greaves"]:
-			if t != "" and rng.range_int(1, 100) <= 35 + geared * 12:
+		for t: String in [cd["helmet"], "cuirass", "manica", "greaves", "gloves", "sandals"]:
+			if t != "" and rng.range_int(1, 100) <= (35 if tier > 1 else 5) + geared * 12:
 				var it: Dictionary = Items.make(rng, 0, tier, t)
 				if refuse_reason(g, it) == "":
 					g["gear"][Items.slot(it)] = it
@@ -70,11 +100,17 @@ static func refuse_reason(g: Dictionary, it: Dictionary) -> String:
 		return "شهرت‌طلب است؛ کلاهخود سرش نمی‌کند."
 	if s == "body" and has(g, "muscle"):
 		return "پهلوون‌نماست؛ زره سینه نمی‌پوشد."
-	if s == "weapon" and int(it["rar"]) == 0 and has(g, "gold"):
+	if s == "weapon" and int(it["rar"]) == 0 and has(g, "gold") and not Items.is_pit(it):
 		return "طلادوست است؛ سلاح معمولی دست نمی‌گیرد."
 	if it["type"] == "net" and g["cls"] != "retiarius":
 		return "فقط رتیاریوس بلد است تور بیندازد."
 	return ""
+
+
+## Good weapons are earned: the crowd has to know the name first. "" = may carry it.
+static func unworthy(g: Dictionary, it: Dictionary) -> String:
+	var need: int = Items.WORTHY[it["rar"]] if Items.slot(it) == "weapon" else 0
+	return "" if int(g["wins"]) >= need else "برای این سلاح باید %d برد داشته باشد (الان %d)." % [need, g["wins"]]
 
 
 static func overall(g: Dictionary) -> int:
@@ -105,7 +141,7 @@ static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
 			continue
 		var it: Dictionary = g["gear"][s]
 		var def: Dictionary = c["items"][it["type"]]
-		var p: int = int(it["pow"]) * (100 + smithy * 2) / 100
+		var p: int = Items.power(it) * (100 + smithy * 2) / 100
 		weight += int(def["weight"])
 		if s == "weapon":
 			wpn = int(def["dmg"]) * p / 100
@@ -123,7 +159,7 @@ static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
 			d["armor"] += int(def.get("armor", 0)) * p / 100
 			d["block"] += int(def.get("block", 0)) + (3 if s == "off" and it["type"] == cd["off"] else 0)
 			d["net"] += int(def.get("net", 0))
-		for k: String in ["pierce", "stun", "crit"]:
+		for k: String in ["pierce", "stun", "crit", "bleed", "dodge"]:
 			d[k] += int(def.get(k, 0))
 		for perk: String in it["perks"]:
 			var pd: Dictionary = c["perks"][perk]

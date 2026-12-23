@@ -553,7 +553,7 @@ func death_chance(u: Unit, mercy: int = 0) -> int:
 		return 0
 	if u.by >= 0 and Glad.has(units[u.by].g, "noble"):
 		return 0
-	var c: int = 30 if u.side != winner else 16
+	var c: int = 40 if u.side != winner else 22
 	c -= int(u.d["survive"]) / 2 + mini(12, int(u.g["pop"]) / 6) + mercy
 	if u.by >= 0 and Glad.has(units[u.by].g, "blood"):
 		c += 8

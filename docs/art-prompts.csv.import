@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://jxdx3dfnias6"
+
+[deps]
+
+files=["res://docs/art-prompts.file.translation", "res://docs/art-prompts.size.translation", "res://docs/art-prompts.prompt.translation"]
+
+source_file="res://docs/art-prompts.csv"
+dest_files=["res://docs/art-prompts.file.translation", "res://docs/art-prompts.size.translation", "res://docs/art-prompts.prompt.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
