@@ -1077,17 +1077,36 @@ func _morning() -> void:
 	s["event"] = {}
 	for g: Dictionary in s["glads"]:
 		g["omen"] = (1 if pct(50) else -1) if Glad.has(g, "omen") else 0
-	if int(s["day"]) > 1 and pct(65) and s["glads"].size() >= 2:
-		var ev: Array = DB.events()
-		var last: String = s.get("last_event", "")
-		var w: Array = ev.map(func(e: Dictionary) -> int: return 0 if e["id"] == last else e["w"])
-		var e: Dictionary = ev[Items.weighted(rng, w)]
-		var l: Array = s["glads"].duplicate()
-		l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["pop"]) > int(b["pop"]))
-		var star: int = l[0]["id"]
-		rng.shuffle(l)
-		s["last_event"] = e["id"]
-		s["event"] = {"id": e["id"], "star": star, "rand": l[0]["id"], "rand2": l[1]["id"]}
+	if int(s["day"]) > 1 and s["glads"].size() >= 2:
+		_story()
+
+
+## Today's event. A story that was promised for today comes first; otherwise something the school has not seen lately.
+func _story() -> void:
+	var soon: Array = s.get("soon", [])
+	for x: Dictionary in soon.duplicate():
+		if int(x["day"]) <= int(s["day"]):
+			soon.erase(x)
+			if x["who"].all(func(id: int) -> bool: return not glad(id).is_empty()):
+				s["event"] = {"id": x["id"], "star": x["who"][0], "rand": x["who"][1], "rand2": x["who"][2]}
+				return
+	if not pct(65):
+		return
+	var ev: Array = DB.events()
+	var past: Array = s.get("past_events", [])
+	var w: Array = ev.map(func(e: Dictionary) -> int: return 0 if e["id"] in past or not _fits(e) else e["w"])
+	var e: Dictionary = ev[Items.weighted(rng, w)]
+	var l: Array = s["glads"].duplicate()
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["pop"]) > int(b["pop"]))
+	var star: int = l[0]["id"]
+	rng.shuffle(l)
+	past.append(e["id"])
+	s["past_events"] = past.slice(-14)
+	s["event"] = {"id": e["id"], "star": star, "rand": l[0]["id"], "rand2": l[1]["id"]}
+
+
+func _fits(e: Dictionary) -> bool:
+	return int(s["fame"]) >= int(e.get("fame", 0)) and int(s["league"]) <= int(e.get("league", 5)) and (not e.has("room") or s["glads"].size() < capacity())
 
 
 func event_def() -> Dictionary:
@@ -1100,6 +1119,11 @@ func event_def() -> Dictionary:
 func event_text(t: String) -> String:
 	for k: String in ["star", "rand2", "rand"]:
 		t = t.replace("{%s}" % k, str(glad(s["event"].get(k, 0)).get("name", "یکی از بچه‌ها")))
+	t = t.replace("{rival}", str(Fate.rival(self).get("owner", "رقیب")))
+	while t.contains("{$"):
+		var i: int = t.find("{$")
+		var j: int = t.find("}", i)
+		t = t.substr(0, i) + str(money(int(t.substr(i + 2, j - i - 2)))) + t.substr(j + 1)
 	return t
 
 
@@ -1115,7 +1139,7 @@ func choose_event(i: int) -> Array:
 func event_cost(i: int) -> int:
 	for f: Array in event_def()["choices"][i]["fx"]:
 		if f[0] == "coins" and int(f[1]) < 0:
-			return -int(f[1])
+			return money(-int(f[1]))
 	return 0
 
 
@@ -1125,7 +1149,7 @@ func _effects(fx: Array, lines: Array) -> void:
 		var kind: String = f[0]
 		match kind:
 			"coins":
-				var v: int = int(f[1]) * (MONEY[tier() - 1] if int(f[1]) > 0 else 100) / 100
+				var v: int = int(f[1]) * MONEY[tier() - 1] / 100
 				s["coins"] = maxi(0, int(s["coins"]) + v)
 				lines.append("%+d سکه" % v)
 			"fame":
@@ -1139,6 +1163,31 @@ func _effects(fx: Array, lines: Array) -> void:
 				var it: Dictionary = Items.make(rng, _id(), tier(), "", f[1])
 				s["items"].append(it)
 				lines.append("یک وسیله: %s" % Items.name(it))
+			"gems":
+				s["gems"] = int(s["gems"]) + int(f[1])
+				lines.append("%+d الماس" % int(f[1]))
+			"later":
+				if not s.has("soon"):
+					s["soon"] = []
+				s["soon"].append({"id": f[1], "day": int(s["day"]) + int(f[2]), "who": [s["event"]["star"], s["event"]["rand"], s["event"]["rand2"]]})
+			"join":
+				if s["glads"].size() < capacity():
+					var n: Dictionary = Glad.make(rng, _id(), tier(), int(f[1]))
+					_own_face(n, s["glads"])
+					s["glads"].append(n)
+					lines.append("%s به مدرسه پیوست" % n["name"])
+			"hurt_rand":
+				var x: Dictionary = glad(s["event"]["rand"])
+				if not x.is_empty() and x["injury"].is_empty():
+					hurt(x, f[1])
+					lines.append("%s زخمی شد: %d روز" % [x["name"], x["injury"]["days"]])
+			"train_star", "train_rand", "train_rand2":
+				var x: Dictionary = glad(s["event"][kind.trim_prefix("train_")])
+				if not x.is_empty():
+					var st: String = Items.pick(rng, Glad.STATS)
+					var was: int = x[st]
+					_gain(x, st, int(f[1]) * 60)
+					lines.append("%s: %s %s" % [x["name"], DB.c()["stats"][st], "+%d" % (int(x[st]) - was) if int(x[st]) > was else "بهتر شد"])
 			"bond_pair":
 				var a: Dictionary = glad(s["event"]["rand"])
 				var b: Dictionary = glad(s["event"]["rand2"])

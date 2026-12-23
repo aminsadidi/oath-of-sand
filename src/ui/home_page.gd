@@ -237,6 +237,18 @@ static func _event(m: Main) -> void:
 		h.add_child(UI.full(t))
 		h.add_child(UI.full(UI.edging("frame", UI.GOLD)))
 		c.add_child(h)
+	else:                                  # no painting yet: the people it is about
+		var who: HBoxContainer = UI.row(18)
+		who.alignment = BoxContainer.ALIGNMENT_CENTER
+		var all: String = JSON.stringify(e)
+		for k: String in ["star", "rand", "rand2"]:
+			var x: Dictionary = g.glad(g.s["event"][k])
+			if all.contains("{%s}" % k) and not x.is_empty():
+				who.add_child(_who(UI.portrait(x, 170), x["name"]))
+		if all.contains("{rival}"):
+			who.add_child(_who(UI.portrait({"face": Fate.rival(g)["face"], "name": ""}, 170, UI.RED.lightened(0.2)), Fate.rival(g)["owner"]))
+		if who.get_child_count() > 0:
+			c.add_child(who)
 	c.add_child(UI.wrap(g.event_text(e["text"]), 25))
 	for i: int in e["choices"].size():
 		var cost: int = g.event_cost(i)
@@ -250,6 +262,16 @@ static func _event(m: Main) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = cost > int(g.s["coins"])
 		c.add_child(b)
+
+
+static func _who(face: Control, name: String) -> Control:
+	var v: VBoxContainer = UI.col(4)
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(face)
+	var l: Label = UI.label(name, 20, UI.GOLD, UI.BOLD)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	return v
 
 
 static func versus(n: int) -> String:

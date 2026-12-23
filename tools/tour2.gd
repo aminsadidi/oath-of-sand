@@ -96,5 +96,9 @@ func _run() -> void:
 	_m.close()
 	HomePage._letter(_m, {"text": Fate.TAUNT[0], "mood": "taunt"})
 	await _shot("h_letter")
+	_m.close()
+	g.s["event"] = {"id": "sick", "star": g.s["glads"][0]["id"], "rand": g.s["glads"][1]["id"], "rand2": g.s["glads"][2]["id"]}
+	HomePage._event(_m)
+	await _shot("i_event")
 	print("wave ", b.wave, " cleared ", b.cleared, " units ", b.units.size(), " shop ", g.s["shop"].size())
 	get_tree().quit()

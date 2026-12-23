@@ -73,3 +73,34 @@ func test_water_twice_only() -> void:
 	assert_bool(b.step().any(func(e: Dictionary) -> bool: return e["t"] == "water")).is_true()
 	assert_bool(b.give_water(0)).is_true()
 	assert_bool(b.give_water(0)).is_false()
+
+
+func test_every_event_and_choice() -> void:
+	var ids: Array = DB.events().map(func(e: Dictionary) -> String: return e["id"])
+	for e: Dictionary in DB.events():
+		for i: int in e["choices"].size():
+			for sd: int in 4:
+				var g: Game = Game.start("الف", 0, 0, 700 + sd)
+				g.s["coins"] = 5000
+				g.s["league"] = 5 - sd
+				g.s["event"] = {"id": e["id"], "star": g.s["glads"][0]["id"], "rand": g.s["glads"][1]["id"], "rand2": g.s["glads"][2]["id"]}
+				assert_bool(g.event_text(e["text"]).contains("{")).is_false()
+				assert_bool(g.event_text(e["choices"][i]["t"]).contains("{")).is_false()
+				var lines: Array = g.choose_event(i)
+				assert_int(lines.size()).is_greater(0)
+				assert_bool(str(lines[0]).contains("{")).is_false()
+				for x: Dictionary in g.s.get("soon", []):
+					assert_bool(x["id"] in ids).is_true()
+
+
+func test_stories_go_on() -> void:
+	var g: Game = Game.start("الف", 0, 0, 5)
+	var ids: Array = [g.s["glads"][0]["id"], g.s["glads"][1]["id"], g.s["glads"][2]["id"]]
+	g.s["event"] = {"id": "debt", "star": ids[0], "rand": ids[1], "rand2": ids[2]}
+	g.choose_event(1)
+	for d: int in 3:
+		assert_str(str(g.s["event"].get("id", ""))).is_not_equal("debt2")
+		g.end_day()
+	if ids.all(func(i: int) -> bool: return not g.glad(i).is_empty()):
+		assert_str(g.s["event"]["id"]).is_equal("debt2")
+		assert_int(g.s["event"]["rand"]).is_equal(ids[1])
