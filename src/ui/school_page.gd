@@ -1,0 +1,107 @@
+class_name SchoolPage
+extends RefCounted
+## Buildings, trainers, hall of memory and settings.
+
+
+static func build(m: Main, box: VBoxContainer) -> void:
+	match m.tabs("school", ["ساختمان‌ها", "مربی‌ها", "یادبود"], box):
+		0: _buildings(m, box)
+		1: _trainers(m, box)
+		2: _hall(m, box)
+
+
+static func _buildings(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	var w: Dictionary = g.s["work"]
+	for id: String in DB.c()["buildings"]:
+		var d: Dictionary = DB.c()["buildings"][id]
+		var lv: int = g.s["build"][id]
+		var p: PanelContainer = UI.panel(UI.PANEL, 14)
+		var r: HBoxContainer = UI.row(14)
+		var pic: String = "res://assets/art/buildings/%s.webp" % id
+		if ResourceLoader.exists(pic):
+			var t: TextureRect = UI.icon("home", 110)
+			t.texture = load(pic)
+			r.add_child(t)
+		else:
+			r.add_child(UI.icon(d["icon"], 68))
+		var c: VBoxContainer = UI.col(3)
+		UI.grow(c)
+		c.add_child(UI.label("%s، سطح %d" % [d["name"], lv], 26, UI.SAND, UI.BOLD))
+		c.add_child(UI.wrap(d["desc"], 20, UI.MUTED))
+		r.add_child(c)
+		var b: Button
+		if w.get("id", "") == id:
+			c.add_child(UI.label("%d روز مانده" % w["days"], 20, UI.GOLD, UI.BOLD))
+			b = UI.button(str(int(w["days"]) * int(Game.COST["build"])), func() -> void: m.did(g.finish_build(), "ساخته شد!"), "dark", 23, "gem")
+		elif lv >= 5:
+			b = UI.button("کامل", func() -> void: pass, "dark", 22)
+			b.disabled = true
+		else:
+			c.add_child(UI.label("%d روز طول می‌کشد" % g.build_days(id), 18, UI.MUTED))
+			b = UI.button(str(g.build_cost(id)), func() -> void: m.did(g.build(id), "بنّاها دست به کار شدند."), "gold", 23, "coin")
+			b.disabled = not w.is_empty() or g.build_cost(id) > int(g.s["coins"])
+		b.custom_minimum_size = Vector2(136, 66)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(b)
+		p.add_child(r)
+		box.add_child(p)
+	box.add_child(UI.wrap("خرج غذای هر شب: %d سکه" % g.food_cost(), 21, UI.MUTED))
+	var sb: Button = UI.button("صدا: روشن" if App.sound else "صدا: خاموش", func() -> void:
+		App.sound = not App.sound
+		m.refresh(), "dark", 23)
+	box.add_child(sb)
+	box.add_child(UI.button("شروع دوباره", func() -> void: m.ask("مدرسه‌ی تازه", "همه چیز پاک می‌شود و دیگر برنمی‌گردد. مطمئنی؟", "پاک کن و از نو بساز", func() -> void:
+		App.game = null
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(App.SAVE))
+		m.tab = "home"
+		Intro.build(m), "red"), "dark", 21))
+
+
+static func _trainers(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	box.add_child(UI.wrap("گلادیاتورهای باتجربه می‌توانند مربی شوند. هر روز تمرین، ۴٪ شانس هست که خوبی یا فن مربی به شاگرد برسد و ۴٪ شانس که بدی‌اش. هر دو برای همیشه می‌مانند.", 21, UI.MUTED))
+	for i: int in g.s["trainers"].size():
+		var x: Dictionary = g.s["trainers"][i]
+		var p: PanelContainer = UI.panel(UI.PANEL, 12)
+		var r: HBoxContainer = UI.row(12)
+		r.add_child(UI.portrait(x, 110))
+		var c: VBoxContainer = UI.col(4)
+		UI.grow(c)
+		c.add_child(UI.label(Glad.full_name(x), 26, UI.SAND, UI.BOLD))
+		var f: HFlowContainer = UI.flow(6)
+		for st: String in Glad.STATS:
+			f.add_child(UI.chip("%s %d" % [DB.c()["stats"][st], x[st]], UI.PANEL_2, UI.SAND, 17))
+		for id: String in x["traits"]:
+			f.add_child(UI.chip(DB.trait_def(id)["name"], UI.PANEL_2, UI.GOLD, 17))
+		c.add_child(f)
+		r.add_child(c)
+		var b: Button = UI.button("برود", func() -> void: m.ask("خداحافظی", "%s برای همیشه می‌رود." % x["name"], "برود", func() -> void:
+			g.dismiss_trainer(i)
+			m.refresh(), "red"), "dark", 20)
+		b.custom_minimum_size = Vector2(100, 60)
+		r.add_child(b)
+		p.add_child(r)
+		box.add_child(p)
+	if g.s["trainers"].is_empty():
+		box.add_child(UI.wrap("هنوز مربی نداری. از صفحه‌ی گلادیاتوری که ۳ برد دارد، «مربی شود» را بزن.", 23))
+
+
+static func _hall(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	if g.s["hall"].is_empty():
+		box.add_child(UI.wrap("دیوار یادبود خالی است. نام کسانی که برایت جنگیدند اینجا می‌ماند.", 23, UI.MUTED))
+	for h: Dictionary in g.s["hall"]:
+		var p: PanelContainer = UI.panel(UI.PANEL, 12)
+		var r: HBoxContainer = UI.row(12)
+		var pt: Control = UI.portrait(h, 100)
+		if h["why"] == "dead":
+			pt.modulate = Color(0.6, 0.55, 0.52)
+		r.add_child(pt)
+		var c: VBoxContainer = UI.col(3)
+		UI.grow(c)
+		c.add_child(UI.label(h["name"], 26, UI.SAND, UI.BOLD))
+		c.add_child(UI.wrap("%s، روز %d. %d برد، %d جای زخم." % [{"dead": "روی شن جان داد", "freed": "آزاد شد", "trainer": "مربی شد"}[h["why"]], h["day"], h["wins"], h["scars"]], 20, UI.MUTED))
+		r.add_child(c)
+		p.add_child(r)
+		box.add_child(p)

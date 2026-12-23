@@ -1,0 +1,58 @@
+name: بازی
+
+# Tests, then an APK to install on a phone (arm64). Signed with a one-time key: for testing, not for the store.
+on:
+  push:
+    branches: ["claude/friendly-turing-cetejx", main]
+    paths: ["src/**", "data/**", "assets/**", "test/**", "project.godot", "export_presets.cfg", ".github/workflows/game.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: تست‌ها
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: { image: "barichello/godot-ci:4.8" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: godot --headless --import || true
+      - run: godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://test --ignoreHeadlessMode
+
+  apk:
+    name: فایل نصبی
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: { image: "barichello/godot-ci:4.8" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot folders
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config
+          [ -d ~/.config/godot ] || cp -r /root/.config/godot ~/.config/godot
+          [ -d ~/.local/share/godot/export_templates/4.8.stable ] || cp -r /root/.local/share/godot/export_templates/4.8.stable ~/.local/share/godot/export_templates/
+      - run: godot --headless --import || true
+      - name: One-time key
+        run: keytool -genkeypair -keystore "$RUNNER_TEMP/test.keystore" -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=test"
+      - name: Export
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/test.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: test
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: testpass
+        run: |
+          mkdir -p build
+          godot --headless --export-release Android build/oath-of-sand.apk
+          ls -la build
+          test -s build/oath-of-sand.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oath-of-sand-apk
+          path: build/oath-of-sand.apk
+          if-no-files-found: error

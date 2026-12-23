@@ -790,13 +790,21 @@ func can_field() -> bool:
 	return s["lineup"].size() == 3
 
 
+## Chance in percent. The infirmary helps own people, and the crowd is gentle with a school in its first season.
+func death_risk(b: Battle, u: Battle.Unit, mercy: int = 0) -> int:
+	var c: int = b.death_chance(u, mercy)
+	if c > 0 and int(b.teams[u.side]["id"]) == ME:
+		c = maxi(0, c - int(s["build"]["infirmary"]) * 2)
+		if int(s["season"]) == 1:
+			c = c / 2
+	return c
+
+
 ## Decides who dies. mercy: unit index -> points the crowd took off the danger (-10..10).
 func verdict(b: Battle, mercy: Dictionary = {}) -> Array:
 	var dead: Array = []
 	for u: Battle.Unit in b.units:
-		var c: int = b.death_chance(u, int(mercy.get(u.i, 0)))
-		if u.side == 0 and int(b.teams[0]["id"]) == ME or u.side == 1 and int(b.teams[1]["id"]) == ME:
-			c = maxi(0, c - int(s["build"]["infirmary"]) * 2)
+		var c: int = death_risk(b, u, int(mercy.get(u.i, 0)))
 		if c > 0 and rng.range_int(1, 100) <= c:
 			dead.append(u.i)
 	return dead
@@ -924,6 +932,38 @@ func play_pair(pair: Array) -> Dictionary:
 	var b: Battle = make_battle(pair)
 	b.run_all()
 	return apply_battle(pair, b, verdict(b))
+
+
+# ---------------------------------------------------------------- first steps
+
+## The guide on the home page: [text, page to open]. Empty when it is finished.
+const STEPS: Array = [
+	["از بازار یک سلاح دست‌ساز یا لباس بخر", "market"],
+	["وسیله را تن یکی از گلادیاتورها کن", "team"],
+	["برای یکی از نیمکت‌نشین‌ها تمرین بگذار", "team"],
+	["اولین نبردت را ببر یا بباز؛ فقط برو به میدان", "home"],
+	["روز را تمام کن", "home"],
+	["یکی از ساختمان‌های مدرسه را ارتقا بده", "school"],
+]
+
+
+func step_done() -> bool:
+	match int(s["tut"]):
+		0: return s["items"].size() + s["glads"].reduce(func(n: int, g: Dictionary) -> int: return n + g["gear"].size(), 0) >= 2
+		1: return s["glads"].any(func(g: Dictionary) -> bool: return not g["gear"].is_empty())
+		2: return s["glads"].any(func(g: Dictionary) -> bool: return g["train"] != "rest")
+		3: return int(s["teams"][0]["w"]) + int(s["teams"][0]["l"]) > 0 or int(s["season"]) > 1
+		4: return int(s["day"]) > 1
+		5: return not s["work"].is_empty() or s["build"].values().any(func(v: int) -> bool: return v > 0)
+	return false
+
+
+func claim_step() -> int:
+	if int(s["tut"]) >= STEPS.size() or not step_done():
+		return 0
+	s["tut"] = int(s["tut"]) + 1
+	s["coins"] = int(s["coins"]) + 25
+	return 25
 
 
 # ---------------------------------------------------------------- the day

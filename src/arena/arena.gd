@@ -30,6 +30,7 @@ var _crowd: MultiMeshInstance3D
 var _crowd_at: Array[Transform3D] = []
 var _joy: float = 0.0
 var _done: bool = false
+var _fruit: Dictionary = {}          ## unit index -> apple on screen
 var _dust: Array[CPUParticles3D] = []
 
 
@@ -106,10 +107,46 @@ func _process(delta: float) -> void:
 			(l[1] as Callable).call()
 	for a: Actor in actors:
 		_move(a, d)
+	_apples(d)
 	_aim(1.0 - exp(-delta * 2.2))
 	if b.winner >= 0 and not _done and _later.is_empty():
 		_done = true
 		_finish()
+
+
+## Apples fly in from the stands, lie on the sand and end up in a hand.
+func _apples(d: float) -> void:
+	for x: Dictionary in b.apples:
+		var i: int = x["for"]
+		var k: float = 1.0 if me == 0 else -1.0
+		var land: Vector3 = Vector3((float(x["y"]) - Battle.H / 2.0) * S * k, 0.10, (Battle.W / 2.0 - float(x["x"])) * S * k)
+		if not _fruit.has(i):
+			var m: MeshInstance3D = _add(_apple_mesh(), _mat(Color(0.78, 0.07, 0.05), 0.35))
+			m.set_meta("from", Vector3((-1.0 if land.x < 0.0 else 1.0) * 7.6, 2.6, land.z - 1.5))
+			m.set_meta("t", 0.0)
+			m.position = m.get_meta("from")
+			_fruit[i] = m
+		var n: MeshInstance3D = _fruit[i]
+		var t: float = minf(1.0, float(n.get_meta("t")) + d / (Battle.APPLE_FLY * TICK))
+		n.set_meta("t", t)
+		n.position = (n.get_meta("from") as Vector3).lerp(land, t) + Vector3(0, sin(t * PI) * 2.4, 0)
+		n.rotation += Vector3(7, 4, 0) * d * (1.0 - t)
+	for i: int in _fruit.keys():
+		var a: Actor = actors[i]
+		if a.u.eat > 0:
+			_fruit[i].position = a.pos + a.f.basis.z * 0.30 + Vector3(0, 1.52, 0)
+		elif not b.apples.any(func(x: Dictionary) -> bool: return x["for"] == i):
+			_fruit[i].queue_free()
+			_fruit.erase(i)
+
+
+func _apple_mesh() -> Mesh:
+	var s: SphereMesh = SphereMesh.new()
+	s.radius = 0.13
+	s.height = 0.24
+	s.radial_segments = 12
+	s.rings = 6
+	return s
 
 
 func _after(t: float, c: Callable) -> void:
@@ -133,6 +170,8 @@ func _move(a: Actor, d: float) -> void:
 	var to: Vector3 = Vector3.ZERO
 	if a.u.target >= 0 and b.winner < 0:
 		to = actors[a.u.target].pos - a.pos
+	if a.u.turned and _fruit.has(a.u.i):
+		to = (_fruit[a.u.i] as Node3D).position - a.pos
 	if to.length() > 0.05:
 		a.f.rotation.y = lerp_angle(a.f.rotation.y, atan2(to.x, to.z), 1.0 - exp(-d * 10.0))
 	if a.busy <= 0.0 and not _done:
@@ -221,6 +260,24 @@ func _event(e: Dictionary) -> void:
 				if how == "yield":
 					_after(0.9, func() -> void: a.f.anim.pause())
 				App.sfx("destroy" if how == "down" else "power_down", -6.0, 0.8))
+		"apple_head":
+			_once(a, "hit_head", 0.8)
+			_number(a, "تق!", Color(1.0, 0.45, 0.35), 1.2)
+			hp[a.u.i] = clampf(a.u.hp / a.u.max_hp, 0.0, 1.0)
+			hp_changed.emit()
+			_joy = 1.0
+			App.sfx("card_slam_2", -4.0, 1.4)
+		"apple_take":
+			_once(a, "block", Battle.APPLE_EAT * TICK)
+			App.sfx("select", -8.0, 1.3)
+		"apple_eaten":
+			hp[a.u.i] = clampf(a.u.hp / a.u.max_hp, 0.0, 1.0)
+			hp_changed.emit()
+			_number(a, "+%d" % e["v"], Color(0.62, 0.95, 0.45), 1.3)
+			App.sfx("power_up", -6.0, 1.2)
+		"apple_lost":
+			_number(a, "سیبش افتاد!", Color(1.0, 0.6, 0.4), 0.9)
+			_joy = 1.0
 		"play_dead":
 			_once(a, "die", 1.2)
 			a.busy = 3.0

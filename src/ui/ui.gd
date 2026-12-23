@@ -15,6 +15,7 @@ const MUTED: Color = Color("b89f80")
 const RED: Color = Color("b3261a")
 const GREEN: Color = Color("7fb24a")
 const BLUE: Color = Color("6aa7c9")
+const RARITY: Array[Color] = [Color("6b5a48"), Color("6aa7c9"), Color("b678e0"), Color("f0b13c")]
 
 
 static func box(c: Color, radius: int = 14, border: Color = Color.TRANSPARENT, pad: int = 14, w: int = 2) -> StyleBoxFlat:
@@ -165,4 +166,73 @@ static func portrait(g: Dictionary, size: int) -> Control:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l)
+	return p
+
+
+static func item_pic(it: Dictionary, size: int) -> Control:
+	var p: PanelContainer = PanelContainer.new()
+	p.custom_minimum_size = Vector2(size, size)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", box(Color("20150f"), 12, RARITY[int(it["rar"])], 5))
+	for path: String in ["%s_t%d.webp" % [it["type"], it["tier"]], "%s.webp" % it["type"], "%s_t1.webp" % it["type"], "%s.svg" % it["type"]]:
+		if ResourceLoader.exists("res://assets/art/items/" + path):
+			var t: TextureRect = TextureRect.new()
+			t.texture = load("res://assets/art/items/" + path)
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			p.add_child(t)
+			return p
+	var l: Label = label(str(DB.item_def(it["type"])["name"]), maxi(13, size / 6), MUTED, BOLD)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(l)
+	return p
+
+
+static func money(coins: int, icon_id: String = "coin", size: int = 24) -> HBoxContainer:
+	var r: HBoxContainer = row(6)
+	r.add_child(label(str(coins), size, SAND, BOLD))
+	r.add_child(icon(icon_id, int(size * 1.2)))
+	return r
+
+
+static func chip(t: String, c: Color = PANEL_2, ink: Color = SAND, size: int = 19) -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	var s: StyleBoxFlat = box(c, 10, Color.TRANSPARENT, 6)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	p.add_theme_stylebox_override("panel", s)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(label(t, size, ink, BOLD))
+	return p
+
+
+static func flow(gap: int = 8) -> HFlowContainer:
+	var f: HFlowContainer = HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", gap)
+	f.add_theme_constant_override("v_separation", gap)
+	f.mouse_filter = Control.MOUSE_FILTER_PASS
+	return f
+
+
+static func clear(c: Node) -> void:
+	for n: Node in c.get_children():
+		c.remove_child(n)
+		n.queue_free()
+
+
+## A panel that works as one big button.
+static func tap(p: Control, call: Callable) -> Control:
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var at: Array = [Vector2.ZERO]
+	p.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				at[0] = e.global_position
+			elif e.global_position.distance_to(at[0]) < 16.0:
+				App.sfx("tab", -8.0)
+				call.call())
 	return p

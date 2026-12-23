@@ -16,6 +16,9 @@ var _cheer: Array[ProgressBar] = []
 var _sheet: Control
 var _dock: HBoxContainer
 var _cheer_cd: float = 0.0
+var _apple: Button
+var _aiming: bool = false
+var _stranger: int = -1              ## tick at which somebody else in the stands throws an apple
 
 
 static func open(battle: Battle, my_side: int, league: int, watching: bool = false) -> BattleScreen:
@@ -43,6 +46,8 @@ func _ready() -> void:
 	arena.logged.connect(_say)
 	arena.round_ended.connect(_orders)
 	arena.fight_over.connect(func() -> void: closed.emit(b.result()))
+	if randf() < 0.2:
+		_stranger = randi_range(80, 400)
 	_top()
 	_bottom()
 	_intro()
@@ -86,7 +91,8 @@ func _team_row(side: int) -> HBoxContainer:
 		c.add_child(hb)
 		h.add_child(c)
 		p.add_child(h)
-		r.add_child(p)
+		var i: int = u.i
+		r.add_child(UI.tap(p, func() -> void: _throw_to(i)))
 		_bars.append(hb)
 		_cards.append(p)
 	return r
@@ -139,6 +145,10 @@ func _bottom() -> void:
 	ch.set_meta("cheer", true)
 	_dock.add_child(UI.grow(sp))
 	_dock.add_child(UI.grow(ch))
+	if watch:
+		_apple = UI.button("", _aim_apple, "red", 22, "gem")
+		_dock.add_child(UI.grow(_apple))
+		_label_apple()
 	_dock.add_child(UI.grow(UI.button("برو آخرش", arena.skip, "dark", 24)))
 	c.add_child(_dock)
 	var m: MarginContainer = UI.margin(c, 16, 24)
@@ -155,8 +165,51 @@ func _cheer_now() -> void:
 	arena._joy = maxf(arena._joy, 0.8)
 
 
+# ------------------------------------------------------------------ apples
+
+func _label_apple() -> void:
+	var c: int = b.apple_price()
+	_apple.text = "سیب تمام" if c < 0 else Fa.digits("سیب: %d" % c)
+	_apple.disabled = c < 0
+
+
+func _aim_apple() -> void:
+	_aiming = not _aiming
+	for i: int in _cards.size():
+		_cards[i].self_modulate = Color(1.7, 1.4, 0.8) if _aiming and not arena.actors[i].out else Color.WHITE
+	_say("روی کارت کسی بزن که سیب برایش می‌رود." if _aiming else "")
+
+
+func _throw_to(i: int) -> void:
+	if not _aiming:
+		return
+	_aim_apple()
+	var cost: int = b.apple_price()
+	if int(App.game.s["gems"]) < cost:
+		_say("الماس کافی نداری.")
+		App.sfx("error", -8.0)
+		return
+	var no: String = b.throw_apple(i)
+	if no != "":
+		_say(no)
+		App.sfx("error", -8.0)
+		return
+	App.game.pay_gems(cost)
+	App.save()
+	App.sfx("card_place", -5.0, 0.7)
+	_say("سیب به طرف %s پرت شد!" % b.units[i].g["name"])
+	_label_apple()
+
+
 func _process(delta: float) -> void:
 	_cheer_cd -= delta
+	if _stranger > 0 and b.tick >= _stranger and not b.round_over and b.winner < 0:
+		_stranger = -1
+		var l: Array[Battle.Unit] = b.alive(randi() % 2)
+		if not l.is_empty() and b.throw_apple(l.pick_random().i) == "":
+			_say("یکی از تماشاگران سیبی پرت کرد!")
+			if _apple:
+				_label_apple()
 	var left: int = maxi(0, Battle.ROUND_TICKS * b.round_no - b.tick) / 10
 	_clock.text = Fa.digits("راند %d   %d ثانیه" % [b.round_no, left])
 	for i: int in 2:
@@ -197,6 +250,7 @@ func _intro() -> void:
 # ------------------------------------------------------------------ orders between rounds
 
 func _orders() -> void:
+	b._ev = []
 	b.auto_orders(1 - me)
 	if watch:
 		await get_tree().create_timer(1.2 / arena.speed).timeout
@@ -227,6 +281,7 @@ func _orders() -> void:
 	_sheet.add_child(p)
 	p.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE, PRESET_MODE_MINSIZE, 16)
 	p.grow_vertical = GROW_DIRECTION_BEGIN
+	p.minimum_size_changed.connect(func() -> void: p.set_deferred("offset_top", p.offset_bottom - p.get_combined_minimum_size().y))
 
 
 func _who(side: int, kind: String) -> HBoxContainer:
@@ -247,8 +302,7 @@ func _next() -> void:
 	if _sheet:
 		_sheet.queue_free()
 		_sheet = null
+	arena._show(b._ev)
 	if b.winner < 0:
 		b.next_round()
-	else:
-		arena._show(b._ev)
 	arena.paused = false

@@ -8,6 +8,13 @@ const H: float = 96.0
 const ROUND_TICKS: int = 260
 const ROUNDS: int = 3
 const MAX_CROWD: int = 10
+## Spectators may throw apples, for either side: a gift, or a trick to make a fighter turn away.
+const APPLE_FLY: int = 9             ## ticks in the air
+const APPLE_HEAD: int = 20           ## percent that it hits the head of the one it was meant for
+const APPLE_EAT: int = 12            ## ticks of eating: no guard, no dodging
+const APPLE_HEAL: float = 0.24
+const APPLE_OPEN: float = 1.7         ## blows are this much heavier on someone who turned away for an apple
+const APPLE_PRICE: Array[int] = [2, 3, 5, 8, 12]      ## gems; each one in the same fight costs more
 const ORDER_KINDS: Array[String] = ["shout", "focus", "yield"]
 
 
@@ -43,6 +50,8 @@ class Unit:
 	var dealt: float = 0.0
 	var saves: int = 0
 	var shun: Array = []
+	var eat: int = 0         ## ticks left of eating an apple
+	var turned: bool = false ## on the way to an apple, back to the enemy
 
 
 var rng: Pcg32
@@ -56,6 +65,8 @@ var friendly: bool = false
 var cheer: Array[float] = [0.0, 0.0]
 var used_orders: Array = [{}, {}]
 var focus: Array[int] = [-1, -1]
+var apples: Array = []               ## {for, x, y, fly}
+var thrown: int = 0
 var _ev: Array = []
 
 
@@ -225,6 +236,73 @@ func give_water(side: int) -> void:
 	_e("water", side)
 
 
+func apple_price() -> int:
+	return APPLE_PRICE[thrown] if thrown < APPLE_PRICE.size() else -1
+
+
+## Throws an apple to a fighter. "" = thrown. The fighter leaves the fight to fetch it, whether that is wise or not.
+func throw_apple(to: int) -> String:
+	if winner >= 0 or round_over:
+		return "الان نمی‌شود."
+	if thrown >= APPLE_PRICE.size():
+		return "نگهبان‌ها دیگر نمی‌گذارند چیزی پرت کنی."
+	var u: Unit = units[to]
+	if u.out != "" or u.fake > 0:
+		return "او دیگر نمی‌جنگد."
+	if u.eat > 0 or apples.any(func(a: Dictionary) -> bool: return a["for"] == to):
+		return "یک سیب همین حالا برایش افتاده."
+	thrown += 1
+	var far: float = float(rng.range_int(11, 20))
+	var way: float = float(rng.range_int(0, 628)) / 100.0
+	apples.append({"for": to, "x": clampf(u.x + cos(way) * far, 6.0, W - 6.0), "y": clampf(u.y + sin(way) * far, 7.0, H - 7.0), "fly": APPLE_FLY})
+	return ""
+
+
+func _apples() -> void:
+	for a: Dictionary in apples.duplicate():
+		var u: Unit = units[a["for"]]
+		if u.out != "":
+			apples.erase(a)
+			_e("apple_gone", u.i)
+			continue
+		if int(a["fly"]) <= 0:
+			continue
+		a["fly"] = int(a["fly"]) - 1
+		if int(a["fly"]) == 0:
+			if rng.range_int(1, 100) <= APPLE_HEAD:
+				a["x"] = clampf(u.x + 5.0, 6.0, W - 6.0)      # bounces off and lies next to him
+				a["y"] = u.y
+				u.stun = maxi(u.stun, 10)
+				u.hp = maxf(1.0, u.hp - u.max_hp * 0.02)
+				_e("apple_head", u.i, -1, int(u.max_hp * 0.02))
+			else:
+				_e("apple_land", u.i)
+
+
+## True while the fighter cares about the apple more than about the fight.
+func _fetch(u: Unit) -> bool:
+	u.turned = false
+	if u.eat > 0:
+		u.eat -= 1
+		if u.eat == 0:
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * APPLE_HEAL)
+			u.st = minf(float(u.d["stamina"]), u.st + 20.0)
+			_e("apple_eaten", u.i, -1, int(u.max_hp * APPLE_HEAL))
+		return true
+	for a: Dictionary in apples:
+		if a["for"] == u.i and int(a["fly"]) == 0:
+			var l: float = sqrt((a["x"] - u.x) * (a["x"] - u.x) + (a["y"] - u.y) * (a["y"] - u.y))
+			if l <= 3.0:
+				apples.erase(a)
+				u.eat = APPLE_EAT
+				_e("apple_take", u.i)
+			elif u.net == 0:
+				u.turned = true
+				_move(u, a["x"], a["y"], minf(l, 0.85 + float(u.g["agi"]) / 130.0))
+			return true
+	return false
+
+
 func _never_yields(u: Unit) -> bool:
 	return Glad.has(u.g, "oath") or Glad.has(u.g, "blood") or int(u.g["loyalty"]) < 15
 
@@ -236,6 +314,7 @@ func step() -> Array:
 	tick += 1
 	for s: int in 2:
 		cheer[s] = maxf(0.0, cheer[s] - 0.06)
+	_apples()
 	var start: int = tick % units.size()
 	for n: int in units.size():
 		var u: Unit = units[(start + n) % units.size()]
@@ -278,6 +357,8 @@ func _act(u: Unit) -> void:
 		u.st = float(u.d["stamina"])
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12)
 		_e("second_wind", u.i)
+	if _fetch(u):
+		return
 	var t: Unit = _pick_target(u)
 	if not t:
 		return
@@ -383,7 +464,7 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 				t = m
 				break
 		var dodge: float = float(t.d["dodge"]) - float(u.d["precise"])
-		if t.net > 0 or t.stun > 0:
+		if t.net > 0 or t.stun > 0 or t.eat > 0 or t.turned:
 			dodge = 0.0
 		if rng.range_int(1, 1000) <= int(clampf(dodge, 0.0, 45.0) * 10.0):
 			_e("dodge", t.i, u.i)
@@ -394,7 +475,7 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 			"aggr": block -= 5.0
 		if Glad.has(t.g, "calm") and t.hp < t.max_hp * 0.3:
 			block += 15.0
-		if t.stun > 0:
+		if t.stun > 0 or t.eat > 0 or t.turned:
 			block *= 0.3
 		if rng.range_int(1, 1000) <= int(clampf(block, 0.0, 70.0) * 10.0):
 			t.st = maxf(0.0, t.st - 2.0)
@@ -419,6 +500,8 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	if u.scare > 0:
 		dmg *= 0.8
 	dmg *= 1.0 + cheer[u.side] / 100.0 * MAX_CROWD / 100.0 * (2.0 if u.ab.has("roar") else 1.0)
+	if t.eat > 0 or t.turned:
+		dmg *= APPLE_OPEN
 	var crit: bool = rng.range_int(1, 100) <= int(u.d["crit"])
 	if crit:
 		dmg *= 1.75
@@ -431,6 +514,9 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 		_e("stun", u.i, t.i)
 	u.dealt += minf(dmg, t.hp)
 	_e("crit" if crit else "hit", u.i, t.i, int(maxf(1.0, dmg)))
+	if t.eat > 0 and rng.range_int(1, 100) <= (100 if crit else 60):
+		t.eat = 0
+		_e("apple_lost", t.i, u.i)
 	if crit:
 		add_cheer(u.side, 3.0)
 	_hurt(t, dmg, u)

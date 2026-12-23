@@ -14,3 +14,5 @@ export_credentials.cfg
 *.translation
 *.csv.import
 __pycache__/
+build/
+reports/

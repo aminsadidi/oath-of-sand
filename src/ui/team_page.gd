@@ -1,0 +1,302 @@
+class_name TeamPage
+extends RefCounted
+## The gladiators, and the page of one gladiator with the 3D dressing room.
+
+const STAT_COLOR: Dictionary = {"str": Color("d1492e"), "agi": Color("7fb24a"), "end": Color("d29a2e"), "skl": Color("6aa7c9")}
+
+
+static func build(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	box.add_child(Main.title("گلادیاتورها", "%d از %d" % [g.s["glads"].size(), g.capacity()]))
+	var r: HBoxContainer = UI.row(10)
+	r.add_child(UI.grow(UI.button("بهترین وسایل برای همه", func() -> void:
+		var n: int = 0
+		for x: Dictionary in g.s["glads"]:
+			n += g.auto_equip(x)
+		m.did("", "%d وسیله پوشیده شد." % n if n > 0 else "وسیله‌ی بهتری در انبار نیست."), "dark", 21)))
+	r.add_child(UI.grow(UI.button("تمرین برای همه", func() -> void:
+		for x: Dictionary in g.s["glads"]:
+			if int(x["camp"]) == 0 and x["train"] == "rest" and int(x["energy"]) >= 45:
+				x["train"] = _weakest(x)
+		m.did("", "خسته‌ها استراحت می‌کنند، بقیه تمرین."), "dark", 21)))
+	box.add_child(r)
+	var l: Array = g.s["glads"].duplicate()
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ia: bool = a["id"] in g.s["lineup"]
+		var ib: bool = b["id"] in g.s["lineup"]
+		return Glad.power(a) > Glad.power(b) if ia == ib else ia)
+	for x: Dictionary in l:
+		box.add_child(UI.tap(card(x), func() -> void: open(m, x)))
+
+
+static func _weakest(x: Dictionary) -> String:
+	var w: String = "str"
+	for st: String in Glad.STATS:
+		if int(x[st]) < int(x[w]):
+			w = st
+	return w
+
+
+static func card(x: Dictionary) -> PanelContainer:
+	var g: Game = App.game
+	var on: bool = x["id"] in g.s["lineup"]
+	var p: PanelContainer = UI.panel(UI.PANEL, 12, UI.GOLD.darkened(0.2) if on else UI.LINE)
+	var r: HBoxContainer = UI.row(14)
+	r.add_child(UI.portrait(x, 118))
+	var c: VBoxContainer = UI.col(5)
+	UI.grow(c)
+	var h: HBoxContainer = UI.row(8)
+	var n: Label = UI.label(Glad.full_name(x), 27, UI.SAND, UI.BOLD)
+	n.clip_text = true
+	h.add_child(UI.grow(n))
+	h.add_child(UI.label("قدرت %d" % Glad.power(x), 22, UI.GOLD, UI.BOLD))
+	c.add_child(h)
+	c.add_child(UI.label("%s، %s، %d ساله" % [DB.c()["nations"][x["nation"]]["name"], DB.c()["classes"][x["cls"]]["name"], x["age"]], 20, UI.MUTED))
+	var b: HBoxContainer = UI.row(8)
+	b.add_child(UI.icon("bolt", 22))
+	b.add_child(UI.grow(UI.bar(int(x["energy"]) / 100.0, UI.GOLD, 10)))
+	b.add_child(UI.icon("smile", 22))
+	b.add_child(UI.grow(UI.bar(int(x["morale"]) / 100.0, UI.GREEN, 10)))
+	c.add_child(b)
+	var f: HFlowContainer = UI.flow(6)
+	if on:
+		f.add_child(UI.chip("ترکیب", UI.GOLD, Color("2a1607"), 17))
+	if not x["injury"].is_empty():
+		f.add_child(UI.chip("%s، %d روز" % [DB.c()["injuries"][x["injury"]["part"]]["name"], x["injury"]["days"]], UI.RED, UI.SAND, 17))
+	if int(x["camp"]) > 0:
+		f.add_child(UI.chip("تمرین فشرده، %d روز" % x["camp"], UI.PANEL_2, UI.SAND, 17))
+	elif x["train"] != "rest":
+		f.add_child(UI.chip("تمرین %s" % DB.c()["stats"][x["train"]], UI.PANEL_2, UI.SAND, 17))
+	if int(x.get("sale", 0)) > 0:
+		f.add_child(UI.chip("برای فروش", UI.PANEL_2, UI.GOLD, 17))
+	if x["gear"].is_empty():
+		f.add_child(UI.chip("دست‌خالی", UI.PANEL_2, UI.MUTED, 17))
+	c.add_child(f)
+	r.add_child(c)
+	p.add_child(r)
+	return p
+
+
+# ------------------------------------------------------------------ one gladiator
+
+static func open(m: Main, x: Dictionary, foreign: bool = false) -> void:
+	var box: VBoxContainer = m.pop(Glad.full_name(x), Callable() if foreign else m.refresh)
+	var room: DressRoom = DressRoom.make(x)
+	var draw: Array = [Callable()]
+	var body: VBoxContainer = UI.col(12)
+	draw[0] = func() -> void:
+		if not is_instance_valid(body):
+			return
+		room.fighter.wear(x["gear"])
+		UI.clear(body)
+		if not foreign:
+			_gear(m, body, x, draw[0])
+		_numbers(body, x)
+		_soul(body, x, foreign)
+		if not foreign:
+			_work(m, body, x, draw[0])
+	var top: HBoxContainer = UI.row(12)
+	top.add_child(UI.grow(room))
+	var side: VBoxContainer = UI.col(8)
+	side.add_child(UI.portrait(x, 230))
+	side.add_child(UI.label("%s، %s" % [DB.c()["nations"][x["nation"]]["name"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.SAND, UI.BOLD))
+	side.add_child(UI.label("%d ساله، %d برد، %d باخت" % [x["age"], x["wins"], x["losses"]], 19, UI.MUTED))
+	var stars: HBoxContainer = UI.row(2)
+	for i: int in 5:
+		var st: TextureRect = UI.icon("star", 26)
+		st.modulate = Color.WHITE if i < int(x["talent"]) else Color(0.3, 0.26, 0.22)
+		stars.add_child(st)
+	side.add_child(stars)
+	top.add_child(side)
+	box.add_child(top)
+	box.add_child(body)
+	draw[0].call()
+
+
+static func _gear(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
+	var g: Game = App.game
+	var gr: GridContainer = GridContainer.new()
+	gr.columns = 4
+	gr.add_theme_constant_override("h_separation", 8)
+	gr.add_theme_constant_override("v_separation", 8)
+	for slot: String in Glad.SLOTS:
+		var c: VBoxContainer = UI.col(2)
+		var tile: Control
+		if x["gear"].has(slot):
+			tile = UI.item_pic(x["gear"][slot], 104)
+		else:
+			tile = PanelContainer.new()
+			tile.custom_minimum_size = Vector2(104, 104)
+			tile.add_theme_stylebox_override("panel", UI.box(Color("20150f"), 12, UI.LINE, 6))
+			var n: int = g.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot).size()
+			var e: Label = UI.label("+%d" % n if n > 0 else "خالی", 24, UI.GOLD if n > 0 else UI.LINE, UI.BOLD)
+			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			tile.add_child(e)
+		tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(tile)
+		var l: Label = UI.label(DB.c()["slots"][slot], 18, UI.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
+		UI.grow(c)
+		gr.add_child(UI.tap(c, func() -> void: _choose(m, x, slot, redraw)))
+	box.add_child(gr)
+
+
+static func _choose(m: Main, x: Dictionary, slot: String, redraw: Callable) -> void:
+	var g: Game = App.game
+	var b: VBoxContainer = m.pop("%s برای %s" % [DB.c()["slots"][slot], x["name"]], redraw)
+	if x["gear"].has(slot):
+		b.add_child(MarketPage.item_card(x["gear"][slot], UI.button("دربیاور", func() -> void:
+			g.unequip(x, slot)
+			App.sfx("select", -6.0)
+			m.close(), "dark", 21)))
+	var l: Array = g.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot)
+	l.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return Items.power(a) > Items.power(c))
+	for it: Dictionary in l:
+		b.add_child(MarketPage.item_card(it, UI.button("بپوشد" if slot != "weapon" and slot != "off" else "بگیرد", func() -> void:
+			var no: String = g.equip(x, it["id"])
+			if no != "":
+				m.toast(no, true)
+				return
+			App.sfx("power_up", -8.0)
+			m.close(), "gold", 21)))
+	if l.is_empty():
+		b.add_child(UI.wrap("در انبار چیزی برای این جا نداری.", 23, UI.MUTED))
+		b.add_child(UI.button("برو به بازار", func() -> void:
+			m.close_all()
+			m.sub["market"] = 0
+			m.go("market"), "gold", 25, "shop"))
+
+
+static func _numbers(box: VBoxContainer, x: Dictionary) -> void:
+	var p: PanelContainer = UI.panel(UI.PANEL_2, 14)
+	var c: VBoxContainer = UI.col(8)
+	for st: String in Glad.STATS:
+		var r: HBoxContainer = UI.row(10)
+		var n: Label = UI.label(DB.c()["stats"][st], 21, UI.SAND, UI.BOLD)
+		n.custom_minimum_size.x = 100
+		r.add_child(n)
+		r.add_child(UI.grow(UI.bar(int(x[st]) / 100.0, STAT_COLOR[st], 14)))
+		var v: Label = UI.label(str(x[st]), 22, UI.SAND, UI.BOLD)
+		v.custom_minimum_size.x = 40
+		r.add_child(v)
+		c.add_child(r)
+	var d: Dictionary = Glad.derive(x, int(App.game.s["build"]["smithy"]))
+	var f: HFlowContainer = UI.flow(8)
+	for k: Array in [["قدرت کل", Glad.power(x)], ["جان", d["hp"]], ["ضربه", d["dmg"]], ["زره", d["armor"]], ["دفاع", "%d٪" % d["block"]], ["جاخالی", "%d٪" % d["dodge"]], ["ضربه‌ی سنگین", "%d٪" % d["crit"]]]:
+		f.add_child(UI.chip("%s %s" % [k[0], k[1]], UI.PANEL, UI.SAND, 18))
+	c.add_child(f)
+	p.add_child(c)
+	box.add_child(p)
+
+
+static func _soul(box: VBoxContainer, x: Dictionary, foreign: bool) -> void:
+	var c: Dictionary = DB.c()
+	for id: String in x["traits"]:
+		if id in x["seen"]:
+			var t: Dictionary = c["traits"][id]
+			_note(box, t["name"], "%s\n«%s»" % [t["desc"], t["quote"]], UI.GREEN if t["kind"] == "good" else UI.RED.lightened(0.25) if t["kind"] == "bad" else UI.GOLD)
+		else:
+			_note(box, "یک راز", "هنوز نمی‌دانی چه جور آدمی است. بعد از دو نبرد معلوم می‌شود.", UI.MUTED)
+	for id: String in x["abil"]:
+		_note(box, "فن: " + str(c["abilities"][id]["name"]), c["abilities"][id]["desc"], UI.BLUE)
+	if foreign:
+		return
+	var g: Game = App.game
+	var s: String = "آرزو: %s، وفاداری %d، محبوبیت %d، جای زخم %d" % [c["wishes"][x["wish"]], x["loyalty"], x["pop"], x["scars"]]
+	for o: Dictionary in g.s["glads"]:
+		var v: int = g.bond(x["id"], o["id"])
+		if o != x and absi(v) >= 20:
+			s += "\n%s: %s (%d)" % [o["name"], Game.bond_name(v), v]
+	_note(box, "دلش", s, UI.SAND)
+
+
+static func _note(box: VBoxContainer, head: String, text: String, c: Color) -> void:
+	var p: PanelContainer = UI.panel(UI.PANEL_2, 12)
+	var v: VBoxContainer = UI.col(2)
+	v.add_child(UI.label(head, 23, c, UI.BOLD))
+	v.add_child(UI.wrap(text, 20, UI.SAND))
+	p.add_child(v)
+	box.add_child(p)
+
+
+static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
+	var g: Game = App.game
+	var act: Callable = func(answer: String, good: String) -> void:
+		if answer != "":
+			m.toast(answer, true)
+		else:
+			m.toast(good)
+			App.save()
+			redraw.call()
+	if not x["injury"].is_empty():
+		box.add_child(UI.button("درمان فوری: %d الماس" % g.heal_cost(x), func() -> void: act.call(g.heal_now(x), "دیگر دردی ندارد."), "gold", 24, "gem"))
+	if int(x["camp"]) > 0:
+		box.add_child(UI.wrap("در تمرین فشرده است. %d روز مانده." % x["camp"], 23, UI.GOLD, UI.BOLD))
+		box.add_child(UI.button("همین حالا تمام شود: %d الماس" % Game.COST["camp"], func() -> void: act.call(g.finish_camp(x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
+	else:
+		box.add_child(UI.label("تمرین هر شب", 25, UI.GOLD, UI.TITLE))
+		var r: HBoxContainer = UI.row(6)
+		for st: String in Glad.STATS + ["rest"]:
+			var b: Button = UI.button("استراحت" if st == "rest" else DB.c()["stats"][st], func() -> void:
+				x["train"] = st
+				redraw.call(), "gold" if x["train"] == st else "dark", 19)
+			b.custom_minimum_size.y = 62
+			r.add_child(UI.grow(b))
+		box.add_child(r)
+		box.add_child(UI.label("تمرین فشرده", 25, UI.GOLD, UI.TITLE))
+		box.add_child(UI.wrap("دو روز، سه برابر رشد، %d سکه. خطر مصدومیت %d٪ است." % [g.money(20), g.camp_risk(x)], 20, UI.MUTED))
+		var r2: HBoxContainer = UI.row(6)
+		for st: String in Glad.STATS:
+			var b: Button = UI.button(DB.c()["stats"][st], func() -> void: act.call(g.start_camp(x, st), "رفت اردو."), "dark", 20)
+			b.custom_minimum_size.y = 62
+			r2.add_child(UI.grow(b))
+		box.add_child(r2)
+	var q: HBoxContainer = UI.row(8)
+	q.add_child(UI.grow(UI.button("پاداش: %d سکه" % g.money(30), func() -> void: act.call(g.give_bonus(x), "%s خوشحال شد." % x["name"]), "dark", 20)))
+	if g.promise_due(x):
+		q.add_child(UI.grow(UI.button("آزادش کن", func() -> void: m.ask("شمشیر چوبی", "%s به قولت رسیده. با آزاد کردنش از تیم می‌رود ولی بقیه به تو وفادارتر می‌شوند." % x["name"], "آزاد است!", func() -> void:
+			g.free_glad(x)
+			m.close_all()
+			m.refresh()), "gold", 20)))
+	elif int(x["promise"]) > 0:
+		q.add_child(UI.grow(UI.button("آزادی: %d برد مانده" % (int(x["promise"]) - int(x["wins"])), func() -> void: m.ask("شکستن قول", "وفاداری %s و بقیه سقوط می‌کند. مطمئنی؟" % x["name"], "قول را می‌شکنم", func() -> void:
+			g.break_promise(x)
+			redraw.call(), "red"), "dark", 20)))
+	else:
+		q.add_child(UI.grow(UI.button("قول آزادی", func() -> void: m.ask("قول آزادی", "اگر ۶ برد دیگر بیاورد آزادش می‌کنی. از همین حالا با جان و دل می‌جنگد، ولی شکستن قول گران تمام می‌شود.", "قول می‌دهم", func() -> void:
+			g.promise_freedom(x)
+			redraw.call()), "dark", 20)))
+	box.add_child(q)
+	var q2: HBoxContainer = UI.row(8)
+	q2.add_child(UI.grow(UI.button("مربی شود", func() -> void:
+		var no: String = g.can_be_trainer(x)
+		if no != "":
+			m.toast(no, true)
+			return
+		m.ask("مربی مدرسه", "%s دیگر نمی‌جنگد و به بقیه درس می‌دهد. خوبی‌ها و بدی‌هایش کم‌کم به شاگردها می‌رسد." % x["name"], "مربی شود", func() -> void:
+			g.make_trainer(x)
+			m.close_all()
+			m.refresh()), "dark", 20)))
+	if int(x.get("sale", 0)) > 0:
+		q2.add_child(UI.grow(UI.button("از فروش بردار", func() -> void:
+			x.erase("sale")
+			redraw.call(), "dark", 20)))
+	else:
+		q2.add_child(UI.grow(UI.button("بفروش", func() -> void: _sell(m, x, redraw), "red", 20)))
+	box.add_child(q2)
+
+
+static func _sell(m: Main, x: Dictionary, redraw: Callable) -> void:
+	var g: Game = App.game
+	var b: VBoxContainer = m.pop("قیمت %s" % x["name"], redraw)
+	b.add_child(UI.wrap("شب خریدارها می‌آیند. ده درصد مالیات کم می‌شود و وسایلش در انبار می‌ماند.", 22, UI.MUTED))
+	for k: int in [80, 100, 125, 160]:
+		var price: int = Glad.value(x) * k / 100
+		b.add_child(UI.button("%d سکه، شانس فروش %d٪" % [price, g.sale_chance(x, price)], func() -> void:
+			var no: String = g.list_for_sale(x, price)
+			if no != "":
+				m.toast(no, true)
+				return
+			m.close(), "dark", 24))

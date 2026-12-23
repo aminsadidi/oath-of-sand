@@ -1,0 +1,53 @@
+class_name DressRoom
+extends SubViewportContainer
+## Turning 3D figure of one gladiator. The same figure fights in the arena, so what you dress is what you see there.
+
+var fighter: Fighter
+var _turn: float = 0.35
+
+
+static func make(x: Dictionary) -> DressRoom:
+	var d: DressRoom = DressRoom.new()
+	d.stretch = true
+	d.custom_minimum_size = Vector2(300, 400)
+	d.mouse_filter = Control.MOUSE_FILTER_STOP
+	var v: SubViewport = SubViewport.new()
+	v.own_world_3d = true
+	v.msaa_3d = Viewport.MSAA_4X
+	d.add_child(v)
+	var w: Node3D = Node3D.new()
+	v.add_child(w)
+	Stage.light(w)
+	d.fighter = Fighter.make(Look.of(x), x["gear"])
+	w.add_child(d.fighter)
+	var clip: String = "idle_free"
+	d.fighter.anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	d.fighter.play(clip)
+	var disc: MeshInstance3D = MeshInstance3D.new()
+	var c: CylinderMesh = CylinderMesh.new()
+	c.top_radius = 0.62
+	c.bottom_radius = 0.70
+	c.height = 0.10
+	disc.mesh = c
+	disc.position.y = -0.05
+	var mt: StandardMaterial3D = StandardMaterial3D.new()
+	mt.albedo_color = Color(0.32, 0.23, 0.15)
+	disc.material_override = mt
+	w.add_child(disc)
+	var cam: Camera3D = Camera3D.new()
+	cam.fov = 30
+	cam.position = Vector3(0, 1.25, 4.3)
+	w.add_child(cam)
+	cam.rotation_degrees.x = -4.5
+	cam.current = true
+	return d
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_turn += e.relative.x * 0.012
+		accept_event()
+
+
+func _process(delta: float) -> void:
+	fighter.rotation.y = lerp_angle(fighter.rotation.y, _turn, 1.0 - exp(-delta * 12.0))
