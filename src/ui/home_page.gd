@@ -14,6 +14,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	if not g.s["event"].is_empty():
 		_event(m, box)
 	_fight(m, box)
+	_bouts(m, box)
 	_others(m, box)
 	box.add_child(UI.button("پایان روز", func() -> void:
 		if not g.my_pair().is_empty() and not g.is_played(g.my_pair()):
@@ -82,6 +83,10 @@ static func _event(m: Main, box: VBoxContainer) -> void:
 	box.add_child(p)
 
 
+static func versus(n: int) -> String:
+	return "تک‌به‌تک" if n == 1 else "%d به %d" % [n, n]
+
+
 static func _fight(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var pair: Array = g.my_pair()
@@ -89,27 +94,40 @@ static func _fight(m: Main, box: VBoxContainer) -> void:
 	var c: VBoxContainer = UI.col(14)
 	p.add_child(c)
 	box.add_child(p)
-	if pair.is_empty():
-		c.add_child(UI.label("امروز استراحت است", 32, UI.GOLD, UI.TITLE))
-		c.add_child(UI.wrap("فصل تمام شد. روز را تمام کن تا جدول بسته شود و جایزه‌ات را بگیری.", 23, UI.MUTED))
-		return
-	var foe: Dictionary = g.s["teams"][pair[1 - pair.find(0)]]
-	c.add_child(Main.title("نبرد امروز", "ساعت %d" % g.hour_of(pair)))
+	var foe: Dictionary = g.party(pair[1 - pair.find(0)])
+	c.add_child(Main.title("جام: %s" % Cup.title(g) if g.is_cup() else "نبرد لیگ", "%s، ساعت %d" % [versus(g.size_today()), g.hour_of(pair)]))
 	if g.is_played(pair):
 		var r: Dictionary = g.s["played"].filter(func(x: Dictionary) -> bool: return x["pair"] == pair)[0]
 		var won: bool = pair[r["winner"]] == 0
-		c.add_child(UI.wrap(("«%s» را شکست دادی!" if won else "به «%s» باختی. فردا روز دیگری است.") % foe["name"], 26, UI.GREEN if won else UI.MUTED, UI.BOLD))
+		var t: String = "امروز انصراف دادی. تا سه روز مردم هو می‌کنند." if r.get("quit", false) else ("«%s» را شکست دادی!" if won else "به «%s» باختی. فردا روز دیگری است.") % foe["name"]
+		c.add_child(UI.wrap(t, 26, UI.GREEN if won else UI.MUTED, UI.BOLD))
 		return
 	var r: HBoxContainer = UI.row(10)
-	r.add_child(_side(g.side_team(0), "جایگاه %d" % g.rank_of(Game.ME)))
+	r.add_child(_side(g.side_team(0), "" if g.is_cup() else "جایگاه %d" % g.rank_of(Game.ME)))
 	var vs: Label = UI.label("×", 40, UI.RED, UI.TITLE)
 	r.add_child(vs)
-	r.add_child(_side(g.side_team(pair[1 - pair.find(0)]), "جایگاه %d" % g.rank_of(int(foe["id"]))))
+	r.add_child(_side(g.side_team(pair[1 - pair.find(0)]), "" if g.is_cup() else "جایگاه %d" % g.rank_of(int(foe["id"]))))
 	c.add_child(r)
-	if not g.can_field():
-		c.add_child(UI.wrap("برای جنگیدن سه نفر سرپا لازم داری. یک گلادیاتور بخر یا بگذار استراحت کنند.", 22, UI.RED.lightened(0.3)))
-		return
-	c.add_child(UI.button("برو به میدان", func() -> void: _tactics(m, pair), "gold", 32, "sword"))
+	if g.is_cup():
+		c.add_child(UI.wrap("فقط یک نفر می‌فرستی. برای مرحله‌ی بعد می‌توانی کس دیگری را بفرستی.", 21, UI.MUTED))
+	var b: HBoxContainer = UI.row(10)
+	if g.can_field():
+		var go: Button = UI.button("برو به میدان", func() -> void: _tactics(m, pair), "gold", 32, "sword")
+		go.size_flags_stretch_ratio = 2.6
+		b.add_child(UI.grow(go))
+	else:
+		c.add_child(UI.wrap("هیچ‌کس سرپا نیست که بجنگد.", 23, UI.RED.lightened(0.3)))
+	b.add_child(UI.grow(UI.button("انصراف", func() -> void: _quit(m), "dark", 22)))
+	c.add_child(b)
+
+
+static func _quit(m: Main) -> void:
+	var g: Game = App.game
+	var last: String = "\nاین سومین انصراف فصل است: آخر فصل حتماً سقوط می‌کنی!" if int(g.s.get("quits", 0)) == 2 else "\nسه انصراف در یک فصل یعنی سقوط."
+	m.ask("به میدان نروی؟", "کسی زخمی نمی‌شود، ولی این باخت حساب می‌شود و:\n• شهرت مدرسه ۱۴ تا می‌افتد\n• روحیه‌ی همه ۱۴ و وفاداری همه ۷ تا کم می‌شود\n• محبوبیت همه ۴ تا کم می‌شود\n• %d سکه جریمه می‌دهی\n• تا سه روز مردم هو می‌کنند%s" % [g.quit_fine(), last], "انصراف می‌دهم", func() -> void:
+		g.give_up()
+		App.save()
+		m.refresh(), "red")
 
 
 static func _side(t: Dictionary, note: String) -> Control:
@@ -122,11 +140,12 @@ static func _side(t: Dictionary, note: String) -> Control:
 	var r: HBoxContainer = UI.row(6)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	var pw: int = 0
+	var n2: int = t["glads"].size()
 	for g: Dictionary in t["glads"]:
-		r.add_child(UI.portrait(g, 88))
+		r.add_child(UI.portrait(g, 150 if n2 == 1 else 118 if n2 == 2 else 88 if n2 == 3 else (296 - n2 * 6) / n2))
 		pw += Glad.power(g)
 	c.add_child(r)
-	var l: Label = UI.label("%s   قدرت %d" % [note, pw / maxi(1, t["glads"].size())], 19, UI.MUTED)
+	var l: Label = UI.label(("%s   قدرت %d" % [note, pw / maxi(1, n2)]).strip_edges(), 19, UI.MUTED)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)
 	return c
@@ -141,8 +160,8 @@ static func _others(m: Main, box: VBoxContainer) -> void:
 	for p: Array in l:
 		var pn: PanelContainer = UI.panel(UI.PANEL, 12)
 		var r: HBoxContainer = UI.row(10)
-		var a: String = g.s["teams"][p[0]]["name"]
-		var b: String = g.s["teams"][p[1]]["name"]
+		var a: String = g.party(p[0])["name"]
+		var b: String = g.party(p[1])["name"]
 		var t: Label = UI.wrap("%s × %s" % [a, b], 23, UI.SAND, UI.BOLD)
 		r.add_child(t)
 		if g.is_played(p):
@@ -165,7 +184,13 @@ static func _tactics(m: Main, pair: Array) -> void:
 	draw[0] = func() -> void:
 		UI.clear(box)
 		g.fix_lineup()
+		var few: int = g.size_today() - g.sent().size()
+		if few > 0:
+			box.add_child(UI.wrap("%d نفر کمتر می‌فرستی. حریف کامل می‌آید و هیچ امتیازی هم به تو نمی‌دهند." % few, 21, UI.RED.lightened(0.3)))
 		for i: int in g.s["lineup"].size():
+			if int(g.s["lineup"][i]) == 0:
+				box.add_child(UI.button("جای خالی؛ یکی را بفرست", func() -> void: _swap(m, i, draw[0]), "dark", 24, "plus"))
+				continue
 			var x: Dictionary = g.glad(g.s["lineup"][i])
 			var p: PanelContainer = UI.panel(UI.PANEL_2, 12)
 			var c: VBoxContainer = UI.col(8)
@@ -214,6 +239,13 @@ static func _cycle(o: Dictionary, key: String, list: Array, name: String, redraw
 static func _swap(m: Main, i: int, redraw: Callable) -> void:
 	var g: Game = App.game
 	var b: VBoxContainer = m.pop("چه کسی بجنگد؟", redraw)
+	if g.size_today() > 1 and int(g.s["lineup"][i]) != 0:
+		b.add_child(UI.button("کسی را نفرست؛ جا خالی بماند", func() -> void:
+			var no: String = g.place(i, 0)
+			if no != "":
+				m.toast(no, true)
+			else:
+				m.close(), "dark", 22))
 	for x: Dictionary in g.s["glads"]:
 		if x["id"] in g.s["lineup"] or not g.can_fight(x):
 			continue
@@ -224,31 +256,124 @@ static func _swap(m: Main, i: int, redraw: Callable) -> void:
 		b.add_child(UI.wrap("نیمکت خالی است؛ کس دیگری نمی‌تواند بجنگد.", 23, UI.MUTED))
 
 
+# ------------------------------------------------------------------ training bouts
+
+static func _bouts(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	box.add_child(Main.title("نبرد تمرینی", "امروز انجام شد" if Bout.done_today(g) else "روزی یک بار"))
+	for d: Dictionary in Bout.list():
+		var on: bool = Bout.open(g, d)
+		var p: PanelContainer = UI.panel(UI.PANEL if on else UI.PANEL.darkened(0.25), 14)
+		var r: HBoxContainer = UI.row(12)
+		var c: VBoxContainer = UI.col(3)
+		UI.grow(c)
+		c.add_child(UI.label(d["name"], 26, UI.SAND if on else UI.MUTED, UI.BOLD))
+		c.add_child(UI.wrap(d["desc"] if on else "با %d شهرت باز می‌شود (الان %d)." % [d["fame"], g.s["fame"]], 20, UI.MUTED))
+		if on:
+			c.add_child(UI.label(d["note"], 20, UI.GOLD))
+		r.add_child(c)
+		if on and not Bout.done_today(g):
+			var b: Button = UI.button("آماده شو", func() -> void: _prepare(m, d), "dark", 21)
+			b.custom_minimum_size = Vector2(150, 64)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			r.add_child(b)
+		elif not on:
+			r.add_child(UI.icon("lock", 34))
+		p.add_child(r)
+		box.add_child(p)
+		if not on:                       # only the next locked one is shown
+			break
+
+
+static func _prepare(m: Main, d: Dictionary) -> void:
+	var g: Game = App.game
+	var own: bool = d["id"] == "own"
+	var picked: Array = [[], []]
+	var wooden: Array = [false]
+	var box: VBoxContainer = m.pop(d["name"], m.refresh)
+	var draw: Array = [Callable()]
+	draw[0] = func() -> void:
+		UI.clear(box)
+		if own:
+			box.add_child(UI.wrap("برای هر طرف یک یا دو نفر انتخاب کن. هر بار که روی کسی بزنی، طرفش عوض می‌شود.", 22, UI.MUTED))
+			var w: Button = UI.button("شمشیر چوبی: کسی نمی‌میرد، نصف تمرین" if wooden[0] else "سلاح واقعی: خطر مرگ دارد، تمرین کامل", func() -> void:
+				wooden[0] = not wooden[0]
+				draw[0].call(), "dark", 21, "shield" if wooden[0] else "sword")
+			box.add_child(w)
+		else:
+			var f: HFlowContainer = UI.flow(8)
+			for w: Array in Bout.enemies(g, d):
+				var n: Dictionary = {}
+				for x: Dictionary in w:
+					n[x["name"] if x.has("beast") else "گلادیاتور"] = int(n.get(x["name"] if x.has("beast") else "گلادیاتور", 0)) + 1
+				for k: String in n:
+					f.add_child(UI.chip("%d %s" % [n[k], k], UI.PANEL_2, UI.SAND, 20))
+			box.add_child(f)
+			box.add_child(UI.wrap("تا %d نفر بفرست. بعد از هر دسته می‌پرسند بس است یا ادامه. زخم، خستگی و مرگ مثل نبرد واقعی است." % d["max"], 22, UI.MUTED))
+		var free: Array = Bout.ready(g)
+		if free.size() < (2 if own else 1):
+			box.add_child(UI.wrap("کسی نمانده: ترکیب امروز، خسته‌ها و کسانی که امروز جنگیده‌اند نمی‌توانند بیایند.", 23, UI.RED.lightened(0.3)))
+		for x: Dictionary in free:
+			var at: int = 0 if x in picked[0] else 1 if x in picked[1] else -1
+			var card: PanelContainer = TeamPage.card(x)
+			card.add_theme_stylebox_override("panel", UI.box(UI.PANEL_2 if at >= 0 else UI.PANEL, 16, UI.GOLD if at == 0 else UI.RED if at == 1 else UI.LINE, 12, 4 if at >= 0 else 2))
+			box.add_child(UI.tap(card, func() -> void:
+				var next: int = at + 1
+				picked[0].erase(x)
+				picked[1].erase(x)
+				while next < (2 if own else 1) and picked[next].size() >= int(d["max"]):
+					next += 1
+				if next < (2 if own else 1):
+					picked[next].append(x)
+				draw[0].call()))
+		var go: Button = UI.button("دروازه را باز کنید", func() -> void:
+			m.close()
+			var b: Battle = Bout.battle(g, d, picked[0], picked[1], wooden[0])
+			_play(m, b, 0, false, func(mercy: Dictionary) -> void:
+				var dead: Array = g.verdict(b, mercy)
+				_result(m, b, 0, dead, Bout.apply(g, d, b, dead), own)), "gold", 30, "sword")
+		go.disabled = picked[0].is_empty() or own and picked[1].is_empty()
+		box.add_child(go)
+	draw[0].call()
+
+
 # ------------------------------------------------------------------ the fight and after
 
 static func _open(m: Main, pair: Array, watching: bool) -> void:
 	var g: Game = App.game
 	var b: Battle = g.make_battle(pair)
 	var me: int = maxi(0, pair.find(0))
+	_play(m, b, me, watching, func(mercy: Dictionary) -> void:
+		var dead: Array = g.verdict(b, mercy)
+		var out: Dictionary = g.apply_battle(pair, b, dead)
+		if watching:
+			App.save()
+			m.refresh()
+			m.toast("«%s» برنده شد." % b.teams[b.winner]["name"])
+		else:
+			_result(m, b, me, dead, out, false))
+
+
+## Shows a fight, lets the crowd vote and calls done(mercy).
+static func _play(m: Main, b: Battle, me: int, watching: bool, done: Callable) -> void:
 	m._frame.visible = false
-	var s: BattleScreen = BattleScreen.open(b, me, int(g.s["league"]), watching)
+	var s: BattleScreen = BattleScreen.open(b, me, int(App.game.s["league"]), watching)
 	s.closed.connect(func(_r: Dictionary) -> void:
 		m._frame.visible = true
 		s.queue_free()
 		if watching:
-			_apply(m, pair, b, {}, true)
+			done.call({})
 		else:
-			_verdict(m, pair, b))
+			_verdict(m, b, me, done))
 	m.add_child(s)
 
 
 ## The crowd decides about the fallen. Begging takes a little of the danger away.
-static func _verdict(m: Main, pair: Array, b: Battle) -> void:
+static func _verdict(m: Main, b: Battle, me: int, done: Callable) -> void:
 	var g: Game = App.game
-	var me: int = pair.find(0)
-	var fallen: Array = b.units.filter(func(u: Battle.Unit) -> bool: return u.side == me and g.death_risk(b, u) > 0)
+	var fallen: Array = b.units.filter(func(u: Battle.Unit) -> bool: return int(b.teams[u.side]["id"]) == Game.ME and g.death_risk(b, u) > 0)
 	if fallen.is_empty():
-		_apply(m, pair, b, {}, false)
+		done.call({})
 		return
 	var mercy: Dictionary = {}
 	var left: Array = [12]
@@ -279,25 +404,28 @@ static func _verdict(m: Main, pair: Array, b: Battle) -> void:
 			box.add_child(p)
 		box.add_child(UI.button("سرنوشت معلوم شود", func() -> void:
 			m.close()
-			_apply(m, pair, b, mercy, false), "dark", 28))
+			done.call(mercy), "dark", 28))
 	draw[0].call()
 
 
-static func _apply(m: Main, pair: Array, b: Battle, mercy: Dictionary, watching: bool) -> void:
-	var g: Game = App.game
-	var dead: Array = g.verdict(b, mercy)
-	var out: Dictionary = g.apply_battle(pair, b, dead)
+static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, own: bool) -> void:
 	App.save()
-	if watching:
-		m.refresh()
-		m.toast("«%s» برنده شد." % b.teams[b.winner]["name"])
-		return
-	var me: int = pair.find(0)
-	App.sfx("win" if out["win"] else "lose", -4.0)
-	var box: VBoxContainer = m.pop("پیروزی!" if out["win"] else "شکست", m.refresh)
-	box.add_child(UI.money(int(out["coins"]), "coin", 34))
+	var win: bool = out["win"]
+	App.sfx("win" if win or own else "lose", -4.0)
+	var title: String = "تمرین تمام شد" if own else "پیروزی!" if win else "شکست"
+	if out.has("cleared") and not own and not win and int(out["cleared"]) > 0:
+		title = "برگشتند، با دست پر"
+	var box: VBoxContainer = m.pop(title, m.refresh)
+	if int(out["coins"]) > 0 or out.has("gems"):
+		var mr: HBoxContainer = UI.row(24)
+		mr.add_child(UI.money(int(out["coins"]), "coin", 34))
+		if out.has("gems"):
+			mr.add_child(UI.money(int(out["gems"]), "gem", 34))
+		box.add_child(mr)
+	if out.has("cleared") and not own:
+		box.add_child(UI.wrap("%d دسته از %d دسته از پا افتاد." % [out["cleared"], out["total"]], 24, UI.SAND, UI.BOLD))
 	for u: Battle.Unit in b.units:
-		if u.side != me:
+		if int(b.teams[u.side]["id"]) != Game.ME:
 			continue
 		var gone: bool = u.i in dead
 		var p: PanelContainer = UI.panel(UI.PANEL_2, 12)

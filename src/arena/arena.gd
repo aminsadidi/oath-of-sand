@@ -43,7 +43,7 @@ class Actor:
 	var state: String = ""
 	var out: bool = false
 	var ring: MeshInstance3D
-	var flip: bool = false
+	var wide: float = 1.0            ## how much room the body needs
 
 
 func setup(battle: Battle, my_side: int, league: int) -> void:
@@ -52,20 +52,7 @@ func setup(battle: Battle, my_side: int, league: int) -> void:
 	Stage.light(self)
 	_build_place(league)
 	for u: Battle.Unit in b.units:
-		var a: Actor = Actor.new()
-		a.u = u
-		a.f = Fighter.make(Look.of(u.g), u.g["gear"])
-		add_child(a.f)
-		a.pos = _where(u)
-		a.last = a.pos
-		a.f.position = a.pos
-		a.f.rotation.y = 0.0 if u.side != me else PI
-		a.ring = _ring(Color(0.95, 0.72, 0.25) if u.side == me else Color(0.75, 0.12, 0.10))
-		a.f.add_child(a.ring)
-		actors.append(a)
-		hp.append(1.0)
-		_loop(a, "idle")
-		a.f.anim.seek(randf(), true)
+		_enter(u)
 	cam = Camera3D.new()
 	cam.fov = 52
 	add_child(cam)
@@ -73,6 +60,42 @@ func setup(battle: Battle, my_side: int, league: int) -> void:
 	for i: int in 6:
 		_dust.append(_make_dust())
 	_aim(1.0)
+
+
+func _enter(u: Battle.Unit) -> Actor:
+	var a: Actor = Actor.new()
+	a.u = u
+	a.f = Beast.of(u.g["beast"]) if u.g.has("beast") else Fighter.make(Look.of(u.g), u.g["gear"])
+	add_child(a.f)
+	a.pos = _where(u)
+	a.last = a.pos
+	a.f.position = a.pos
+	a.f.rotation.y = 0.0 if u.side != me else PI
+	a.wide = 1.35 if a.f is Beast else 1.0
+	a.ring = _ring(Color(0.95, 0.72, 0.25) if u.side == me else Color(0.75, 0.12, 0.10))
+	a.ring.scale *= Vector3(a.wide, 1, a.wide)
+	a.f.add_child(a.ring)
+	actors.append(a)
+	hp.append(1.0)
+	_loop(a, "idle")
+	a.f.anim.seek(randf(), true)
+	return a
+
+
+## The next group runs in through the gate; the beaten one sinks into the sand.
+func bring_wave() -> void:
+	for a: Actor in actors:
+		if a.u.side == 1 and a.out:
+			var tw: Tween = create_tween()
+			tw.tween_property(a.f, "position:y", -1.3, 1.1)
+			tw.tween_callback(a.f.hide)
+	while actors.size() < b.units.size():
+		var a: Actor = _enter(b.units[actors.size()])
+		a.pos += Vector3(0, 0, -3.5 if a.pos.z < 0.0 else 3.5)
+		a.f.position = a.pos
+		if a.f is Beast:
+			_once(a, "roar", 1.0)
+	_joy = 1.5
 
 
 func begin() -> void:
@@ -161,8 +184,9 @@ func _move(a: Actor, d: float) -> void:
 	var goal: Vector3 = _where(a.u)
 	for o: Actor in actors:
 		var gap: Vector3 = goal - o.pos
-		if o != a and not o.out and gap.length() < 1.0:
-			goal += (gap.normalized() if gap.length() > 0.01 else Vector3.RIGHT) * (1.0 - gap.length()) * 0.6
+		var room: float = (a.wide + o.wide) / 2.0 * (1.15 if a.f is Beast or o.f is Beast else 1.0)
+		if o != a and not o.out and gap.length() < room:
+			goal += (gap.normalized() if gap.length() > 0.01 else Vector3.RIGHT) * (room - gap.length()) * 0.6
 	a.pos = a.pos.lerp(goal, 1.0 - exp(-d * 9.0))
 	var v: float = (a.pos - a.last).length() / maxf(d, 0.0001)
 	a.last = a.pos
@@ -182,6 +206,7 @@ func _loop(a: Actor, state: String) -> void:
 	var clip: String = state
 	if state == "idle":
 		clip = "idle_shield" if a.f.has_shield else "fists" if a.f.unarmed else "idle"
+	clip = a.f.clip(clip)
 	if a.state == clip and a.f.anim.is_playing():
 		return
 	a.state = clip
@@ -191,6 +216,7 @@ func _loop(a: Actor, state: String) -> void:
 
 
 func _once(a: Actor, clip: String, sec: float, blend: float = 0.08) -> void:
+	clip = a.f.clip(clip)
 	if a.out or not a.f.anim.has_animation(clip):
 		return
 	a.state = clip
@@ -218,7 +244,7 @@ func _show(events: Array) -> void:
 
 
 func _event(e: Dictionary) -> void:
-	var a: Actor = actors[e["a"]] if int(e["a"]) >= 0 and e["t"] not in ["water", "judge", "end"] else null
+	var a: Actor = actors[e["a"]] if int(e["a"]) >= 0 and e["t"] not in ["water", "judge", "end", "enter"] else null
 	var t: Actor = actors[e["b"]] if int(e["b"]) >= 0 else null
 	match str(e["t"]):
 		"hit", "crit":
@@ -309,7 +335,7 @@ func _event(e: Dictionary) -> void:
 func _finish() -> void:
 	for a: Actor in actors:
 		if a.u.out == "":
-			var c: String = ["cheer", "dance", "proud"][a.u.slot % 3]
+			var c: String = a.f.clip(["cheer", "dance", "proud"][a.u.slot % 3])
 			a.f.anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
 			a.busy = 99.0
 			a.f.play(c, 1.0, 0.3)
@@ -320,10 +346,12 @@ func _finish() -> void:
 
 ## Straight to the end (the skip button).
 func skip() -> void:
-	if b.winner >= 0:
+	if b.winner >= 0 or b.round_over:
 		return
 	while b.winner < 0:
 		b.step()
+		if b.wave_won():                                  # the owner decides whether to go on
+			break
 		if b.round_over and b.winner < 0:
 			b.auto_orders(me)
 			b.auto_orders(1 - me)
@@ -337,6 +365,9 @@ func skip() -> void:
 			a.out = true
 			a.ring.visible = false
 	hp_changed.emit()
+	if b.wave_won():
+		paused = true
+		round_ended.emit()
 
 
 # ------------------------------------------------------------------ camera, effects, place
@@ -349,7 +380,7 @@ func _aim(k: float) -> void:
 			lo = lo.min(a.pos)
 			hi = hi.max(a.pos)
 	var mid: Vector3 = (lo + hi) / 2.0
-	var want: float = clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 5.4, 7.4, 14.5)
+	var want: float = clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 5.4, 7.4, 17.5)
 	_look = _look.lerp(mid + Vector3(0, 0.7, 0.3), k)
 	_dist = lerpf(_dist, want, k)
 	_shake = maxf(0.0, _shake - 0.012)

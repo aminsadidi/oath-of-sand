@@ -227,6 +227,7 @@ static func clear(c: Node) -> void:
 ## A panel that works as one big button.
 static func tap(p: Control, call: Callable) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.set_meta("tap", call)
 	var at: Array = [Vector2.ZERO]
 	p.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:

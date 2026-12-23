@@ -127,7 +127,7 @@ func _top() -> void:
 	var n: Label = UI.label(s["school"], 28, UI.SAND, UI.TITLE)
 	n.clip_text = true
 	c.add_child(n)
-	c.add_child(UI.label("%s، روز %d از ۱۰" % [DB.c()["leagues"][int(s["league"]) - 1]["name"], int(s["sday"])], 19, UI.MUTED))
+	c.add_child(UI.label("%s، روز %d از ۱۳" % [DB.c()["leagues"][int(s["league"]) - 1]["name"], int(s["sday"])], 19, UI.MUTED))
 	r.add_child(c)
 	for k: Array in [["coins", "coin"], ["gems", "gem"]]:
 		var b: PanelContainer = PanelContainer.new()

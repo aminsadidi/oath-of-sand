@@ -8,8 +8,9 @@ var b: Battle
 var me: int = 0
 var watch: bool = false              ## someone else's fight: cheer only
 var arena: Arena
-var _bars: Array[ProgressBar] = []
-var _cards: Array[Control] = []
+var _bars: Dictionary = {}            ## unit index -> bar / card
+var _cards: Dictionary = {}
+var _foes: HBoxContainer
 var _talk: Label
 var _clock: Label
 var _cheer: Array[ProgressBar] = []
@@ -72,20 +73,30 @@ func _shade(top: bool, h: float) -> void:
 
 
 func _team_row(side: int) -> HBoxContainer:
-	var r: HBoxContainer = UI.row(10)
-	for u: Battle.Unit in b.units:
-		if u.side != side:
-			continue
+	var r: HBoxContainer = UI.row(8)
+	_fill(r, side)
+	return r
+
+
+## Cards for the units that have none yet. With four or five people the picture goes above the name.
+func _fill(r: HBoxContainer, side: int) -> void:
+	var l: Array = b.units.filter(func(u: Battle.Unit) -> bool: return u.side == side and u.out == "" and not _cards.has(u.i))
+	var many: bool = l.size() > 3
+	for u: Battle.Unit in l:
 		var mine: bool = side == me
 		var p: PanelContainer = UI.panel(Color(0.11, 0.07, 0.05, 0.86), 8, UI.GOLD.darkened(0.35) if mine else UI.RED.darkened(0.2))
 		UI.grow(p)
-		var h: HBoxContainer = UI.row(8)
-		h.add_child(UI.portrait(u.g, 64))
+		var h: BoxContainer = UI.col(4) if many else UI.row(8)
+		var pic: Control = UI.portrait(u.g, 58 if many else 64)
+		pic.size_flags_horizontal = SIZE_SHRINK_CENTER if many else SIZE_FILL
+		h.add_child(pic)
 		var c: VBoxContainer = UI.col(4)
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		UI.grow(c)
-		var n: Label = UI.label(u.g["name"], 21, UI.SAND, UI.BOLD)
+		var n: Label = UI.label(u.g["name"], 18 if many else 21, UI.SAND, UI.BOLD)
 		n.clip_text = true
+		if many:
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(n)
 		var hb: ProgressBar = UI.bar(1.0, UI.GREEN if mine else Color("d1492e"), 14)
 		c.add_child(hb)
@@ -93,9 +104,8 @@ func _team_row(side: int) -> HBoxContainer:
 		p.add_child(h)
 		var i: int = u.i
 		r.add_child(UI.tap(p, func() -> void: _throw_to(i)))
-		_bars.append(hb)
-		_cards.append(p)
-	return r
+		_bars[i] = hb
+		_cards[i] = p
 
 
 func _top() -> void:
@@ -108,11 +118,11 @@ func _top() -> void:
 	_clock = UI.label("", 24, UI.GOLD, UI.BOLD)
 	h.add_child(_clock)
 	c.add_child(h)
-	# units are listed side 0 then side 1; keep the bar index equal to the unit index
 	var first: HBoxContainer = _team_row(0)
 	var second: HBoxContainer = _team_row(1)
 	set_meta("mine", first if me == 0 else second)
-	c.add_child(second if me == 0 else first)
+	_foes = second if me == 0 else first
+	c.add_child(_foes)
 	var m: MarginContainer = UI.margin(c, 16, 20)
 	add_child(m)
 	m.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
@@ -175,7 +185,7 @@ func _label_apple() -> void:
 
 func _aim_apple() -> void:
 	_aiming = not _aiming
-	for i: int in _cards.size():
+	for i: int in _cards:
 		_cards[i].self_modulate = Color(1.7, 1.4, 0.8) if _aiming and not arena.actors[i].out else Color.WHITE
 	_say("روی کارت کسی بزن که سیب برایش می‌رود." if _aiming else "")
 
@@ -210,15 +220,15 @@ func _process(delta: float) -> void:
 			_say("یکی از تماشاگران سیبی پرت کرد!")
 			if _apple:
 				_label_apple()
-	var left: int = maxi(0, Battle.ROUND_TICKS * b.round_no - b.tick) / 10
-	_clock.text = Fa.digits("راند %d   %d ثانیه" % [b.round_no, left])
+	var left: int = maxi(0, b._until - b.tick) / 10
+	_clock.text = Fa.digits(("دسته‌ی %d   %d ثانیه" % [b.wave, left]) if b.last_round > Battle.ROUNDS else ("راند %d   %d ثانیه" % [b.round_no, left]))
 	for i: int in 2:
 		var s: int = me if i == 0 else 1 - me
 		_cheer[i].value = lerpf(_cheer[i].value, b.cheer[s] / 100.0, 0.1)
 
 
 func _hp() -> void:
-	for i: int in _bars.size():
+	for i: int in _bars:
 		if absf(_bars[i].value - arena.hp[i]) > 0.001:
 			create_tween().tween_property(_bars[i], "value", arena.hp[i], 0.25)
 		if arena.actors[i].out:
@@ -256,6 +266,7 @@ func _orders() -> void:
 		await get_tree().create_timer(1.2 / arena.speed).timeout
 		_next()
 		return
+	var won: bool = b.wave_won()
 	_sheet = Control.new()
 	add_child(UI.full(_sheet))
 	var dim: ColorRect = ColorRect.new()
@@ -263,17 +274,26 @@ func _orders() -> void:
 	_sheet.add_child(UI.full(dim))
 	var p: PanelContainer = UI.panel(UI.PANEL, 22)
 	var c: VBoxContainer = UI.col(12)
-	c.add_child(UI.label("پایان راند %d" % b.round_no, 40, UI.GOLD, UI.TITLE))
+	c.add_child(UI.label("دسته‌ی %d از پا افتاد!" % b.wave if won else "پایان راند %d" % b.round_no, 40, UI.GOLD, UI.TITLE))
+	if won:
+		var names: Dictionary = {}
+		for x: Dictionary in b.waves[0]:
+			var k: String = x["name"] if x.has("beast") else "گلادیاتور"
+			names[k] = int(names.get(k, 0)) + 1
+		var tx: PackedStringArray = []
+		for k: String in names:
+			tx.append("%d %s" % [names[k], k])
+		c.add_child(UI.wrap("پشت دروازه: %s. اگر همین‌جا تمامش کنی، جایزه‌ی %d از %d دسته را می‌گیری." % ["، ".join(tx), b.cleared, b.cleared + b.waves.size()], 24, UI.SAND, UI.BOLD))
 	c.add_child(UI.wrap("یک دستور بده. از هر دستور در کل مبارزه فقط یک بار می‌شود استفاده کرد.", 22, UI.MUTED))
 	if not b.used_orders[me].has("shout"):
 		c.add_child(UI.label("فریاد بزن: نفس کامل و کمی جان", 24, UI.SAND, UI.BOLD))
 		c.add_child(_who(me, "shout"))
-	if not b.used_orders[me].has("focus"):
+	if not won and not b.used_orders[me].has("focus"):
 		c.add_child(UI.label("همه به یک نفر حمله کنند", 24, UI.SAND, UI.BOLD))
 		c.add_child(_who(1 - me, "focus"))
 	var r: HBoxContainer = UI.row(12)
-	r.add_child(UI.grow(UI.button("ادامه بدهند", _next, "gold")))
-	r.add_child(UI.grow(UI.button("تسلیم؛ جانشان مهم‌تر است", func() -> void:
+	r.add_child(UI.grow(UI.button("دروازه را باز کنید!" if won else "ادامه بدهند", _next, "gold")))
+	r.add_child(UI.grow(UI.button("بس است؛ برگردید" if won else "تسلیم؛ جانشان مهم‌تر است", func() -> void:
 		b.order(me, "yield")
 		_next(), "red", 21)))
 	c.add_child(r)
@@ -284,8 +304,8 @@ func _orders() -> void:
 	p.minimum_size_changed.connect(func() -> void: p.set_deferred("offset_top", p.offset_bottom - p.get_combined_minimum_size().y))
 
 
-func _who(side: int, kind: String) -> HBoxContainer:
-	var r: HBoxContainer = UI.row(10)
+func _who(side: int, kind: String) -> Control:
+	var r: HFlowContainer = UI.flow(8)
 	for u: Battle.Unit in b.alive(side):
 		var i: int = u.i
 		r.add_child(UI.grow(UI.button(u.g["name"], func() -> void:
@@ -304,5 +324,15 @@ func _next() -> void:
 		_sheet = null
 	arena._show(b._ev)
 	if b.winner < 0:
+		var fresh: bool = b.wave_won()
 		b.next_round()
+		if fresh:
+			UI.clear(_foes)
+			for u: Battle.Unit in b.units:
+				if u.side == 1 - me and u.out != "":
+					_bars.erase(u.i)
+					_cards.erase(u.i)
+			_fill(_foes, 1 - me)
+			arena.bring_wave()
+			_say(["دروازه باز شد!", "زمین می‌لرزد... دارند می‌آیند!"].pick_random())
 	arena.paused = false

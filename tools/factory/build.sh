@@ -10,3 +10,6 @@ python tools/factory/fighters.py "$1" man assets/arena/man.glb | grep -E "OUT"
 pids=()
 for b in brute lean woman; do python tools/factory/fighters.py "$1" "$b" "assets/arena/$b.glb" | grep -E "OUT" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
+pids=()
+for b in wolf bear lion; do python tools/factory/beasts.py "$1" "$b" "assets/arena/$b.glb" | grep -E "OUT" & pids+=($!); done
+for p in "${pids[@]}"; do wait "$p"; done

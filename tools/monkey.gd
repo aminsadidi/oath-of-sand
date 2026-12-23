@@ -43,9 +43,16 @@ func _run() -> void:
 		if m._frame == from and m.tab == "team" and randf() < 0.5 and g.s["glads"].size() > 0:
 			TeamPage.open(m, g.s["glads"].pick_random())
 			continue
+		for c: Node in from.find_children("*", "PanelContainer", true, false):      # cards that work as buttons
+			if c.has_meta("tap") and (c as Control).is_visible_in_tree():
+				l.append(c)
 		if l.is_empty():
 			continue
-		l.pick_random().pressed.emit()
+		var what: Node = l.pick_random()
+		if what is Button:
+			what.pressed.emit()
+		else:
+			(what.get_meta("tap") as Callable).call()
 		n += 1
 		if int(g.s["coins"]) < 0 or int(g.s["gems"]) < 0 or g.s["teams"].size() != 10:
 			print("BROKEN ", g.s["coins"], " ", g.s["gems"])

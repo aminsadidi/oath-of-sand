@@ -173,7 +173,12 @@ func material(slot: String, tier: int) -> Material:
 const SKIN_TINT: Dictionary = {"pale": Color(0.88, 0.80, 0.77), "fair": Color(0.86, 0.73, 0.65), "olive": Color(0.74, 0.60, 0.49), "tan": Color(0.62, 0.47, 0.36), "brown": Color(1.2, 1.0, 0.85), "dark": Color(0.95, 0.87, 0.80), "black": Color(0.72, 0.68, 0.66)}
 
 
-func play(clip: String, speed: float = 1.0, blend: float = 0.12) -> void:
-	if anim.has_animation(clip):
+## Animals answer the same names with their own motions.
+func clip(n: String) -> String:
+	return n
+
+
+func play(id: String, speed: float = 1.0, blend: float = 0.12) -> void:
+	if anim.has_animation(id):
 		anim.stop(true)
-		anim.play(clip, blend, speed)
+		anim.play(id, blend, speed)

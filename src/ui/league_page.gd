@@ -7,8 +7,11 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var s: Dictionary = g.s
 	box.add_child(Main.title(DB.c()["leagues"][int(s["league"]) - 1]["name"], "فصل %d" % s["season"]))
-	if m.tabs("league", ["جدول", "برنامه‌ی من"], box) == 1:
-		_plan(box)
+	if m.tabs("league", ["جدول", "جام", "برنامه‌ی من"], box) != 0:
+		if m.sub["league"] == 1:
+			_cup(m, box)
+		else:
+			_plan(box)
 		return
 	var t: Array = g.table()
 	for i: int in t.size():
@@ -33,20 +36,62 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	box.add_child(UI.wrap("دو تیم اول بالا می‌روند و دو تیم آخر پایین. روی هر تیم بزن تا گلادیاتورهایش را ببینی.", 20, UI.MUTED))
 
 
+## The road of a cup: today's pairs, own place, prizes.
+static func _cup(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	var c: Dictionary = g.s["cup"]
+	var over: bool = int(c["round"]) >= 4
+	var p: PanelContainer = UI.panel(Color("3d2f14"), 16, UI.GOLD.darkened(0.3))
+	var h: VBoxContainer = UI.col(4)
+	h.add_child(UI.label("جام تمام شد: جایگاه %d" % c["place"] if over else "تو: %s" % Cup.title(g), 30, UI.GOLD, UI.TITLE))
+	h.add_child(UI.wrap("قهرمان %d سکه، %d الماس و یک وسیله‌ی کمیاب می‌برد. هر مرحله یک نفر؛ می‌توانی هر بار کس دیگری را بفرستی. بازنده‌ها برای جایگاه بهتر می‌جنگند." % [g.money(Cup.COINS[0]), Cup.GEMS[0]], 21, UI.SAND))
+	p.add_child(h)
+	box.add_child(p)
+	if over:
+		for i: int in 16:
+			var idx: int = c["line"][i]
+			var r: HBoxContainer = UI.row(12)
+			r.add_child(UI.label(str(i + 1), 24, UI.GOLD if i == 0 else UI.MUTED, UI.TITLE))
+			r.add_child(UI.wrap(g.party(idx)["name"], 23, UI.GOLD if idx == 0 else UI.SAND, UI.BOLD))
+			box.add_child(r)
+		return
+	var size: int = 16 >> int(c["round"])
+	var l: Array = Cup.pairs(g)
+	for i: int in l.size():
+		if i * 2 % size == 0:
+			var t: String = Cup.title(g, l[i][0])
+			box.add_child(Main.title(t, "جدول اصلی" if i == 0 else ""))
+		var pn: PanelContainer = UI.panel(Color("3d2f14") if 0 in l[i] else UI.PANEL, 12)
+		var r: HBoxContainer = UI.row(8)
+		for k: int in 2:
+			var n: Label = UI.wrap(g.party(l[i][k])["name"], 22, UI.GOLD if l[i][k] == 0 else UI.SAND, UI.BOLD)
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k == 0 else HORIZONTAL_ALIGNMENT_LEFT
+			r.add_child(n)
+			if k == 0:
+				r.add_child(UI.label("×", 26, UI.RED, UI.TITLE))
+		pn.add_child(r)
+		box.add_child(pn if l[i] == [0] else UI.tap(pn, func() -> void: _team(m, g.party(l[i][0] if l[i][0] != 0 else l[i][1]))))
+
+
 static func _plan(box: VBoxContainer) -> void:
 	var g: Game = App.game
-	for d: int in g.s["fixtures"].size():
-		for p: Array in g.s["fixtures"][d]:
-			if 0 in p:
-				var foe: Dictionary = g.s["teams"][p[1 - p.find(0)]]
-				var now: bool = d + 1 == int(g.s["sday"])
-				var pn: PanelContainer = UI.panel(Color("3d2f14") if now else UI.PANEL, 12)
-				var r: HBoxContainer = UI.row(12)
-				r.add_child(UI.label("روز %d" % (d + 1), 23, UI.GOLD if now else UI.MUTED, UI.BOLD))
-				r.add_child(UI.wrap(foe["name"], 24, UI.MUTED if d + 1 < int(g.s["sday"]) else UI.SAND, UI.BOLD))
-				r.add_child(UI.label("جایگاه %d" % g.rank_of(int(foe["id"])), 20, UI.MUTED))
-				pn.add_child(r)
-				box.add_child(pn)
+	for d: int in range(1, Game.DAYS + 1):
+		var now: bool = d == int(g.s["sday"])
+		var past: bool = d < int(g.s["sday"])
+		var who: String = "جام حذفی"
+		var note: String = "تک‌به‌تک"
+		if not g.is_cup(d):
+			for p: Array in g.s["fixtures"][g.round_of(d)]:
+				if 0 in p:
+					who = g.s["teams"][p[1 - p.find(0)]]["name"]
+			note = HomePage.versus(g.size_of(d))
+		var pn: PanelContainer = UI.panel(Color("3d2f14") if now else UI.PANEL.darkened(0.3) if past else UI.PANEL, 12)
+		var r: HBoxContainer = UI.row(12)
+		r.add_child(UI.label("روز %d" % d, 23, UI.GOLD if now else UI.MUTED, UI.BOLD))
+		r.add_child(UI.wrap(who, 24, UI.MUTED if past else UI.GOLD if g.is_cup(d) else UI.SAND, UI.BOLD))
+		r.add_child(UI.label(note, 21, UI.MUTED))
+		pn.add_child(r)
+		box.add_child(pn)
 
 
 static func _team(m: Main, t: Dictionary) -> void:
