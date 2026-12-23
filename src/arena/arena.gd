@@ -349,6 +349,22 @@ func _event(e: Dictionary) -> void:
 			a.busy = 3.0
 		"rise":
 			_once(a, "getup", 0.5)
+		"show":
+			var best: bool = int(e["v"]) == 2
+			_once(a, "cut_c", 0.8)
+			_number(a, Battle.SHOW[a.u.g["cls"]], Color(1.0, 0.82, 0.3), 1.7 if best else 1.2)
+			_puff(a.pos, true)
+			_joy = 2.0
+			App.sfx("power_up", -4.0, 0.9)
+			if best:
+				_slow = 0.9
+				_star = a
+				_shake = 0.22
+				App.buzz(70)
+		"show_miss":
+			_once(a, "knock", 0.9)
+			_number(a, "لغزید!", Color(1.0, 0.5, 0.4), 1.1)
+			App.sfx("boo", -4.0)
 		"charge", "duo":
 			_puff(a.pos, true)
 			_swing(a)

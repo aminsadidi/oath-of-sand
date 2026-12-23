@@ -702,6 +702,8 @@ func _sales() -> void:
 			g["train"] = "rest"
 			_arm(g)
 			t["glads"].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Glad.power(a) > Glad.power(b))
+			if Grudge.is_foe(self, t["glads"].back()):
+				t["glads"].push_front(t["glads"].pop_back())
 			t["glads"].pop_back()
 			t["glads"].append(g)
 			Bots.note(self, Bots.find(self, int(t["id"])), "%s را از «%s» خرید." % [g["name"], s["school"]])
@@ -956,6 +958,8 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 		else:
 			var team: Dictionary = party(pair[u.side])
 			team["glads"].erase(u.g)
+			if not 0 in pair:
+				Grudge.lost(self, u.g)
 			Bots.note(self, Bots.find(self, int(team["id"])), "%s را روی شن از دست داد." % u.g["name"])
 			if pair[u.side] >= 10:
 				team["glads"].append(Glad.make(rng, _id(), tier(), 2, half()))
@@ -963,6 +967,8 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 		var me: int = pair.find(0)
 		out["win"] = b.winner == me
 		_my_result(pair, b, me, out)
+		for l: String in Grudge.after(self, b, me, dead, party(pair[1 - me])):
+			out["notes"].push_front(l)
 	out["res"] = res
 	return out
 
@@ -997,6 +1003,8 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 	g["off_habit"] = maxi(0, int(g["off_habit"]) - 1)
 	if official and not won and not (int(b.teams[1 - u.side]["id"]) in g["lost_to"]):
 		g["lost_to"].append(b.teams[1 - u.side]["id"])
+	if u.flair > 0:
+		change(g, "pop", u.flair * 2)
 	for id: String in g["traits"]:
 		if not (id in g["seen"]) and int(g["wins"]) + int(g["losses"]) >= 2:
 			g["seen"].append(id)
@@ -1364,6 +1372,7 @@ func _night() -> void:
 				if int(g["injury"]["days"]) <= 0:
 					g["injury"] = {}
 	Bots.night(self)
+	Grudge.night(self)
 	_night_bonds()
 
 

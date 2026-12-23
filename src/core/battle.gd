@@ -57,6 +57,7 @@ class Unit:
 	var saves: int = 0
 	var shun: Array = []
 	var eat: int = 0         ## ticks left of eating an apple
+	var flair: int = 0       ## how well the showpiece came off
 	var turned: bool = false ## on the way to an apple, back to the enemy
 
 
@@ -86,6 +87,10 @@ var waters: int = 0
 var _late: Array = []
 var sky: String = "clear"            ## weather, see Fate.SKY
 var crits: Array[int] = [0, 0]
+var showed: Array[bool] = [false, false]
+var _piece: Dictionary = {}          ## a showpiece waiting for its moment
+const SHOW_CHEER: float = 32.0       ## the crowd must be at least this loud
+const SHOW: Dictionary = {"murmillo": "دیوار آهنین", "thraex": "داس ماه", "hoplomachus": "نیزه‌ی آفتاب", "secutor": "شکار سایه", "retiarius": "توفان نپتون"}
 
 
 ## team: {id, name, glads:[1..5], orders:[same], smithy, bonds:{}, shame}. opts: hour, size, waves:[[glads]], wooden
@@ -296,6 +301,55 @@ func give_water(side: int) -> bool:
 	return true
 
 
+## Whoever could do a showpiece right now: he stands before an enemy and the crowd is loud. -1 = nobody.
+func show_ready(side: int) -> int:
+	if showed[side] or cheer[side] < SHOW_CHEER or winner >= 0 or round_over:
+		return -1
+	var best: int = -1
+	for u: Unit in alive(side):
+		if u.stun > 0 or u.net > 0 or u.fake > 0 or u.eat > 0 or u.turned or u.disarm > 0 or not SHOW.has(u.g["cls"]):
+			continue
+		var t: Unit = _nearest(u, alive(1 - side))
+		if t and t.fake == 0 and _dist(u, t) <= float(u.d["reach"]) + 3.0 and (best < 0 or u.hp / u.max_hp > units[best].hp / units[best].max_hp):
+			best = u.i
+	return best
+
+
+## Once a fight. grade 2: in the very moment, 1: nearly, 0: a stumble in front of everybody.
+func showpiece(i: int, grade: int) -> bool:
+	var u: Unit = units[i]
+	if u.out != "" or showed[u.side] or winner >= 0 or round_over:
+		return false
+	showed[u.side] = true
+	_piece = {"i": i, "q": clampi(grade, 0, 2)}
+	return true
+
+
+func _show_off() -> void:
+	var u: Unit = units[_piece["i"]]
+	var q: int = _piece["q"]
+	_piece = {}
+	var foes: Array[Unit] = alive(1 - u.side)
+	if u.out != "" or foes.is_empty():
+		return
+	if q == 0:
+		u.stun = maxi(u.stun, 9)
+		cheer[u.side] = maxf(0.0, cheer[u.side] - 12.0)
+		_e("show_miss", u.i)
+		return
+	var t: Unit = _nearest(u, foes)
+	u.flair = q
+	_e("show", u.i, t.i, q)
+	add_cheer(u.side, 22.0 if q == 2 else 8.0)
+	if q == 2:
+		match str(u.g["cls"]):
+			"murmillo": u.wall = maxi(u.wall, 30)
+			"thraex": t.bleed += t.max_hp * 0.05
+			"hoplomachus", "secutor": t.stun = maxi(t.stun, 10)
+			"retiarius": t.net = maxi(t.net, 14)
+	_strike(u, t, 1.7 if q == 2 else 1.15, true)
+
+
 func apple_price() -> int:
 	return APPLE_PRICE[thrown] if thrown < APPLE_PRICE.size() else -1
 
@@ -379,6 +433,10 @@ func step() -> Array:
 	for s: int in 2:
 		cheer[s] = maxf(0.0, cheer[s] - 0.06)
 	_apples()
+	if not _piece.is_empty():
+		_show_off()
+		if winner >= 0:
+			return _ev
 	var start: int = tick % units.size()
 	for n: int in units.size():
 		var u: Unit = units[(start + n) % units.size()]
@@ -583,6 +641,8 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	dmg *= 1.0 + cheer[u.side] / 100.0 * MAX_CROWD / 100.0 * (2.0 if u.ab.has("roar") else 1.0)
 	if t.eat > 0 or t.turned:
 		dmg *= APPLE_OPEN
+	if str(t.g["nick"]).begins_with("قاتل ") and int(teams[u.side]["id"]) == Game.ME:
+		dmg *= 1.07                      # everybody remembers whose killer that is
 	var crit: bool = rng.range_int(1, 100) <= int(u.d["crit"])
 	if crit:
 		dmg *= 1.75

@@ -21,6 +21,8 @@ var _apple: Button
 var _water: Button
 var _thirst: int = 0                 ## cheers since the last skin of water
 var _aiming: bool = false
+var _armed: bool = false             ## the showpiece is wanted; it comes as soon as somebody stands right
+var _show: Button                     ## the showpiece, once a fight
 var _stranger: int = -1              ## tick at which somebody else in the stands throws an apple
 
 
@@ -171,6 +173,10 @@ func _bottom() -> void:
 	ch.set_meta("cheer", true)
 	_dock.add_child(UI.grow(sp))
 	_dock.add_child(UI.grow(ch))
+	if not watch and not b.units.any(func(u: Battle.Unit) -> bool: return u.side == me and u.g.has("beast")):
+		_show = UI.button("نمایش", func() -> void: _armed = true, "red", 24, "star")
+		_show.disabled = true
+		_dock.add_child(UI.grow(_show))
 	if watch:
 		_apple = UI.button("", _aim_apple, "red", 22, "gem")
 		_dock.add_child(UI.grow(_apple))
@@ -218,6 +224,27 @@ func _pour() -> void:
 	_label_water()
 
 
+# ------------------------------------------------------------------ showpiece: one tap in the right moment
+
+func _showpiece() -> void:
+	var i: int = b.show_ready(me)
+	if i < 0 or arena.paused:
+		return
+	_armed = false
+	arena.paused = true
+	var u: Battle.Unit = b.units[i]
+	var t: Timing = Timing.new()
+	t.face = u.g
+	t.title = Battle.SHOW[u.g["cls"]]
+	t.swift = 0.95 - 0.045 * (Game.LAST - int(get_meta("league")))
+	add_child(UI.full(t))
+	t.done.connect(func(q: int) -> void:
+		b.showpiece(i, q)
+		arena.paused = false
+		if q == 2:
+			Fate.mark(App.game, "shows"))
+
+
 # ------------------------------------------------------------------ apples
 
 func _label_apple() -> void:
@@ -263,6 +290,15 @@ func _process(delta: float) -> void:
 			_say("یکی از تماشاگران سیبی پرت کرد!")
 			if _apple:
 				_label_apple()
+	if _show:
+		if _armed:
+			_showpiece()
+		var can: bool = not _armed and not b.showed[me] and b.cheer[me] >= Battle.SHOW_CHEER and b.winner < 0 and not arena.paused
+		if can and _show.disabled:
+			App.sfx("select", -8.0, 1.2)
+		_show.disabled = not can
+		if b.showed[me]:
+			_show.text = "تمام شد"
 	var left: int = maxi(0, b._until - b.tick) / 10
 	_clock.text = Fa.digits(("دسته‌ی %d   %d ثانیه" % [b.wave, left]) if b.last_round > Battle.ROUNDS else ("راند %d   %d ثانیه" % [b.round_no, left]))
 	for i: int in 2:

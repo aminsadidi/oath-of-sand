@@ -237,6 +237,7 @@ static func neighbours(g: Game) -> Array:
 		b.erase("glads")
 		b["coins"] = maxi(int(b["coins"]) / 2, g.money(60 + wit(home, b) * 4))
 		out.append(t)
+	Grudge.season(g, out)
 	var kept: Array = g.s["world"]["bots"].filter(func(b: Dictionary) -> bool: return b.has("glads"))
 	kept.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["left"]) > int(b["left"]))
 	for b: Dictionary in kept.slice(KEEP):
@@ -261,7 +262,7 @@ static func squad(g: Game, b: Dictionary, late: int) -> Array:
 			x["injury"] = {}
 			x["energy"] = 100
 		for x: Dictionary in gl.duplicate():
-			if int(x["age"]) >= 35:
+			if int(x["age"]) >= 35 and not Grudge.is_foe(g, x):
 				gl.erase(x)
 				gl.append(recruit(g, gl, 2))
 				note(g, b, "%s بازنشسته شد." % x["name"])
@@ -321,6 +322,8 @@ static func lineup(g: Game, t: Dictionary, size: int, against_me: bool) -> Dicti
 			v = v * (100 - maxi(0, 50 - int(x["energy"])) * 2 / 5) / 100
 		else:                                                    # goes by the noise of the crowd
 			v = v * (92 + d.range_int(0, 16)) / 100 + int(x["pop"]) * 10
+		if against_me and Grudge.is_foe(g, x) and x["injury"].is_empty():
+			v += 100000000                                       # he wants to be there
 		worth[int(x["id"])] = v
 	var l: Array = t["glads"].duplicate()
 	l.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return worth[int(a["id"])] > worth[int(c["id"])] if worth[int(a["id"])] != worth[int(c["id"])] else int(a["id"]) < int(c["id"]))
@@ -441,6 +444,8 @@ static func _trade(g: Game, t: Dictionary, b: Dictionary, w: int) -> void:
 		return
 	var worst: Dictionary = t["glads"][0]
 	for x: Dictionary in t["glads"]:
+		if Grudge.is_foe(g, x):
+			continue
 		if Glad.overall(x) - maxi(0, int(x["age"]) - 29) * 2 < Glad.overall(worst) - maxi(0, int(worst["age"]) - 29) * 2:
 			worst = x
 	var n: Dictionary = recruit(g, t["glads"], 1)
@@ -452,6 +457,8 @@ static func _trade(g: Game, t: Dictionary, b: Dictionary, w: int) -> void:
 		var it: Dictionary = worst["gear"][slot]
 		if Glad.refuse_reason(n, it) == "" and Glad.unworthy(n, it) == "" and Items.power(it) >= Items.power(n["gear"].get(slot, {"pow": 0})):
 			n["gear"][slot] = it
+	if Grudge.is_foe(g, worst):
+		return
 	t["glads"].erase(worst)
 	t["glads"].append(n)
 	b["coins"] = maxi(0, int(b["coins"]) - cost)

@@ -152,6 +152,8 @@ static func _hall(m: Main, box: VBoxContainer) -> void:
 		UI.grow(c)
 		c.add_child(UI.label(h["name"], 26, UI.SAND, UI.BOLD))
 		c.add_child(UI.wrap("%s، روز %d. %d برد، %d جای زخم." % [{"dead": "روی شن جان داد", "freed": "آزاد شد", "trainer": "مربی شد"}[h["why"]], h["day"], h["wins"], h["scars"]], 20, UI.MUTED))
+		if h.has("even"):
+			c.add_child(UI.label("حسابش با %s صاف شد" % h["even"], 20, UI.GOLD, UI.BOLD))
 		r.add_child(c)
 		p.add_child(r)
 		box.add_child(p)

@@ -335,6 +335,9 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 		c.add_child(UI.bright("رقیب قسم‌خورده‌ات، %s، تماشا می‌کند" % Fate.rival(g)["owner"], 22, Color("ff8a68")))
 	if Fate.sky(g) != "clear" or g.hour_of(pair) >= 21:
 		c.add_child(_sky(g))
+	var killer: Dictionary = Grudge.among(g, g.side_team(pair[1 - pair.find(0)]))
+	if not killer.is_empty():
+		c.add_child(_grudge(g, killer))
 	var r: HBoxContainer = UI.row(4)
 	r.add_child(_side(g.side_team(0), "" if g.is_cup() else "جایگاه %d" % g.rank_of(Game.ME), true))
 	var vs: Control = Main.medal("sword", 74, Callable())
@@ -358,6 +361,23 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 		x.custom_minimum_size.y = 62
 		b.add_child(UI.grow(x))
 	c.add_child(b)
+
+
+## He who killed one of ours stands against us today.
+static func _grudge(g: Game, x: Dictionary) -> Control:
+	var p: PanelContainer = UI.plate("panel_red", 12)
+	var r: HBoxContainer = UI.row(12)
+	r.add_child(UI.portrait(x, 84, Color("ff5a3c")))
+	var c: VBoxContainer = UI.col(0)
+	UI.grow(c)
+	c.add_child(UI.bright("%s امروز در میدان است" % x["name"], 24, Color("ffd9c8")))
+	c.add_child(UI.wrap("او %s را کشت. بچه‌ها از صبح حرف نزده‌اند." % Grudge.now(g)["victim"], 20, UI.SAND))
+	r.add_child(c)
+	var d: Control = UI.portrait(Grudge.now(g)["face"], 84)
+	d.modulate = Color(0.62, 0.56, 0.54)
+	r.add_child(d)
+	p.add_child(r)
+	return p
 
 
 static func _quit(m: Main) -> void:
@@ -763,6 +783,8 @@ static func _farewell(m: Main, lost: Array, after: Callable) -> void:
 		if Glad.has(x, k[0]):
 			words = [k[1]]
 	var lines: Array = [[Glad.full_name(x), 38, UI.GOLD, UI.TITLE], ["%d ساله، %s" % [x["age"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.MUTED, UI.TEXT], [words[int(x["id"]) % words.size()], 27, UI.SAND, UI.BOLD]]
+	if Grudge.now(g).get("vid", -1) == x["id"]:
+		lines.append(["کار %s بود، از «%s». این اسم یادمان می‌ماند." % [Grudge.now(g)["name"], Bots.find(g, int(Grudge.now(g)["team"])).get("name", "؟")], 23, Color("ff8a68"), UI.BOLD])
 	if lost[0]["friend"] != "":
 		lines.append(["%s کنارش نشسته و از جایش بلند نمی‌شود." % lost[0]["friend"], 21, UI.SAND, UI.TEXT])
 	for q: Array in lines:
