@@ -6,6 +6,11 @@ extends RefCounted
 const W: float = 160.0
 const H: float = 96.0
 const ROUND_TICKS: int = 260
+const CROWDED: float = 0.22            ## how much each comrade already hitting the same man gets in the way
+const BEHIND: float = 1.15             ## a blow at somebody who is busy with another man
+## Orders answer each other: reckless overruns balanced, balanced outwaits careful, careful tires out reckless.
+const ANSWERS: Dictionary = {"aggr": "bal", "bal": "def", "def": "aggr"}
+const ANSWER: float = 1.03
 const ROUNDS: int = 3
 const MAX_CROWD: int = 10
 ## Spectators may throw apples, for either side: a gift, or a trick to make a fighter turn away.
@@ -430,7 +435,7 @@ func _act(u: Unit) -> void:
 		if u.net == 0:
 			var sp: float = (0.75 + float(u.g["agi"]) / 130.0) * (0.7 if u.st < 12.0 else 1.0)
 			if u.ord.get("style", "bal") == "def" and tick < 90:
-				sp *= 0.45
+				sp *= 0.7
 			_move(u, t.x, t.y, minf(sp, dist - float(u.d["reach"]) + 0.5))
 	elif u.cd <= 0.0 and u.disarm == 0:
 		var style: String = u.ord.get("style", "bal")
@@ -438,7 +443,7 @@ func _act(u: Unit) -> void:
 		if u.st < cost:
 			return
 		u.st -= cost
-		u.cd = float(u.d["cd"]) * (1.15 if style == "def" else 1.0)
+		u.cd = float(u.d["cd"]) * (1.06 if style == "def" else 1.0)
 		if u.brother >= 0 and u.duo_cd <= 0 and units[u.brother].out == "" and units[u.brother].fake == 0:
 			u.duo_cd = 130
 			_e("duo", u.i, u.brother)
@@ -530,8 +535,8 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 			return
 		var block: float = float(t.d["block"]) + t.block_add + (25.0 if t.wall > 0 else 0.0)
 		match str(t.ord.get("style", "bal")):
-			"def": block += 9.0
-			"aggr": block -= 5.0
+			"def": block += 4.0 if u.ord.get("style", "bal") == "bal" else 9.0      # the patient one finds the gap
+			"aggr": block -= 3.0
 		if Glad.has(t.g, "calm") and t.hp < t.max_hp * 0.3:
 			block += 15.0
 		if t.stun > 0 or t.eat > 0 or t.turned:
@@ -553,7 +558,22 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 		dmg *= 0.92
 	match str(u.ord.get("style", "bal")):
 		"aggr": dmg *= 1.09
-		"def": dmg *= 0.90
+		"def": dmg *= 0.95
+	if not u.g.has("beast") and not t.g.has("beast"):
+		var mine: String = u.ord.get("style", "bal")
+		var his: String = t.ord.get("style", "bal")
+		if ANSWERS[mine] == his:
+			dmg *= ANSWER
+		elif ANSWERS[his] == mine:
+			dmg /= ANSWER
+	var others: int = 0
+	for m: Unit in alive(u.side):
+		if m != u and m.target == t.i and m.fake == 0 and _dist(m, t) <= float(m.d["reach"]) + 2.0:
+			others += 1
+	if others > 0:
+		dmg /= 1.0 + CROWDED * others
+	elif t.target != u.i and t.target >= 0:
+		dmg *= BEHIND
 	if Glad.has(u.g, "loner") and alive(u.side).size() == 1 and size > 1 and not short[u.side]:
 		dmg *= 1.3
 	if Glad.has(t.g, "muscle"):

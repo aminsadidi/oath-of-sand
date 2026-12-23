@@ -406,6 +406,7 @@ static func _tactics(m: Main, pair: Array) -> void:
 			box.add_child(_sky(g))
 		if few > 0:
 			box.add_child(UI.wrap("%d نفر کمتر می‌فرستی. حریف کامل می‌آید و هیچ امتیازی هم به تو نمی‌دهند." % few, 21, UI.RED.lightened(0.3)))
+		box.add_child(_scouted(g, pair))
 		for i: int in g.s["lineup"].size():
 			if int(g.s["lineup"][i]) == 0:
 				box.add_child(UI.button("جای خالی؛ یکی را بفرست", func() -> void: _swap(m, i, draw[0]), "dark", 24, "plus"))
@@ -435,6 +436,31 @@ static func _tactics(m: Main, pair: Array) -> void:
 			m.close()
 			_open(m, pair, false), "gold", 32, "sword"))
 	draw[0].call()
+
+
+## What the scout saw: who stands opposite and how each of them likes to fight.
+static func _scouted(g: Game, pair: Array) -> Control:
+	var t: Dictionary = g.side_team(pair[1 - maxi(0, pair.find(0))])
+	var p: PanelContainer = UI.plate("panel_red", 12)
+	var c: VBoxContainer = UI.col(6)
+	c.add_child(UI.label("حریف: %s" % t["name"], 23, Color("ffd0b8"), UI.BOLD))
+	var r: HBoxContainer = UI.row(6)
+	for i: int in t["glads"].size():
+		var x: Dictionary = t["glads"][i]
+		var v: VBoxContainer = UI.col(0)
+		var pt: Control = UI.portrait(x, 70, UI.RED.lightened(0.3))
+		pt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(pt)
+		for q: Array in [[DB.c()["classes"][x["cls"]]["name"], UI.MUTED], [STYLES.filter(func(k: Array) -> bool: return k[0] == t["orders"][i]["style"])[0][1], UI.GOLD]]:
+			var l: Label = UI.label(q[0], 16, q[1], UI.BOLD)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.clip_text = true
+			v.add_child(l)
+		r.add_child(UI.grow(v))
+	c.add_child(r)
+	c.add_child(UI.wrap("بی‌پروا از متعادل می‌برد، متعادل از محتاط، محتاط از بی‌پروا. اگر همه سر یک نفر بریزند، جلوی دست هم را می‌گیرند.", 18, Color("e8bfa8")))
+	p.add_child(c)
+	return p
 
 
 static func _cycle(o: Dictionary, key: String, list: Array, name: String, redraw: Callable) -> Control:
