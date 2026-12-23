@@ -76,7 +76,7 @@ static func _letter(m: Main, lt: Dictionary) -> void:
 	var r: Dictionary = Fate.rival(g)
 	var c: VBoxContainer = m.pop("پیغام %s" % r["owner"], func() -> void: surprise(m))
 	var h: HBoxContainer = UI.row(18)
-	h.add_child(UI.portrait({"face": r["face"], "name": r["owner"]}, 210, UI.RED.lightened(0.2)))
+	h.add_child(UI.portrait({"face": "@rival", "name": r["owner"]}, 210, UI.RED.lightened(0.2)))
 	var t: VBoxContainer = UI.col(8)
 	UI.grow(t)
 	t.add_child(UI.wrap("«%s»" % lt["text"], 27, UI.SAND, UI.BOLD))
@@ -179,6 +179,11 @@ static func _finish_day(m: Main) -> void:
 
 static func _paper(m: Main) -> void:
 	var box: VBoxContainer = m.pop("روزنامه‌ی میدان")
+	var h: HBoxContainer = UI.row(14)
+	h.add_child(UI.portrait({"face": "@announcer", "name": "ج"}, 120, UI.GOLD))
+	var hi: Array = ["«بشنوید و به همسایه بگویید!»", "«همه‌اش راست است. تقریباً.»", "«امروز خون کم بود، حرف زیاد!»", "«گوش تیز کنید، دو بار نمی‌گویم!»"]
+	h.add_child(UI.grow(UI.wrap(hi[int(App.game.s["day"]) % hi.size()], 25, UI.SAND, UI.BOLD)))
+	box.add_child(h)
 	var last: int = -1
 	for n: Dictionary in App.game.s["news"].slice(0, 30):
 		if int(n["day"]) != last:
@@ -194,7 +199,7 @@ static func _guide(m: Main, box: VBoxContainer) -> void:
 		return
 	var p: PanelContainer = UI.plate("panel_gold", 14)
 	var r: HBoxContainer = UI.row(12)
-	r.add_child(UI.icon("star", 50))
+	r.add_child(UI.portrait({"face": "@trainer", "name": "م"}, 84, UI.GOLD))
 	var c: VBoxContainer = UI.col(0)
 	UI.grow(c)
 	c.add_child(UI.label("قدم %d از %d" % [i + 1, Game.STEPS.size()], 18, UI.GOLD, UI.BOLD))
@@ -220,6 +225,16 @@ static func _guide(m: Main, box: VBoxContainer) -> void:
 	r.add_child(b)
 	p.add_child(r)
 	box.add_child(p)
+
+
+## Who comes to the door with which letter.
+const GUESTS: Dictionary = {
+	"senator": ["", ["bribe", "fix_title", "judge", "games", "night_show", "emperor"]],
+	"physician": ["پزشک", ["doctor", "fever", "sick", "crack", "herbs2", "poison"]],
+	"scout": ["خبرچین", ["spy", "spy2", "plot"]],
+	"trainer": ["استاد", ["oldmaster", "strike"]],
+	"merchant": ["فروشنده", ["merchantdebt", "buyer"]],
+}
 
 
 static func _event(m: Main) -> void:
@@ -248,7 +263,10 @@ static func _event(m: Main) -> void:
 			if all.contains("{%s}" % k) and not x.is_empty():
 				who.add_child(_who(UI.portrait(x, 170), x["name"]))
 		if all.contains("{rival}"):
-			who.add_child(_who(UI.portrait({"face": Fate.rival(g)["face"], "name": ""}, 170, UI.RED.lightened(0.2)), Fate.rival(g)["owner"]))
+			who.add_child(_who(UI.portrait({"face": "@rival", "name": ""}, 170, UI.RED.lightened(0.2)), Fate.rival(g)["owner"]))
+		for k: String in GUESTS:
+			if e["id"] in GUESTS[k][1] and who.get_child_count() < 3:
+				who.add_child(_who(UI.portrait({"face": "@" + k, "name": "؟"}, 170, UI.GOLD), GUESTS[k][0]))
 		if who.get_child_count() > 0:
 			c.add_child(who)
 	c.add_child(UI.wrap(g.event_text(e["text"]), 25))
@@ -371,7 +389,7 @@ static func _grudge(g: Game, x: Dictionary) -> Control:
 	var c: VBoxContainer = UI.col(0)
 	UI.grow(c)
 	c.add_child(UI.bright("%s امروز در میدان است" % x["name"], 24, Color("ffd9c8")))
-	c.add_child(UI.wrap("او %s را کشت. بچه‌ها از صبح حرف نزده‌اند." % Grudge.now(g)["victim"], 20, UI.SAND))
+	c.add_child(UI.wrap("قاتل %s. بچه‌ها ساکت‌اند." % Grudge.now(g)["victim"], 20, UI.SAND))
 	r.add_child(c)
 	var d: Control = UI.portrait(Grudge.now(g)["face"], 84)
 	d.modulate = Color(0.62, 0.56, 0.54)
@@ -521,7 +539,10 @@ static func _scouted(g: Game, pair: Array) -> Control:
 	var t: Dictionary = g.side_team(pair[1 - maxi(0, pair.find(0))])
 	var p: PanelContainer = UI.plate("panel_red", 12)
 	var c: VBoxContainer = UI.col(6)
-	c.add_child(UI.label("حریف: %s" % t["name"], 23, Color("ffd0b8"), UI.BOLD))
+	var sc: HBoxContainer = UI.row(10)
+	sc.add_child(UI.portrait({"face": "@scout", "name": "خ"}, 64, UI.RED.lightened(0.3)))
+	sc.add_child(UI.grow(UI.label("خبرچین: «%s» این‌طور می‌آید" % t["name"], 22, Color("ffd0b8"), UI.BOLD)))
+	c.add_child(sc)
 	var r: HBoxContainer = UI.row(6)
 	for i: int in t["glads"].size():
 		var x: Dictionary = t["glads"][i]

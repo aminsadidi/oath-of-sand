@@ -188,6 +188,9 @@ static func full(c: Control) -> Control:
 
 
 static func face(g: Dictionary) -> String:
+	if str(g.get("face", "")).begins_with("@"):       # one of the people around the school
+		var who: String = "res://assets/art/people/%s.webp" % str(g["face"]).substr(1)
+		return who if ResourceLoader.exists(who) else ""
 	var path: String = "res://assets/art/faces/%s.webp" % g["face"]
 	if ResourceLoader.exists(path):
 		return path
@@ -207,6 +210,11 @@ static func portrait(g: Dictionary, size: int, edge: Color = Color("c98a4a")) ->
 	if path != "":
 		var t: TextureRect = TextureRect.new()
 		t.texture = load(path)
+		if path.contains("/people/"):                 # tall pictures: keep the head
+			var top: AtlasTexture = AtlasTexture.new()
+			top.atlas = t.texture
+			top.region = Rect2(0, t.texture.get_height() * 0.03, t.texture.get_width(), t.texture.get_width())
+			t.texture = top
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		t.flip_h = bool(g.get("flip", false))

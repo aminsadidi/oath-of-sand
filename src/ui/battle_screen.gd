@@ -343,7 +343,12 @@ func _intro() -> void:
 		if k == 1 and not watch and App.game and int(b.teams[side]["id"]) == int(Fate.rival(App.game).get("team", -9)):
 			var ta: Label = UI.bright("%s: «%s»" % [Fate.rival(App.game)["owner"], ["امروز تمامش می‌کنم.", "نگاه کن و یاد بگیر.", "کاش سپر بزرگ‌تری می‌خریدی."].pick_random()], 24, Color("ffb49a"))
 			ta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			c.add_child(ta)
+			var rv: Control = UI.portrait({"face": "@rival", "name": ""}, 96, UI.RED.lightened(0.3))
+			var rr: HBoxContainer = UI.row(12)
+			rr.alignment = BoxContainer.ALIGNMENT_CENTER
+			rr.add_child(rv)
+			rr.add_child(ta)
+			c.add_child(rr)
 		p.add_child(c)
 		o.add_child(p)
 		p.size.x = w - 30.0
