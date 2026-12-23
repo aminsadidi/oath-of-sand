@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cowrhig425yb3"
-path="res://.godot/imported/thumb.webp-9709f61fc395dbb7a6ba7f8fea9ff00b.ctex"
+uid="uid://dhs0pq0nca0kb"
+path="res://.godot/imported/death.webp-894a0998ea46ee4ffd5d06889792f003.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/thumb.webp"
-dest_files=["res://.godot/imported/thumb.webp-9709f61fc395dbb7a6ba7f8fea9ff00b.ctex"]
+source_file="res://assets/ui/icons/death.webp"
+dest_files=["res://.godot/imported/death.webp-894a0998ea46ee4ffd5d06889792f003.ctex"]
 
 [params]
 

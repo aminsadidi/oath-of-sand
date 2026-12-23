@@ -416,9 +416,10 @@ func vote(g: Game, fallen: Array) -> Dictionary:
 		tx.add_child(UI.wrap(["مردم سرپا ایستاده‌اند و به دست تو نگاه می‌کنند.", "نفس‌ها حبس است. حرفی بزن!", "روی شن افتاده و چشمش به سکوهاست."][k % 3], 22, UI.SAND))
 		top.add_child(tx)
 		c.add_child(top)
-		var th: TextureRect = _thumb(150)
-		var row: HBoxContainer = UI.row(18)
-		row.add_child(th)
+		var live: TextureRect = _coin("mercy", 128)
+		var die: TextureRect = _coin("death", 128)
+		var row: HBoxContainer = UI.row(14)
+		row.add_child(live)
 		var rc: VBoxContainer = UI.col(8)
 		rc.alignment = BoxContainer.ALIGNMENT_CENTER
 		UI.grow(rc)
@@ -427,16 +428,22 @@ func vote(g: Game, fallen: Array) -> Dictionary:
 		var ll: Label = UI.label("", 20, UI.MUTED)
 		for x: Control in [rl, rb, ll]:
 			rc.add_child(x)
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(rc)
+		row.add_child(die)
 		c.add_child(row)
 		var bt: Button = UI.button("ببخشیدش!", func() -> void: pass, "gold", 32, "shout")
 		var draw: Callable = func() -> void:
 			var risk: int = g.death_risk(b, u, int(mercy.get(u.i, 0)))
 			rl.text = Fa.digits("خطر مرگ: %d٪" % risk)
 			ll.text = Fa.digits("%d فریاد دیگر داری%s" % [left[0], "، برای %d نفر" % (fallen.size() - k) if fallen.size() - k > 1 else ""])
-			var tw: Tween = th.create_tween().set_parallel()
+			var tw: Tween = live.create_tween().set_parallel()
 			tw.tween_property(rb, "value", risk / 45.0 * rb.max_value, 0.2)
-			tw.tween_property(th, "rotation_degrees", -90.0 - clampf(risk - 12.0, -12.0, 25.0) * 1.6, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			var bad: float = clampf(risk / 30.0, 0.0, 1.0)       # the likelier face is the bigger and brighter one
+			for f: Array in [[live, 1.0 - bad], [die, bad]]:
+				tw.tween_property(f[0], "scale", Vector2.ONE * lerpf(0.78, 1.06, f[1]), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(f[0], "modulate", Color.WHITE.darkened(0.55 * (1.0 - f[1])), 0.25)
 			bt.disabled = left[0] <= 0 or int(mercy.get(u.i, 0)) >= 10 or risk <= 0
 		bt.pressed.connect(func() -> void:
 			left[0] -= 1
@@ -453,7 +460,7 @@ func vote(g: Game, fallen: Array) -> Dictionary:
 	return mercy
 
 
-## The thumbs turn. dead: unit indexes.
+## The coin falls. dead: unit indexes.
 func reveal(fallen: Array, dead: Array) -> void:
 	for u: Battle.Unit in fallen:
 		var gone: bool = u.i in dead
@@ -461,19 +468,28 @@ func reveal(fallen: Array, dead: Array) -> void:
 		var o: Control = Control.new()
 		o.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(UI.full(o))
-		var th: TextureRect = _thumb(300)
+		var th: TextureRect = _coin("mercy", 300)
 		o.add_child(th)
 		th.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 		th.offset_left = -150.0
 		th.offset_right = 150.0
 		th.offset_top = -560.0
 		th.offset_bottom = -260.0
-		th.rotation_degrees = -90.0
-		var tw: Tween = th.create_tween()
-		for i: int in 3:                    # it trembles before it turns
-			tw.tween_callback(App.sfx.bind("timer_tick", -4.0, 0.7))
-			tw.tween_property(th, "rotation_degrees", -90.0 + (14.0 if i % 2 == 0 else -14.0), 0.32).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(th, "rotation_degrees", -180.0 if gone else 0.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var tw: Tween = th.create_tween()      # the coin of fate is thrown: it turns, slower and slower, and falls on one face
+		var rise: Tween = th.create_tween()
+		rise.tween_property(th, "position:y", -230.0, 0.75).as_relative().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		rise.tween_property(th, "position:y", 230.0, 0.75).as_relative().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		var half: float = 0.05
+		var turns: int = 9 if gone else 10
+		for i: int in turns:
+			var face: String = "mercy" if i % 2 == 1 else "death"
+			tw.tween_property(th, "scale:x", 0.04, half)
+			tw.tween_callback(func() -> void:
+				th.texture = _face(face)
+				if i % 2 == 0:
+					App.sfx("timer_tick", -10.0, 1.3))
+			tw.tween_property(th, "scale:x", 1.0, half)
+			half += 0.0075
 		await tw.finished
 		arena.fate(u.i, gone)
 		App.sfx("power_down" if gone else "cheer", -3.0, 0.7 if gone else 1.0)
@@ -495,12 +511,15 @@ func reveal(fallen: Array, dead: Array) -> void:
 		o.queue_free()
 
 
-func _thumb(size: int) -> TextureRect:
-	var t: TextureRect = UI.icon("thumb", size)
+func _coin(face: String, size: int) -> TextureRect:
+	var t: TextureRect = UI.icon(face, size)
 	t.size_flags_vertical = SIZE_SHRINK_CENTER
 	t.pivot_offset = Vector2.ONE * size / 2.0
-	t.rotation_degrees = -90.0
 	return t
+
+
+static func _face(face: String) -> Texture2D:
+	return load("res://assets/ui/icons/%s.webp" % face)
 
 
 func _low_sheet() -> PanelContainer:

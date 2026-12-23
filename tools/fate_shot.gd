@@ -31,7 +31,7 @@ func _ready() -> void:
 			g.add_bond(x, o, 90)
 			break
 	s.reveal(l, l.map(func(u: Battle.Unit) -> int: return u.i))
-	for t: Array in [[0.7, "f1"], [1.6, "f2"]]:
+	for t: Array in [[0.45, "f1"], [2.0, "f2"]]:
 		await get_tree().create_timer(t[0]).timeout
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, t[1]])
 	await get_tree().create_timer(2.0).timeout
