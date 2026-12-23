@@ -10,3 +10,7 @@
 *.jks
 export_credentials.cfg
 .env
+
+*.translation
+*.csv.import
+__pycache__/

@@ -1,0 +1,70 @@
+name: کارخانه
+
+# عکس‌ها و آدمک‌ها را بدون دخالت کسی می‌سازد و در همین شاخه ثبت می‌کند.
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["tools/factory/**", "tools/art/prompts.py", "art-inbox/**", ".github/workflows/factory.yml"]
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      fighters:
+        description: ساخت دوباره‌ی آدمک‌ها
+        type: boolean
+        default: false
+      force_art:
+        description: همه‌ی عکس‌ها از نو
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: factory-${{ github.ref }}
+
+jobs:
+  art:
+    name: عکس‌ها
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q pillow==13.0.0 numpy==2.5.5
+      - name: Import pictures
+        env:
+          ART_FOLDER: ${{ secrets.ART_FOLDER }}
+          FORCE: ${{ inputs.force_art && '--force' || '' }}
+        run: python tools/factory/import_art.py $FORCE
+      - name: Save
+        run: bash tools/factory/save.sh "Import new pictures" assets/art docs/ART_STATUS.md
+
+  fighters:
+    name: آدمک‌ها
+    needs: art
+    if: github.event_name == 'push' || inputs.fighters
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Free sources (cached)
+        uses: actions/cache@v4
+        with:
+          path: ~/sources/*.zip
+          key: sources-${{ hashFiles('tools/factory/fetch.sh') }}
+      - run: bash tools/factory/fetch.sh ~/sources
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          pip install -q bpy==5.3.1 pillow==13.0.0
+      - run: bash tools/factory/build.sh ~/sources
+      - name: Save
+        run: bash tools/factory/save.sh "Rebuild arena fighters" assets/arena data/looks.json
