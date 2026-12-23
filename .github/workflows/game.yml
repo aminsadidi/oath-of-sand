@@ -42,14 +42,21 @@ jobs:
       - run: godot --headless --import || true
       - name: Android tools
         run: yes | sdkmanager --licenses > /dev/null; sdkmanager "platforms;android-36" "build-tools;36.1.0" > /dev/null
-      - name: One-time key
-        run: keytool -genkeypair -keystore "$RUNNER_TEMP/test.keystore" -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=test"
+      - name: Test key (kept between builds, so that a new test version installs over the old one; the store gets its own key)
+        uses: actions/cache@v4
+        with:
+          path: ~/test-key
+          key: test-key-1
+      - name: Make the key once
+        run: |
+          mkdir -p ~/test-key
+          [ -f ~/test-key/test.keystore ] || keytool -genkeypair -keystore ~/test-key/test.keystore -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=test"
       - name: Export
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: test
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: testpass
         run: |
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/test.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/test-key/test.keystore"
           mkdir -p build
           godot --headless --export-release Android build/oath-of-sand.apk
           ls -la build

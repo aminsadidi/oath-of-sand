@@ -137,6 +137,7 @@ func _top() -> void:
 	c.add_child(_foes)
 	var m: MarginContainer = UI.margin(c, 16, 20)
 	add_child(m)
+	m.add_theme_constant_override("margin_top", 20 + int(UI.notch()))
 	m.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 
 

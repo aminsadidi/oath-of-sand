@@ -149,6 +149,18 @@ static func col(gap: int = 12) -> VBoxContainer:
 	return r
 
 
+## Height of the camera hole or notch at the top of the screen, in our units.
+static func notch() -> float:
+	if OS.has_environment("NOTCH"):
+		return float(OS.get_environment("NOTCH"))
+	if not OS.has_feature("mobile"):
+		return 0.0
+	var win: Vector2i = DisplayServer.window_get_size()
+	var r: Rect2i = DisplayServer.get_display_safe_area()
+	var view: Vector2 = (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size
+	return clampf(r.position.y * view.y / maxf(1.0, win.y), 0.0, 140.0)
+
+
 static func margin(c: Control, x: int = 20, y: int = 16) -> MarginContainer:
 	var m: MarginContainer = MarginContainer.new()
 	for k: String in ["left", "right"]:

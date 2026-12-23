@@ -46,6 +46,14 @@ func _ready() -> void:
 	add_child(Fx.embers(Vector2(720, 1280)))
 	_frame = UI.col(0)
 	add_child(UI.full(_frame))
+	_frame.offset_top = UI.notch()
+	if UI.notch() > 0.0:
+		var cap: ColorRect = ColorRect.new()
+		cap.color = Color("170d08")
+		cap.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(cap)
+		cap.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+		cap.offset_bottom = UI.notch()
 	var had: bool = App.game != null or App.load_save()
 	App.music("home")
 	if had:
@@ -250,6 +258,8 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 	o.add_child(UI.full(dim))
 	var p: PanelContainer = UI.plate("sheet", 30)
 	o.add_child(p)
+	o.offset_top = UI.notch()
+	dim.offset_top = -UI.notch()
 	p.anchor_left = 0.0
 	p.anchor_right = 1.0
 	p.anchor_top = 0.5
@@ -300,7 +310,7 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 	var box: VBoxContainer = UI.col(12)
 	UI.grow(box)
 	sc.add_child(box)
-	var fit: Callable = func() -> void: sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, size.y - 250.0)
+	var fit: Callable = func() -> void: sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, size.y - 250.0 - UI.notch())
 	box.minimum_size_changed.connect(fit)
 	fit.call_deferred()
 	_pops.append(o)
@@ -341,6 +351,7 @@ static func medal(icon_id: String, size: int, call: Callable, note: String = "",
 	if badge != "":
 		var b: PanelContainer = PanelContainer.new()
 		b.mouse_filter = MOUSE_FILTER_IGNORE
+		b.layout_direction = LAYOUT_DIRECTION_LTR
 		var bs: Plate = Plate.of("fill", 0, Color.TRANSPARENT, Color("ff5038"))
 		bs.content_margin_left = 10
 		bs.content_margin_right = 10
@@ -389,7 +400,7 @@ func toast(t: String, bad: bool = false) -> void:
 	_toast.add_child(l)
 	add_child(_toast)
 	_toast.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 24)
-	_toast.offset_top = 120
+	_toast.offset_top = 120 + UI.notch()
 	_toast.pivot_offset = Vector2(size.x / 2.0, 30)
 	_toast.scale = Vector2(0.7, 0.7)
 	_toast.create_tween().tween_property(_toast, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

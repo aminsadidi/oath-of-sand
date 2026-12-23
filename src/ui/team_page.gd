@@ -91,6 +91,7 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 	pw.offset_top = -6
 	pw.offset_bottom = 72
 	var marks: VBoxContainer = UI.col(4)
+	marks.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	c.add_child(marks)
 	marks.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	marks.offset_left = -58
