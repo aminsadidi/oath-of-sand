@@ -13,6 +13,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 static func _buildings(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var w: Dictionary = g.s["work"]
+	var pics: Dictionary = {"yard": "dummy", "infirmary": "medicine", "barracks": "bed", "kitchen": "food", "smithy": "anvil", "stands": "league"}
 	for id: String in DB.c()["buildings"]:
 		var d: Dictionary = DB.c()["buildings"][id]
 		var lv: int = g.s["build"][id]
@@ -24,10 +25,18 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 			t.texture = load(pic)
 			r.add_child(t)
 		else:
-			r.add_child(UI.icon(d["icon"], 68))
+			r.add_child(UI.icon(pics.get(id, d["icon"]), 118))
 		var c: VBoxContainer = UI.col(3)
 		UI.grow(c)
-		c.add_child(UI.label("%s، سطح %d" % [d["name"], lv], 26, UI.SAND, UI.BOLD))
+		c.add_child(UI.label(d["name"], 27, UI.SAND, UI.BOLD))
+		var pips: HBoxContainer = UI.row(4)
+		for i: int in 5:
+			var pip: Panel = Panel.new()
+			pip.custom_minimum_size = Vector2(34, 13)
+			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pip.add_theme_stylebox_override("panel", Plate.of("fill", 0, Color.TRANSPARENT, UI.GOLD.lightened(0.15)) if i < lv else Plate.of("trough", 0))
+			pips.add_child(pip)
+		c.add_child(pips)
 		c.add_child(UI.wrap(d["desc"], 20, UI.MUTED))
 		r.add_child(c)
 		var b: Button
@@ -51,6 +60,14 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 		App.sound = not App.sound
 		m.refresh(), "dark", 23)
 	box.add_child(sb)
+	box.add_child(UI.button("سازندگان و سپاس", func() -> void:
+		var c: VBoxContainer = m.pop("سازندگان")
+		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
+			var l: Label = UI.wrap("", 20)
+			l.text = t
+			l.text_direction = Control.TEXT_DIRECTION_LTR
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(l), "dark", 21))
 	box.add_child(UI.button("شروع دوباره", func() -> void: m.ask("مدرسه‌ی تازه", "همه چیز پاک می‌شود و دیگر برنمی‌گردد. مطمئنی؟", "پاک کن و از نو بساز", func() -> void:
 		App.game = null
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(App.SAVE))

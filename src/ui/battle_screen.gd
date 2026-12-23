@@ -40,6 +40,7 @@ func _ready() -> void:
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_2X
 	holder.add_child(vp)
+	Fx.ease_load(vp)
 	arena = Arena.new()
 	vp.add_child(arena)
 	arena.setup(b, me, int(get_meta("league")))
@@ -84,7 +85,7 @@ func _fill(r: HBoxContainer, side: int) -> void:
 	var many: bool = l.size() > 3
 	for u: Battle.Unit in l:
 		var mine: bool = side == me
-		var p: PanelContainer = UI.panel(Color(0.11, 0.07, 0.05, 0.86), 8, UI.GOLD.darkened(0.35) if mine else UI.RED.darkened(0.2))
+		var p: PanelContainer = UI.plate("panel_gold" if mine else "panel_red", 8)
 		UI.grow(p)
 		var h: BoxContainer = UI.col(4) if many else UI.row(8)
 		var pic: Control = UI.portrait(u.g, 58 if many else 64)
@@ -93,7 +94,7 @@ func _fill(r: HBoxContainer, side: int) -> void:
 		var c: VBoxContainer = UI.col(4)
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 		UI.grow(c)
-		var n: Label = UI.label(u.g["name"], 18 if many else 21, UI.SAND, UI.BOLD)
+		var n: Label = UI.bright(u.g["name"], 18 if many else 21)
 		n.clip_text = true
 		if many:
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -112,10 +113,10 @@ func _top() -> void:
 	_shade(true, 250)
 	var c: VBoxContainer = UI.col(10)
 	var h: HBoxContainer = UI.row(10)
-	var foe: Label = UI.label(b.teams[1 - me]["name"], 30, UI.SAND, UI.TITLE)
+	var foe: Label = UI.bright(b.teams[1 - me]["name"], 32, Color("ffb49a"), UI.TITLE)
 	UI.grow(foe)
 	h.add_child(foe)
-	_clock = UI.label("", 24, UI.GOLD, UI.BOLD)
+	_clock = UI.bright("", 25, UI.GOLD)
 	h.add_child(_clock)
 	c.add_child(h)
 	var first: HBoxContainer = _team_row(0)
@@ -131,15 +132,18 @@ func _top() -> void:
 func _bottom() -> void:
 	_shade(false, 470)
 	var c: VBoxContainer = UI.col(12)
-	_talk = UI.wrap("", 25, UI.SAND, UI.BOLD)
+	_talk = UI.wrap("", 26, UI.SAND, UI.BOLD)
+	_talk.add_theme_color_override("font_outline_color", Color("1a0d06"))
+	_talk.add_theme_constant_override("outline_size", 8)
 	_talk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_talk.custom_minimum_size.y = 76
 	_talk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	c.add_child(_talk)
 	var cr: HBoxContainer = UI.row(10)
-	cr.add_child(UI.label("شور مردم", 20, UI.MUTED))
+	cr.add_child(UI.icon("shout", 40))
+	cr.add_child(UI.bright("شور مردم", 20, Color("d3b78e")))
 	for s: int in [me, 1 - me]:
-		var p: ProgressBar = UI.bar(0.1, UI.GOLD if s == me else UI.RED, 12)
+		var p: ProgressBar = UI.bar(0.1, UI.GOLD if s == me else UI.RED, 16)
 		p.fill_mode = ProgressBar.FILL_END_TO_BEGIN if s == me else ProgressBar.FILL_BEGIN_TO_END
 		UI.grow(p)
 		cr.add_child(p)
@@ -241,19 +245,44 @@ func _say(t: String) -> void:
 	create_tween().tween_property(_talk, "modulate:a", 1.0, 0.15)
 
 
+## The two sides slide in from the edges, crossed by the sword, before the first blow.
 func _intro() -> void:
-	var l: Label = UI.label("%s\nدر برابر\n%s" % [b.teams[me]["name"], b.teams[1 - me]["name"]], 58, UI.GOLD, UI.TITLE)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_constant_override("outline_size", 16)
-	l.add_theme_color_override("font_outline_color", UI.BG)
-	add_child(UI.full(l))
+	var o: Control = Control.new()
+	o.layout_direction = LAYOUT_DIRECTION_LTR
+	o.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(UI.full(o))
+	var w: float = size.x if size.x > 0.0 else 720.0
+	var mid: float = (size.y if size.y > 0.0 else 1280.0) * 0.5
+	var tw: Tween = create_tween().set_parallel()
+	for k: int in 2:
+		var side: int = me if k == 0 else 1 - me
+		var p: PanelContainer = UI.plate("panel_gold" if k == 0 else "panel_red", 22)
+		var c: VBoxContainer = UI.col(10)
+		c.add_child(Fx.title(b.teams[side]["name"], 50))
+		var f: HBoxContainer = UI.row(8)
+		f.alignment = BoxContainer.ALIGNMENT_CENTER
+		var l: Array = b.units.filter(func(u: Battle.Unit) -> bool: return u.side == side)
+		for u: Battle.Unit in l:
+			f.add_child(UI.portrait(u.g, 150 if l.size() < 4 else 112, UI.GOLD if k == 0 else UI.RED.lightened(0.3)))
+		c.add_child(f)
+		p.add_child(c)
+		o.add_child(p)
+		p.size.x = w - 30.0
+		p.position = Vector2(w if k == 0 else -w, mid + (46.0 if k == 0 else -330.0))
+		tw.tween_property(p, "position:x", 15.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var v: Control = Main.medal("sword", 128, Callable())
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	o.add_child(v)
+	v.position = Vector2(w / 2.0 - 64.0, mid - 64.0)
+	v.pivot_offset = Vector2(64, 64)
+	v.scale = Vector2.ZERO
+	tw.tween_property(v, "scale", Vector2.ONE, 0.35).set_delay(0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	App.sfx("match_found", -4.0)
-	var tw: Tween = create_tween()
-	tw.tween_interval(1.5)
-	tw.tween_property(l, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(func() -> void:
-		l.queue_free()
+	var out: Tween = create_tween()
+	out.tween_interval(1.7)
+	out.tween_property(o, "modulate:a", 0.0, 0.25)
+	out.tween_callback(func() -> void:
+		o.queue_free()
 		arena.begin())
 
 
@@ -272,9 +301,9 @@ func _orders() -> void:
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.45)
 	_sheet.add_child(UI.full(dim))
-	var p: PanelContainer = UI.panel(UI.PANEL, 22)
+	var p: PanelContainer = UI.plate("sheet", 28)
 	var c: VBoxContainer = UI.col(12)
-	c.add_child(UI.label("دسته‌ی %d از پا افتاد!" % b.wave if won else "پایان راند %d" % b.round_no, 40, UI.GOLD, UI.TITLE))
+	c.add_child(UI.bright("دسته‌ی %d از پا افتاد!" % b.wave if won else "پایان راند %d" % b.round_no, 40, UI.GOLD, UI.TITLE))
 	if won:
 		var names: Dictionary = {}
 		for x: Dictionary in b.waves[0]:

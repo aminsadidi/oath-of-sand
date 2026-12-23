@@ -580,9 +580,12 @@ func _own_name(g: Dictionary) -> void:
 ## Two people in one school never share the same portrait while there is another one for them.
 func _own_face(g: Dictionary, among: Array) -> void:
 	var used: Array = among.map(func(o: Dictionary) -> String: return o["face"])
-	if not (g["face"] in used):
+	if not (g["face"] in used) and Glad.painted(g["face"]):
 		return
 	var free: Array = (["lioness", "shadow"] if g["woman"] else ["brute", "swift", "cunning", "stoic", "fury", "showman", "veteran" if int(g["age"]) >= 28 else "rookie"]).map(func(f: String) -> String: return g["nation"] + "_" + f).filter(func(f: String) -> bool: return not (f in used))
+	var done: Array = free.filter(func(f: String) -> bool: return Glad.painted(f))
+	if not done.is_empty():
+		free = done
 	if free.is_empty():
 		g["flip"] = 1
 	else:

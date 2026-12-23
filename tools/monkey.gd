@@ -16,6 +16,7 @@ func _run() -> void:
 	var t0: int = Time.get_ticks_msec()
 	var n: int = 0
 	var fights: int = 0
+	var last: int = 0                  ## when something could last be pressed
 	while Time.get_ticks_msec() - t0 < int(a[1]) * 1000:
 		await get_tree().process_frame
 		var g: Game = App.game
@@ -35,6 +36,12 @@ func _run() -> void:
 		elif randf() < 0.12 and m._pops.is_empty():
 			m.go(Main.TABS.pick_random()[0])
 			continue
+		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty():      # time must pass too
+			HomePage._end(m)
+			continue
+		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty() and g.can_field() and not g.is_played(g.my_pair()):
+			HomePage._open(m, g.my_pair(), false)
+			continue
 		elif randf() < 0.05 and not m._pops.is_empty() and not m._pops.back().find_children("*", "Button", true, false).is_empty():
 			m._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 			if not m._pops.is_empty() or m._frame.visible:
@@ -43,11 +50,16 @@ func _run() -> void:
 		if m._frame == from and m.tab == "team" and randf() < 0.5 and g.s["glads"].size() > 0:
 			TeamPage.open(m, g.s["glads"].pick_random())
 			continue
-		for c: Node in from.find_children("*", "PanelContainer", true, false):      # cards that work as buttons
+		for c: Node in from.find_children("*", "Control", true, false):      # cards that work as buttons
 			if c.has_meta("tap") and (c as Control).is_visible_in_tree():
 				l.append(c)
 		if l.is_empty():
+			if Time.get_ticks_msec() - last > 9000:
+				print("STUCK in ", from, " ", from.get_class(), " text ", from.find_children("*", "Label", true, false).slice(0, 4).map(func(x: Label) -> String: return x.text), " pops ", m._pops.size())
+				get_viewport().get_texture().get_image().save_png("user://stuck.png")
+				last = Time.get_ticks_msec()
 			continue
+		last = Time.get_ticks_msec()
 		var what: Node = l.pick_random()
 		if what is Button:
 			what.pressed.emit()

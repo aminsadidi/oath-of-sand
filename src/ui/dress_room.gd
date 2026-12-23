@@ -13,6 +13,7 @@ static func make(x: Dictionary) -> DressRoom:
 	d.mouse_filter = Control.MOUSE_FILTER_STOP
 	var v: SubViewport = SubViewport.new()
 	v.own_world_3d = true
+	v.transparent_bg = true
 	v.msaa_3d = Viewport.MSAA_4X
 	d.add_child(v)
 	var w: Node3D = Node3D.new()
@@ -40,6 +41,19 @@ static func make(x: Dictionary) -> DressRoom:
 	w.add_child(cam)
 	cam.rotation_degrees.x = -4.5
 	cam.current = true
+	var q: MeshInstance3D = MeshInstance3D.new()          # a blurred corner of the school behind him
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(5.4, 9.6)
+	q.mesh = qm
+	q.position = Vector3(0, 1.1, -3.0)
+	var bk: ShaderMaterial = ShaderMaterial.new()
+	bk.shader = Shader.new()
+	bk.shader.code = "shader_type spatial; render_mode unshaded; uniform sampler2D pic : source_color, filter_linear;
+void fragment() { vec2 q = (UV - vec2(0.5, 0.46)) * vec2(1.7, 2.1); float l = exp(-dot(q, q) * 3.0); ALBEDO = texture(pic, UV).rgb * mix(vec3(0.10, 0.07, 0.06), vec3(0.85, 0.66, 0.50), l); }"
+	bk.set_shader_parameter("pic", Fx.blurred("res://assets/art/places/ludus_1.webp"))
+	q.material_override = bk
+	w.add_child(q)
+	d.add_child(UI.full(UI.edging("frame", UI.GOLD)))
 	return d
 
 

@@ -27,7 +27,6 @@ var _shake: float = 0.0
 var _look: Vector3 = Vector3.ZERO
 var _dist: float = 13.0
 var _crowd: MultiMeshInstance3D
-var _crowd_at: Array[Transform3D] = []
 var _joy: float = 0.0
 var _done: bool = false
 var _fruit: Dictionary = {}          ## unit index -> apple on screen
@@ -489,29 +488,99 @@ func _add(mesh: Mesh, mat: Material, at: Vector3 = Vector3.ZERO) -> MeshInstance
 	return m
 
 
-## Round tier: a flat ring step of the stands (drawn from inside).
+const STONE: String = "shader_type spatial; render_mode cull_disabled;
+uniform vec3 base : source_color; uniform float brick = 1.0; uniform float high = 1.0; uniform float shade = 1.0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+void fragment() {
+	vec2 q = UV; vec3 c;
+	if (brick > 0.5) {                     // rows of stone blocks
+		q *= vec2(1.15, 2.7); float row = floor(q.y); q.x += 0.5 * mod(row, 2.0);
+		vec2 id = floor(q); vec2 f = fract(q);
+		float gap = smoothstep(0.0, 0.05, min(f.x, 1.0 - f.x) * 0.9) * smoothstep(0.0, 0.10, min(f.y, 1.0 - f.y));
+		c = base * (0.80 + 0.32 * h(id)) * mix(0.42, 1.0, gap) * (0.92 + 0.16 * f.y);
+	} else {                               // upright planks
+		float n = floor(UV.x * 4.0); float f = fract(UV.x * 4.0);
+		float grain = sin((UV.x * 90.0 + sin(UV.y * 5.0 + n * 9.0) * 1.6)) * 0.5 + 0.5;
+		c = base * (0.72 + 0.42 * h(vec2(n, 3.0))) * (0.86 + 0.18 * grain) * mix(0.35, 1.0, smoothstep(0.0, 0.07, min(f, 1.0 - f)));
+	}
+	float y = clamp(UV.y / high, 0.0, 1.0);
+	c *= mix(vec3(0.55, 0.44, 0.36), vec3(1.0), smoothstep(0.0, 0.55, y));      // sand and dirt at the foot
+	c += base * 0.35 * smoothstep(0.93, 0.99, y);                               // worn light edge
+	ALBEDO = c * shade; ROUGHNESS = 0.95; SPECULAR = 0.15;
+}"
+const SAND: String = "shader_type spatial;
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap;
+varying vec3 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 p = at.xz;
+	vec3 a = texture(grain, p * 0.21).rgb; vec3 b = texture(grain, p.yx * 0.047 + 0.3).rgb; vec3 d = texture(grain, p * 0.83 + 0.1).rgb;
+	vec3 c = a * 0.42 + b * 0.36 + d * 0.26;
+	float r = length(p / vec2(0.8, 1.0));
+	float rake = sin(r * 21.0 + b.r * 22.0) * 0.5 + 0.5;                         // raked rings, half worn away
+	c *= 1.0 - 0.10 * rake * smoothstep(3.0, 8.0, r);
+	c *= mix(1.0, 0.42, smoothstep(7.6, 9.7, r));                                // shade under the wall
+	c = mix(c, c * vec3(0.66, 0.60, 0.60), smoothstep(-0.4, 0.6, p.x * 0.55 - p.y * 0.35 - 3.6 + b.r * 1.2) * 0.75);   // shadow of the stands
+	c *= 1.0 + 0.16 * smoothstep(5.0, 0.0, r);
+	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
+}"
+const PEOPLE: String = "shader_type spatial; render_mode cull_disabled, unshaded, depth_draw_opaque;
+uniform sampler2D who : source_color, filter_linear_mipmap;
+uniform float joy = 0.0;
+varying float dim;
+void vertex() {
+	float seed = INSTANCE_CUSTOM.y; float beat = sin(TIME * (5.0 + seed * 2.0) + seed * 40.0);
+	float up = step(1.0 - joy * 1.15, fract(seed * 7.13 + floor(TIME * 0.8 + seed * 5.0) * 0.37)) ;
+	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
+	vec3 o = MODEL_MATRIX[3].xyz; float k = length(MODEL_MATRIX[1].xyz);
+	vec3 w = o + right * VERTEX.x * k * (INSTANCE_CUSTOM.z > 0.5 ? -1.0 : 1.0) + vec3(0.0, 1.0, 0.0) * (VERTEX.y * k + abs(beat) * (0.02 + joy * 0.20 * up));
+	w += right * beat * 0.035 * UV.y * -1.0;
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+	UV = vec2((UV.x + INSTANCE_CUSTOM.x) / 8.0, (UV.y + (up > 0.5 ? 0.0 : 1.0)) * 0.5);
+	dim = COLOR.r;
+}
+void fragment() {
+	vec4 c = texture(who, UV);
+	if (c.a < 0.5) discard;
+	ALBEDO = c.rgb * dim;
+}"
+
+
+func _shader(code: String, p: Dictionary = {}) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	for k: String in p:
+		m.set_shader_parameter(k, p[k])
+	return m
+
+
+## Round tier: a flat ring step of the stands (drawn from inside). UV runs in metres.
 func _tier(r0: float, r1: float, y0: float, y1: float, mat: Material) -> void:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i: int in 48:
-		var a0: float = TAU * i / 48.0
-		var a1: float = TAU * (i + 1) / 48.0
+	for i: int in 64:
+		var a0: float = TAU * i / 64.0
+		var a1: float = TAU * (i + 1) / 64.0
 		var d0: Vector3 = Vector3(cos(a0) * 0.80, 0, sin(a0))
 		var d1: Vector3 = Vector3(cos(a1) * 0.80, 0, sin(a1))
+		var u0: float = a0 * r0 * 0.9
+		var u1: float = a1 * r0 * 0.9
 		var q: Array = [d0 * r0 + Vector3(0, y0, 0), d1 * r0 + Vector3(0, y0, 0), d1 * r0 + Vector3(0, y1, 0), d0 * r0 + Vector3(0, y1, 0)]
 		var p: Array = [d0 * r0 + Vector3(0, y1, 0), d1 * r0 + Vector3(0, y1, 0), d1 * r1 + Vector3(0, y1, 0), d0 * r1 + Vector3(0, y1, 0)]
-		for f: Array in [[q, -(d0 + d1).normalized()], [p, Vector3.UP]]:
+		var h: float = y1 - y0
+		for f: Array in [[q, -(d0 + d1).normalized(), [Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, h), Vector2(u0, h)]], [p, Vector3.UP, [Vector2(u0, h * 0.7), Vector2(u1, h * 0.7), Vector2(u1, h * 0.7), Vector2(u0, h * 0.7)]]]:
 			for k: int in ([0, 2, 1, 0, 3, 2] if f[1] == Vector3.UP else [0, 1, 2, 0, 2, 3]):
 				st.set_normal(f[1])
+				st.set_uv(f[2][k])
 				st.add_vertex(f[0][k])
-	(mat as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	var m: MeshInstance3D = _add(st.commit(), mat)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## 0 village pit of planks .. 4 the Colosseum: higher walls, more steps, marble, more people.
 func _build_place(league: int) -> void:
-	var rich: int = 5 - league                          # 0 village pit .. 4 Colosseum
-	var sand: StandardMaterial3D = _mat(Color.WHITE, 1.0)
+	var rich: int = 5 - league
 	var n: FastNoiseLite = FastNoiseLite.new()
 	n.seed = 4
 	n.frequency = 0.03
@@ -519,108 +588,138 @@ func _build_place(league: int) -> void:
 	var tex: NoiseTexture2D = NoiseTexture2D.new()
 	tex.noise = n
 	tex.seamless = true
+	tex.generate_mipmaps = true
 	tex.width = 512
 	tex.height = 512
 	var g: Gradient = Gradient.new()
-	g.colors = PackedColorArray([Color(0.40, 0.29, 0.19), Color(0.47, 0.35, 0.235), Color(0.53, 0.405, 0.275)])
-	g.offsets = PackedFloat32Array([0.2, 0.5, 0.85])
+	g.colors = PackedColorArray([Color(0.38, 0.29, 0.20), Color(0.43, 0.335, 0.235), Color(0.48, 0.385, 0.28)])
+	g.offsets = PackedFloat32Array([0.25, 0.5, 0.8])
 	tex.color_ramp = g
-	sand.albedo_texture = tex
-	sand.uv1_scale = Vector3(6, 6, 6)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(40, 40)
-	_add(plane, sand)
-	var wall: Color = [Color(0.36, 0.24, 0.14), Color(0.44, 0.30, 0.18), Color(0.58, 0.47, 0.36), Color(0.66, 0.55, 0.43), Color(0.78, 0.70, 0.60)][rich]
+	_add(plane, _shader(SAND, {"grain": tex}))
+	var wall: Color = [Color(0.40, 0.26, 0.15), Color(0.50, 0.36, 0.23), Color(0.60, 0.44, 0.31), Color(0.70, 0.58, 0.44), Color(0.82, 0.74, 0.62)][rich]
 	var r: float = 9.6
-	_tier(r, r + 0.35, 0.0, 1.0 + rich * 0.18, _mat(wall))
-	var steps: int = 2 + rich
-	var y: float = 0.9 + rich * 0.15
+	var brick: float = 0.0 if rich == 0 else 1.0
+	var top: float = 1.25 + rich * 0.18
+	_tier(r, r + 0.35, 0.0, top, _shader(STONE, {"base": wall, "brick": brick, "high": top}))
+	if rich >= 2:                                        # painted red band with a gold line, as in the great arenas
+		_tier(r - 0.02, r, top * 0.62, top * 0.80, _mat2(Color(0.42, 0.07, 0.05)))
+		_tier(r - 0.03, r, top * 0.80, top * 0.83, _mat2(Color(0.80, 0.56, 0.20)))
+	var steps: int = 3 + rich
+	var y: float = top + 0.05
 	for i: int in steps:
-		_tier(r + 0.35 + i * 0.95, r + 1.35 + i * 0.95, y + i * 0.5 - 0.5, y + i * 0.5, _mat(wall.darkened(0.18 + 0.05 * (i % 2))))
-	_tier(r + 0.35 + steps * 0.95, r + 1.2 + steps * 0.95, y + steps * 0.5 - 0.6, y + steps * 0.5 + 1.8, _mat(wall.darkened(0.42)))
+		_tier(r + 0.35 + i * 0.95, r + 1.35 + i * 0.95, y + i * 0.5 - 0.5, y + i * 0.5, _shader(STONE, {"base": wall, "brick": brick, "high": 0.5, "shade": 0.62 - 0.04 * i}))
+	_tier(r + 0.35 + steps * 0.95, r + 1.2 + steps * 0.95, y + steps * 0.5 - 0.6, y + steps * 0.5 + 2.2, _shader(STONE, {"base": wall, "brick": brick, "high": 2.8, "shade": 0.45}))
+	for k: int in 2:                                     # a gate for each side
+		_gate(Vector3(0, 0, (r - 0.02) * (1 if k == 0 else -1)), top, wall, k == 0)
 	if rich <= 1:                                        # wooden posts
 		for i: int in 30:
-			var a: float = TAU * i / 30.0
+			var a: float = TAU * (i + 0.5) / 30.0
+			if absf(cos(a)) < 0.2:
+				continue
 			var c: CylinderMesh = CylinderMesh.new()
 			c.top_radius = 0.07
 			c.bottom_radius = 0.09
-			c.height = 1.5
-			c.radial_segments = 6
-			_add(c, _mat(wall.darkened(0.25)), Vector3(cos(a) * 0.8 * (r - 0.05), 0.7, sin(a) * (r - 0.05)))
+			c.height = top + 0.35
+			c.radial_segments = 7
+			_add(c, _mat(wall.darkened(0.25)), Vector3(cos(a) * 0.8 * (r - 0.05), top * 0.5 + 0.1, sin(a) * (r - 0.05)))
+	var flag: ShaderMaterial = _shader("shader_type spatial; render_mode cull_disabled; uniform vec3 cloth : source_color;
+void vertex() { float k = 1.0 - UV.y; VERTEX.z += sin(TIME * 2.3 + MODEL_MATRIX[3].x * 3.0 + UV.y * 5.0) * 0.05 * UV.y; }
+void fragment() { vec2 q = abs(UV - 0.5) * 2.0; float cut = step(0.86 + 0.14 * q.x, UV.y); if (cut > 0.5) discard;
+	float edge = step(0.80, q.x) * step(q.x, 0.90) + step(0.03, UV.y) * step(UV.y, 0.07);
+	vec2 c = (UV - vec2(0.5, 0.42)) * vec2(1.0, 1.75); float sun = step(length(c), 0.17) + step(length(c), 0.30 + 0.05 * sin(atan(c.y, c.x) * 8.0)) * step(0.22, length(c));
+	ALBEDO = mix(cloth, vec3(0.80, 0.54, 0.16), clamp(edge + sun, 0.0, 1.0)) * (0.85 + 0.2 * sin(UV.x * 9.0 + TIME * 2.0)); ROUGHNESS = 0.9; }", {"cloth": Color(0.45, 0.05, 0.04)})
 	for i: int in 10 + rich * 2:                         # banners
 		var a: float = TAU * (i + 0.5) / (10 + rich * 2)
+		if absf(cos(a)) < 0.2:                           # the gates stand there
+			continue
 		var q: QuadMesh = QuadMesh.new()
-		q.size = Vector2(0.62, 1.15)
-		var m: StandardMaterial3D = _mat(Color(0.52, 0.08, 0.06) if i % 2 == 0 else Color(0.72, 0.50, 0.18))
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var o: MeshInstance3D = _add(q, m, Vector3(cos(a) * 0.8 * (r - 0.04), 0.62 + rich * 0.12, sin(a) * (r - 0.04)))
-		o.scale = Vector3.ONE * (0.75 + rich * 0.12)
+		q.size = Vector2(0.72, 1.35)
+		var o: MeshInstance3D = _add(q, flag, Vector3(cos(a) * 0.8 * (r - 0.06), top - 0.42, sin(a) * (r - 0.06)))
+		o.scale = Vector3.ONE * (0.75 + rich * 0.10)
 		o.look_at_from_position(o.position, Vector3(o.position.x * 2, o.position.y, o.position.z * 2))
+	for i: int in 8:                                     # fire bowls on the wall
+		var a: float = TAU * i / 8.0 + 0.2
+		_fire(Vector3(cos(a) * 0.8 * (r + 0.15), top + 0.18, sin(a) * (r + 0.15)))
 	_build_crowd(r, y, steps, rich)
 
 
+func _mat2(c: Color) -> StandardMaterial3D:
+	var m: StandardMaterial3D = _mat(c)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func _gate(at: Vector3, top: float, wall: Color, _near: bool) -> void:
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(2.9, top + 0.5)
+	var m: MeshInstance3D = _add(q, _shader("shader_type spatial; render_mode cull_disabled; uniform vec3 stone : source_color; uniform float tall;
+void fragment() { vec2 p = vec2((UV.x - 0.5) * 2.9, (1.0 - UV.y) * tall); float ar = tall - 1.42; vec2 c = vec2(p.x, max(p.y - ar, 0.0)); float d = length(c);
+	if (d > 1.40) discard;
+	vec3 o; if (d > 1.02) { float s = fract(atan(c.y, abs(p.x)) * 4.0); o = stone * 1.12 * mix(0.45, 1.0, smoothstep(0.0, 0.12, min(s, 1.0 - s))) * (0.75 + 0.35 * smoothstep(1.02, 1.1, d)); }
+	else { vec2 g = abs(fract(p * vec2(3.4, 3.0)) - 0.5); float bar = max(smoothstep(0.34, 0.40, g.x), smoothstep(0.38, 0.44, g.y)); o = mix(vec3(0.012, 0.008, 0.006), vec3(0.15, 0.12, 0.10), bar) * (0.6 + 0.5 * p.y); }
+	ALBEDO = o; ROUGHNESS = 0.8; }", {"stone": wall.lightened(0.06), "tall": top + 0.5}), at + Vector3(0, (top + 0.5) / 2.0, 0))
+	m.position.z *= 0.992
+
+
+func _fire(at: Vector3) -> void:
+	var c: CylinderMesh = CylinderMesh.new()
+	c.top_radius = 0.20
+	c.bottom_radius = 0.07
+	c.height = 0.26
+	c.radial_segments = 10
+	_add(c, _mat(Color(0.16, 0.10, 0.06), 0.5), at)
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(0.75, 1.0)
+	var f: MeshInstance3D = _add(q, _shader("shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+void vertex() { MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], vec4(0.0, 1.0, 0.0, 0.0), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); }
+float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9, 78.2)), dot(i + vec2(1.0, 0.0), vec2(12.9, 78.2)), dot(i + vec2(0.0, 1.0), vec2(12.9, 78.2)), dot(i + vec2(1.0), vec2(12.9, 78.2)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+void fragment() { vec2 p = vec2(UV.x - 0.5, 1.0 - UV.y); float w = n(vec2(p.x * 6.0, p.y * 4.0 - TIME * 3.2) + NODE_POSITION_WORLD.xz) - 0.5; float d = abs(p.x + w * 0.28 * p.y) / (0.20 * (1.05 - p.y)) + p.y * 0.75 - w * 0.5; float f = smoothstep(1.05, 0.25, d) * smoothstep(0.0, 0.08, p.y);
+	float glow = exp(-dot((p - vec2(0.0, 0.28)) * vec2(1.6, 1.4), (p - vec2(0.0, 0.28)) * vec2(1.6, 1.4)) * 14.0) * 0.22;
+	ALBEDO = mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.85, 0.35), f) * (f + glow); }"), at + Vector3(0, 0.55, 0))
+	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The stands: photographs of our own people on small cards that turn to the camera, wave and jump in the shader.
 func _build_crowd(r: float, y: float, steps: int, rich: int) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 11
+	var at: Array[Transform3D] = []
+	var kind: Array[Color] = []
+	var dim: Array[Color] = []
+	for i: int in steps:
+		var rr: float = r + 0.80 + i * 0.95
+		var n: int = int(rr * 8.4)
+		for k: int in n:
+			if rng.randf() > 0.55 + rich * 0.11:
+				continue
+			var a: float = TAU * (k + rng.randf() * 0.45) / n
+			if sin(a) > 0.35:                            # behind the camera, never seen
+				continue
+			at.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.80, 0.94)), Vector3(cos(a) * 0.8 * rr, y + i * 0.5 - 0.28, sin(a) * rr)))
+			kind.append(Color(rng.randi() % 8, rng.randf(), rng.randf(), 0))
+			dim.append(Color.WHITE * (rng.randf_range(0.62, 0.82) - 0.05 * i))
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = _person()
-	var cols: Array[Color] = [Color(0.62, 0.16, 0.12), Color(0.80, 0.72, 0.58), Color(0.50, 0.36, 0.22), Color(0.30, 0.33, 0.42), Color(0.72, 0.52, 0.22), Color(0.40, 0.42, 0.26), Color(0.86, 0.80, 0.70)]
-	var tint: Array[Color] = []
-	for i: int in steps:
-		var rr: float = r + 0.85 + i * 0.95
-		var n: int = int(rr * 7.0)
-		for k: int in n:
-			if rng.randf() > 0.45 + rich * 0.12:
-				continue
-			var a: float = TAU * (k + rng.randf() * 0.5) / n
-			var p: Vector3 = Vector3(cos(a) * 0.8 * rr, y + i * 0.5, sin(a) * rr)
-			_crowd_at.append(Transform3D(Basis(Vector3.UP, atan2(-p.x, -p.z)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.1)), p))
-			tint.append(cols[rng.randi() % cols.size()].darkened(rng.randf() * 0.3))
-	mm.instance_count = _crowd_at.size()
-	for i: int in _crowd_at.size():
-		mm.set_instance_transform(i, _crowd_at[i])
-		mm.set_instance_color(i, tint[i])
+	mm.use_custom_data = true
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(1.34, 2.42)
+	q.center_offset = Vector3(0, 1.1, 0)
+	mm.mesh = q
+	mm.instance_count = at.size()
+	for i: int in at.size():
+		mm.set_instance_transform(i, at[i])
+		mm.set_instance_custom_data(i, kind[i])
+		mm.set_instance_color(i, dim[i])
 	_crowd = MultiMeshInstance3D.new()
 	_crowd.multimesh = mm
+	_crowd.material_override = _shader(PEOPLE, {"who": load("res://assets/arena/crowd.webp")})
 	_crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_crowd)
 
 
-## One simple spectator: robe in the instance colour, skin-coloured head.
-func _person() -> ArrayMesh:
-	var out: ArrayMesh = ArrayMesh.new()
-	var robe: CylinderMesh = CylinderMesh.new()
-	robe.top_radius = 0.13
-	robe.bottom_radius = 0.24
-	robe.height = 0.8
-	robe.radial_segments = 7
-	robe.rings = 0
-	var head: SphereMesh = SphereMesh.new()
-	head.radius = 0.13
-	head.height = 0.27
-	head.radial_segments = 7
-	head.rings = 4
-	for p: Array in [[robe, 0.4, true, Color.WHITE], [head, 0.93, false, Color(0.72, 0.50, 0.36)]]:
-		var arr: Array = (p[0] as PrimitiveMesh).get_mesh_arrays()
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		for i: int in v.size():
-			v[i].y += p[1]
-		arr[Mesh.ARRAY_VERTEX] = v
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		var m: StandardMaterial3D = _mat(p[3])
-		m.vertex_color_use_as_albedo = p[2]
-		out.surface_set_material(out.get_surface_count() - 1, m)
-	return out
-
-
 func _wave_crowd() -> void:
-	if not _crowd or Engine.get_process_frames() % 2 == 1:
-		return
-	var h: float = 0.02 + minf(_joy, 1.0) * 0.28
-	var mm: MultiMesh = _crowd.multimesh
-	for i: int in _crowd_at.size():
-		var t: Transform3D = _crowd_at[i]
-		t.origin.y += absf(sin(_time * 5.0 + i * 1.7)) * h * (0.4 + (i * 37 % 10) / 12.0)
-		mm.set_instance_transform(i, t)
+	if _crowd:
+		(_crowd.material_override as ShaderMaterial).set_shader_parameter("joy", 0.08 + minf(_joy, 1.0) * 0.8)

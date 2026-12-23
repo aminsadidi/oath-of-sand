@@ -3,6 +3,17 @@ extends RefCounted
 ## Table, own fixtures and the rival teams.
 
 
+## Crest of any team. Rivals keep the same one for ever; free fighters show their face.
+static func badge(t: Dictionary, size: int) -> Control:
+	var s: Dictionary = App.game.s
+	if int(t["id"]) == Game.ME:
+		return Main.crest(int(s["emblem"]), int(s["color"]), size)
+	if t["glads"].size() == 1:
+		return UI.portrait(t["glads"][0], size)
+	var h: int = absi(str(t["name"]).hash())
+	return Main.crest(h % 6, (h / 7) % 6, size)
+
+
 static func build(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var s: Dictionary = g.s
@@ -20,13 +31,14 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		var edge: Color = UI.GREEN if i < 2 and int(s["league"]) > 1 else UI.RED if i > 7 and int(s["league"]) < 5 else UI.LINE
 		var p: PanelContainer = UI.panel(Color("3d2f14") if mine else UI.PANEL, 12, edge)
 		var r: HBoxContainer = UI.row(12)
-		var n: Label = UI.label(str(i + 1), 26, edge.lightened(0.25), UI.TITLE)
-		n.custom_minimum_size.x = 38
+		var n: Label = UI.bright(str(i + 1), 30, UI.GOLD if i == 0 else edge.lightened(0.35), UI.TITLE)
+		n.custom_minimum_size.x = 34
 		r.add_child(n)
+		r.add_child(badge(x, 58))
 		r.add_child(UI.wrap(x["name"], 24, UI.GOLD if mine else UI.SAND, UI.BOLD))
 		r.add_child(UI.label("%d برد  %d باخت" % [x["w"], x["l"]], 19, UI.MUTED))
-		var pt: Label = UI.label(str(x["pts"]), 27, UI.SAND, UI.TITLE)
-		pt.custom_minimum_size.x = 44
+		var pt: Label = UI.bright(str(x["pts"]), 32, UI.GOLD, UI.TITLE)
+		pt.custom_minimum_size.x = 48
 		r.add_child(pt)
 		p.add_child(r)
 		if mine:
@@ -45,7 +57,11 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 	var h: VBoxContainer = UI.col(4)
 	h.add_child(UI.label("جام تمام شد: جایگاه %d" % c["place"] if over else "تو: %s" % Cup.title(g), 30, UI.GOLD, UI.TITLE))
 	h.add_child(UI.wrap("قهرمان %d سکه، %d الماس و یک وسیله‌ی کمیاب می‌برد. هر مرحله یک نفر؛ می‌توانی هر بار کس دیگری را بفرستی. بازنده‌ها برای جایگاه بهتر می‌جنگند." % [g.money(Cup.COINS[0]), Cup.GEMS[0]], 21, UI.SAND))
-	p.add_child(h)
+	var hr: HBoxContainer = UI.row(12)
+	hr.add_child(UI.icon("trophy", 120))
+	UI.grow(h)
+	hr.add_child(h)
+	p.add_child(hr)
 	box.add_child(p)
 	if over:
 		for i: int in 16:
@@ -64,11 +80,15 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 		var pn: PanelContainer = UI.panel(Color("3d2f14") if 0 in l[i] else UI.PANEL, 12)
 		var r: HBoxContainer = UI.row(8)
 		for k: int in 2:
+			if k == 0:
+				r.add_child(badge(g.party(l[i][k]), 54))
 			var n: Label = UI.wrap(g.party(l[i][k])["name"], 22, UI.GOLD if l[i][k] == 0 else UI.SAND, UI.BOLD)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k == 0 else HORIZONTAL_ALIGNMENT_LEFT
 			r.add_child(n)
 			if k == 0:
-				r.add_child(UI.label("×", 26, UI.RED, UI.TITLE))
+				r.add_child(UI.bright("×", 30, Color("ff6a4a"), UI.TITLE))
+			else:
+				r.add_child(badge(g.party(l[i][k]), 54))
 		pn.add_child(r)
 		box.add_child(pn if l[i] == [0] else UI.tap(pn, func() -> void: _team(m, g.party(l[i][0] if l[i][0] != 0 else l[i][1]))))
 
@@ -88,6 +108,7 @@ static func _plan(box: VBoxContainer) -> void:
 		var pn: PanelContainer = UI.panel(Color("3d2f14") if now else UI.PANEL.darkened(0.3) if past else UI.PANEL, 12)
 		var r: HBoxContainer = UI.row(12)
 		r.add_child(UI.label("روز %d" % d, 23, UI.GOLD if now else UI.MUTED, UI.BOLD))
+		r.add_child(UI.icon("trophy" if g.is_cup(d) else "sword", 40))
 		r.add_child(UI.wrap(who, 24, UI.MUTED if past else UI.GOLD if g.is_cup(d) else UI.SAND, UI.BOLD))
 		r.add_child(UI.label(note, 21, UI.MUTED))
 		pn.add_child(r)

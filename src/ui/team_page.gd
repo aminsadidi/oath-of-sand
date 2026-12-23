@@ -25,8 +25,89 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		var ia: bool = a["id"] in g.s["lineup"]
 		var ib: bool = b["id"] in g.s["lineup"]
 		return Glad.power(a) > Glad.power(b) if ia == ib else ia)
+	var gr: GridContainer = GridContainer.new()
+	gr.columns = 2
+	gr.add_theme_constant_override("h_separation", 14)
+	gr.add_theme_constant_override("v_separation", 14)
 	for x: Dictionary in l:
-		box.add_child(UI.tap(card(x), func() -> void: open(m, x)))
+		gr.add_child(UI.tap(UI.grow(poster(x)), func() -> void: open(m, x)))
+	box.add_child(gr)
+
+
+## A tall painted card: who he is, how strong, how he feels.
+static func poster(x: Dictionary, h: int = 404) -> Control:
+	var g: Game = App.game
+	var on: bool = x["id"] in g.s["lineup"]
+	var c: Control = Control.new()
+	c.custom_minimum_size.y = h
+	c.clip_contents = false
+	var path: String = UI.face(x)
+	var t: TextureRect = TextureRect.new()
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.texture = load(path) if path != "" else Fx.blurred("res://assets/art/places/ludus_1.webp")
+	t.flip_h = bool(x.get("flip", false))
+	if not x["injury"].is_empty():
+		t.modulate = Color(0.72, 0.42, 0.38)
+	elif int(x["energy"]) < 40:
+		t.modulate = Color(0.62, 0.60, 0.62)
+	c.add_child(UI.full(t))
+	for k: Array in [["offset_left", 4], ["offset_top", 4], ["offset_right", -4], ["offset_bottom", -4]]:
+		t.set(k[0], k[1])
+	var fd: TextureRect = Fx.fade()
+	c.add_child(fd)
+	fd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fd.anchor_top = 0.42
+	fd.offset_top = 0
+	fd.offset_left = 5
+	fd.offset_right = -5
+	fd.offset_bottom = -5
+	var v: VBoxContainer = UI.col(4)
+	v.alignment = BoxContainer.ALIGNMENT_END
+	c.add_child(UI.full(v))
+	v.offset_left = 18
+	v.offset_right = -18
+	v.offset_bottom = -18
+	var n: Label = UI.bright(x["name"], 31, UI.SAND, UI.TITLE)
+	v.add_child(n)
+	v.add_child(UI.bright("%s، %d ساله" % [DB.c()["classes"][x["cls"]]["name"], x["age"]], 19, Color("d3b78e"), UI.BOLD))
+	for q: Array in [["bolt", "energy", UI.GOLD], ["smile", "morale", UI.GREEN]]:
+		var r: HBoxContainer = UI.row(6)
+		r.add_child(UI.icon(q[0], 26))
+		r.add_child(UI.grow(UI.bar(int(x[q[1]]) / 100.0, q[2], 13)))
+		v.add_child(r)
+	c.add_child(UI.full(UI.edging("frame", UI.GOLD if on else Color("a07a55"))))
+	var pw: Control = Main.medal("", 78, Callable())          # strength on a round plate
+	pw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l: Label = UI.bright(str(Glad.power(x)), 30, UI.GOLD, UI.TITLE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pw.add_child(UI.full(l))
+	c.add_child(pw)
+	pw.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pw.offset_left = -4
+	pw.offset_right = 74
+	pw.offset_top = -6
+	pw.offset_bottom = 72
+	var marks: VBoxContainer = UI.col(4)
+	c.add_child(marks)
+	marks.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	marks.offset_left = -58
+	marks.offset_right = -12
+	marks.offset_top = 14
+	var ic: Array = []
+	if on:
+		ic.append("sword")
+	if not x["injury"].is_empty():
+		ic.append("medicine")
+	if int(x["camp"]) > 0:
+		ic.append("dummy")
+	if g.promise_due(x):
+		ic.append("laurel")
+	for id: String in ic:
+		marks.add_child(UI.icon(id, 46))
+	return c
 
 
 static func _weakest(x: Dictionary) -> String:
@@ -104,7 +185,7 @@ static func open(m: Main, x: Dictionary, foreign: bool = false) -> void:
 	var stars: HBoxContainer = UI.row(2)
 	for i: int in 5:
 		var st: TextureRect = UI.icon("star", 26)
-		st.modulate = Color.WHITE if i < int(x["talent"]) else Color(0.3, 0.26, 0.22)
+		st.modulate = Color.WHITE if i < int(x["talent"]) else Color(0.22, 0.18, 0.16)
 		stars.add_child(st)
 	side.add_child(stars)
 	top.add_child(side)
@@ -127,7 +208,7 @@ static func _gear(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 		else:
 			tile = PanelContainer.new()
 			tile.custom_minimum_size = Vector2(104, 104)
-			tile.add_theme_stylebox_override("panel", UI.box(Color("20150f"), 12, UI.LINE, 6))
+			tile.add_theme_stylebox_override("panel", Plate.of("tile", 6, Color("6b5139")))
 			var n: int = g.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot).size()
 			var e: Label = UI.label("+%d" % n if n > 0 else "خالی", 24, UI.GOLD if n > 0 else UI.LINE, UI.BOLD)
 			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -201,6 +282,8 @@ static func _soul(box: VBoxContainer, x: Dictionary, foreign: bool) -> void:
 			_note(box, "یک راز", "هنوز نمی‌دانی چه جور آدمی است. بعد از دو نبرد معلوم می‌شود.", UI.MUTED)
 	for id: String in x["abil"]:
 		_note(box, "فن: " + str(c["abilities"][id]["name"]), c["abilities"][id]["desc"], UI.BLUE)
+	for id: String in x.get("marks", []):
+		_note(box, "نشان شکار: " + str(c["marks"][id]["name"]), c["marks"][id]["desc"], UI.GOLD)
 	if foreign:
 		return
 	var g: Game = App.game

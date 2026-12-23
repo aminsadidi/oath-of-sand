@@ -36,7 +36,8 @@ func _run() -> void:
 	await _shot("3_quit")
 	_m.close()
 	HomePage._open(_m, g.my_pair(), false)
-	await _shot("4_fight5", 3.4)
+	await _shot("4_vs", 1.2)
+	await _shot("4_fight5", 3.0)
 	var s: BattleScreen = _m.get_child(_m.get_child_count() - 1)
 	s.queue_free()
 	_m._frame.visible = true
@@ -70,5 +71,22 @@ func _run() -> void:
 		s._next()
 		s.arena.speed = 1.0
 		await _shot("b_wave2", 2.4)
-	print("wave ", b.wave, " cleared ", b.cleared, " units ", b.units.size(), " cards ", s._cards.size())
+	s.queue_free()
+	_m._frame.visible = true
+	g.s["league"] = 4
+	g.s["coins"] = 5000
+	g.s["shop"] = []
+	for k: int in 6:
+		g.s["shop"].append(Items.make(g.rng, 9000 + k, 4, "", k % 4))
+	_m.go("market")
+	await _shot("c_market")
+	MarketPage._look(_m, g.s["shop"][3])
+	await _shot("d_look")
+	_m.close()
+	_m.go("team")
+	await _shot("e_team")
+	_m.go("home")
+	HomePage._bouts(_m)
+	await _shot("f_bouts")
+	print("wave ", b.wave, " cleared ", b.cleared, " units ", b.units.size(), " shop ", g.s["shop"].size())
 	get_tree().quit()

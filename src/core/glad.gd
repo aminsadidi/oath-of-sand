@@ -44,6 +44,10 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
 	return g
 
 
+static func painted(face: String) -> bool:
+	return ResourceLoader.exists("res://assets/art/faces/%s.webp" % face)
+
+
 ## Which portrait fits this character (assets/art/faces/<nation>_<type>).
 static func _face(rng: Pcg32, g: Dictionary) -> String:
 	if g["woman"]:

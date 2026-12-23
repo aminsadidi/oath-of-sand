@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func _shot(n: String) -> void:
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.8).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, n])
 
