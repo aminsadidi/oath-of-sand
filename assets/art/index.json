@@ -1,6 +1,11 @@
 {
 "brand/icon": "inbox:199400:0",
+"faces/gaul_cunning": "inbox:159440:0",
 "faces/gaul_showman": "inbox:142924:0",
+"faces/german_brute": "inbox:187066:0",
+"faces/german_stoic": "inbox:130516:0",
+"faces/german_swift": "inbox:133368:0",
+"faces/german_veteran": "inbox:197894:0",
 "faces/nubian_veteran": "inbox:125704:0",
 "items/helmet_murmillo_t4": "inbox:134426:0",
 "items/sica_t1": "inbox:91242:0"

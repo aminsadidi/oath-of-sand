@@ -76,7 +76,7 @@ def main():
         if not found: bad["Drive"] = "folder is empty or not shared with the link"
     for path, tag, read in src:
         name = re.sub(r"\.(png|webp|jpe?g)$", "", path.replace("\\", "/"), flags=re.I)
-        if name == path or "candidates/" in path: continue
+        if name == path or re.search(r"(^|/)_?(candidates|rejected)/", path): continue
         key = next((k for k in wanted if name == k or name.endswith("/" + k)), None) or next((k for k in wanted if k.split("/")[1] == name.split("/")[-1]), None)
         if not key: bad[path] = "unknown name"; continue
         if seen.get(key) == tag and os.path.exists(f"{OUT}/{key}.webp") and "--force" not in sys.argv: continue

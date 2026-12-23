@@ -16,7 +16,7 @@ func _init() -> void:
 	for p: int in n:
 		var g: Game = Game.start("x", 0, 0, int(a[2]) + p)
 		for d: int in seasons * 10:
-			_play(g)
+			play(g)
 			g.end_day()
 			if real.size() <= p and g.s["glads"].any(func(x: Dictionary) -> bool: return x["gear"].has("weapon") and not Items.is_pit(x["gear"]["weapon"])):
 				real.append(d + 1)
@@ -33,7 +33,7 @@ func _init() -> void:
 	quit()
 
 
-func _play(g: Game) -> void:
+static func play(g: Game) -> void:
 	if not g.s["event"].is_empty():
 		g.choose_event(g.rng.range_int(0, 1))
 	for x: Dictionary in g.s["glads"].duplicate():

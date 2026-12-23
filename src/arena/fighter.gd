@@ -23,6 +23,9 @@ static var _mats: Dictionary = {}
 var anim: AnimationPlayer
 var parts: Dictionary = {}
 var look: Dictionary = {}
+var has_shield: bool = false
+var unarmed: bool = true
+var weapon: String = ""
 var _sock: Dictionary = {}
 
 
@@ -54,6 +57,9 @@ func _build(l: Dictionary, gear: Dictionary) -> void:
 
 ## Shows the given gear ({slot: item}) and hides everything else. Also used by the dressing screen.
 func wear(gear: Dictionary) -> void:
+	weapon = gear["weapon"]["type"] if gear.has("weapon") else ""
+	unarmed = weapon in ["", "wraps"]
+	has_shield = gear.has("off") and gear["off"]["type"] in SHIELDS
 	for n: String in parts:
 		parts[n].visible = n == "body"
 	for n: String in _sock:

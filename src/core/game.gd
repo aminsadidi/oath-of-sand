@@ -31,6 +31,7 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 		if i < 3:
 			n["talent"] = maxi(2, int(n["talent"]))
 		g._own_face(n, g.s["glads"])
+		g._own_name(n)
 		g.s["glads"].append(n)
 	g.s["items"].append(Items.make_pit(g.rng, g._id(), "stick"))
 	g.auto_lineup()
@@ -544,6 +545,15 @@ func repair_all() -> String:
 	return ""
 
 
+## Nobody the player meets has the name of one of the player's own people (while the nation has another name).
+func _own_name(g: Dictionary) -> void:
+	var used: Array = s["glads"].filter(func(o: Dictionary) -> bool: return o != g).map(func(o: Dictionary) -> String: return o["name"])
+	if g["name"] in used:
+		var free: Array = (DB.c()["nations"][g["nation"]]["f" if g["woman"] else "m"] as Array).filter(func(n: String) -> bool: return not (n in used))
+		if not free.is_empty():
+			g["name"] = Items.pick(rng, free)
+
+
 ## Two people in one school never share the same portrait while there is another one for them.
 func _own_face(g: Dictionary, among: Array) -> void:
 	var used: Array = among.map(func(o: Dictionary) -> String: return o["face"])
@@ -675,6 +685,8 @@ func _built() -> void:
 # ---------------------------------------------------------------- league
 
 func _new_season(carry: Array) -> void:
+	if not s.has("been"):
+		s["been"] = []
 	var names: Array = DB.c()["teams"].duplicate()
 	rng.shuffle(names)
 	s["teams"] = [_team(ME, s["school"], [])]
@@ -683,10 +695,20 @@ func _new_season(carry: Array) -> void:
 		names.erase(t["name"])
 	while s["teams"].size() < 10:
 		var gl: Array = []
-		var strength: int = 1 + s["teams"].size() / 4
+		# the fixture list meets the last team first: a new school starts against bare hands and works up
+		# every league is a little softer the first time the school arrives there
+		var late: int = 10 - s["teams"].size()
+		var strength: int = late / 4 if int(s["season"]) == 1 else 1 + late / 4
+		var soft: int = maxi(0, 6 - late) if int(s["season"]) == 1 else maxi(0, 15 - late) if not (tier() in s["been"]) else 0
 		for i: int in 4:
-			gl.append(Glad.make(rng, _id(), tier(), strength))
+			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
+			_own_name(n)
+			for st: String in Glad.STATS:
+				n[st] = maxi(6, int(n[st]) - soft)
+			gl.append(n)
 		s["teams"].append(_team(_id(), names.pop_back(), gl))
+	if not (tier() in s["been"]):
+		s["been"].append(tier())
 	s["fixtures"] = []
 	var ring: Array = range(1, 10)
 	for d: int in 9:
