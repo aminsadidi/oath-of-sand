@@ -104,3 +104,21 @@ func test_stories_go_on() -> void:
 	if ids.all(func(i: int) -> bool: return not g.glad(i).is_empty()):
 		assert_str(g.s["event"]["id"]).is_equal("debt2")
 		assert_int(g.s["event"]["rand"]).is_equal(ids[1])
+
+
+func test_saves_from_before_still_play() -> void:
+	var g: Game = Game.start("الف", 0, 0, 15)
+	for d: int in 5:
+		g.end_day()
+	var old: Dictionary = bytes_to_var(var_to_bytes(g.to_save()))
+	var s: Dictionary = old["s"] if old.has("s") else old
+	for k: String in ["seed", "did", "paid", "stat", "ach", "rival", "soon", "past_events", "best_league"]:
+		s.erase(k)
+	var n: Game = Game.from_save(old)
+	assert_int(Fate.goals(n).size()).is_equal(3)
+	assert_int(Fate.honours(n).size()).is_equal(Fate.HONOURS.size())
+	Fate.letter(n)
+	for d: int in Game.DAYS:
+		n.end_day()
+	assert_int(int(n.s["season"])).is_equal(2)
+	assert_bool(Fate.rival(n).is_empty()).is_false()
