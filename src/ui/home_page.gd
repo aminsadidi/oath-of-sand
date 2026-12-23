@@ -881,6 +881,21 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 
 static func _end(m: Main) -> void:
 	var g: Game = App.game
+	if m.has_meta("night"):
+		return
+	m.set_meta("night", true)
+	var dark: ColorRect = ColorRect.new()            # night falls while the others fight, one bout a frame
+	dark.color = Color(0.03, 0.02, 0.05, 0.0)
+	dark.mouse_filter = Control.MOUSE_FILTER_STOP
+	m.add_child(UI.full(dark))
+	m.create_tween().tween_property(dark, "color:a", 0.75, 0.25)
+	for p: Array in g.today().duplicate():
+		if not (0 in p) and not g.is_played(p):
+			await m.get_tree().process_frame
+			g.play_pair(p)
+	await m.get_tree().process_frame
+	dark.queue_free()
+	m.remove_meta("night")
 	g.end_day()
 	App.save()
 	var after: Callable = func() -> void: m.go("home")

@@ -694,7 +694,8 @@ func _sales() -> void:
 			continue
 		if pct(sale_chance(g, g["sale"])):
 			var net: int = int(g["sale"]) * 90 / 100
-			var t: Dictionary = Items.pick(rng, s["teams"].slice(1))
+			var buyers: Array = s["teams"].slice(1).filter(func(o: Dictionary) -> bool: return not o["glads"].any(func(x: Dictionary) -> bool: return x["face"] == g["face"]))
+			var t: Dictionary = Items.pick(rng, buyers if not buyers.is_empty() else s["teams"].slice(1))
 			_remove(g, "sold")
 			g.erase("sale")
 			g["former"] = ME

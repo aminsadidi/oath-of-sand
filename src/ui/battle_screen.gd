@@ -333,7 +333,14 @@ func _intro() -> void:
 		var side: int = me if k == 0 else 1 - me
 		var p: PanelContainer = UI.plate("panel_gold" if k == 0 else "panel_red", 22)
 		var c: VBoxContainer = UI.col(10)
-		c.add_child(Fx.title(b.teams[side]["name"], 50))
+		var id: int = int(b.teams[side]["id"])
+		var hr: HBoxContainer = UI.row(14)
+		hr.alignment = BoxContainer.ALIGNMENT_CENTER
+		hr.layout_direction = LAYOUT_DIRECTION_RTL
+		if App.game and (id == Game.ME or not Bots.find(App.game, id).is_empty()):
+			hr.add_child(Crest.make(Crest.mine() if id == Game.ME else Crest.of(b.teams[side]["name"]), 96))
+		hr.add_child(Fx.title(b.teams[side]["name"], 50))
+		c.add_child(hr)
 		var f: HBoxContainer = UI.row(8)
 		f.alignment = BoxContainer.ALIGNMENT_CENTER
 		var l: Array = b.units.filter(func(u: Battle.Unit) -> bool: return u.side == side)

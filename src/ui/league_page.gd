@@ -28,7 +28,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		elif m.sub["league"] == 3:
 			_road(m, box)
 		else:
-			_plan(box)
+			_plan(m, box)
 		return
 	var t: Array = g.table()
 	for i: int in t.size():
@@ -146,26 +146,28 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 		box.add_child(pn if l[i] == [0] else UI.tap(pn, func() -> void: _team(m, g.party(l[i][0] if l[i][0] != 0 else l[i][1]))))
 
 
-static func _plan(box: VBoxContainer) -> void:
+static func _plan(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	for d: int in range(1, Game.DAYS + 1):
 		var now: bool = d == int(g.s["sday"])
 		var past: bool = d < int(g.s["sday"])
 		var who: String = "جام حذفی"
 		var note: String = "تک‌به‌تک"
+		var foe: Dictionary = {}
 		if not g.is_cup(d):
 			for p: Array in g.s["fixtures"][g.round_of(d)]:
 				if 0 in p:
-					who = g.s["teams"][p[1 - p.find(0)]]["name"]
+					foe = g.s["teams"][p[1 - p.find(0)]]
+					who = foe["name"]
 			note = HomePage.versus(g.size_of(d))
 		var pn: PanelContainer = UI.panel(Color("3d2f14") if now else UI.PANEL.darkened(0.3) if past else UI.PANEL, 12)
 		var r: HBoxContainer = UI.row(12)
 		r.add_child(UI.label("روز %d" % d, 23, UI.GOLD if now else UI.MUTED, UI.BOLD))
-		r.add_child(UI.icon("trophy" if g.is_cup(d) else "sword", 40))
+		r.add_child(UI.icon("trophy", 50) if foe.is_empty() else badge(foe, 50))
 		r.add_child(UI.wrap(who, 24, UI.MUTED if past else UI.GOLD if g.is_cup(d) else UI.SAND, UI.BOLD))
 		r.add_child(UI.label(note, 21, UI.MUTED))
 		pn.add_child(r)
-		box.add_child(pn)
+		box.add_child(pn if foe.is_empty() else UI.tap(pn, func() -> void: _team(m, foe)))
 
 
 static func _flag(m: Main) -> void:

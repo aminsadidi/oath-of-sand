@@ -64,6 +64,7 @@ class Unit:
 var rng: Pcg32
 var teams: Array
 var units: Array[Unit] = []
+var _up: Array = [[] as Array[Unit], [] as Array[Unit]]     ## see alive()
 var tick: int = 0
 var round_no: int = 1
 var round_over: bool = false
@@ -201,12 +202,15 @@ func _side(s: int) -> Array[Unit]:
 	return r
 
 
+## Read only: the list is kept until somebody falls. Take a duplicate() to change it.
 func alive(s: int) -> Array[Unit]:
-	var r: Array[Unit] = []
-	for u: Unit in units:
-		if u.side == s and u.out == "":
-			r.append(u)
-	return r
+	if _up[s].is_empty():
+		var r: Array[Unit] = []
+		for u: Unit in units:
+			if u.side == s and u.out == "":
+				r.append(u)
+		_up[s] = r
+	return _up[s]
 
 
 func _e(type: String, a: int, b: int = -1, v: int = 0) -> void:
@@ -246,6 +250,7 @@ func next_round() -> void:
 		for s: int in gl.size():
 			var n: Unit = _unit(1, s, gl.size(), gl[s], {"target": ["near", "weak"][s % 2], "style": "aggr", "yield": 15, "row": "back"})
 			units.append(n)
+			_up[n.side] = [] as Array[Unit]
 			_team_mods(n)
 			_ev.append({"k": tick, "t": "enter", "a": n.i, "b": -1, "v": wave})
 	for u: Unit in units:
@@ -452,9 +457,11 @@ func step() -> Array:
 func _act(u: Unit) -> void:
 	u.cd -= float(u.d["speed"]) / 100.0
 	u.duo_cd -= 1
-	for k: String in ["stun", "net", "disarm", "wall", "scare"]:
-		if int(u.get(k)) > 0:
-			u.set(k, int(u.get(k)) - 1)
+	u.stun = u.stun - 1 if u.stun > 0 else u.stun
+	u.net = u.net - 1 if u.net > 0 else u.net
+	u.disarm = u.disarm - 1 if u.disarm > 0 else u.disarm
+	u.wall = u.wall - 1 if u.wall > 0 else u.wall
+	u.scare = u.scare - 1 if u.scare > 0 else u.scare
 	if u.bleed > 0.0:
 		var b: float = minf(u.bleed, u.max_hp * 0.004)
 		u.bleed -= b
@@ -695,6 +702,7 @@ func _hurt(t: Unit, dmg: float, by: Unit) -> void:
 
 func _leave(u: Unit, how: String, by: int) -> void:
 	u.out = how
+	_up[u.side] = [] as Array[Unit]
 	u.by = by
 	_e(how, u.i, by)
 	_check_end()

@@ -43,13 +43,7 @@ static func _shop(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var mp: PanelContainer = UI.plate("panel", 14)
 	var mr: HBoxContainer = UI.row(14)
-	var who: String = "res://assets/art/people/merchant.webp"
-	if ResourceLoader.exists(who):
-		var t: TextureRect = UI.icon("shop", 130)
-		t.texture = load(who)
-		mr.add_child(t)
-	else:
-		mr.add_child(UI.icon("shop", 104))
+	mr.add_child(UI.portrait({"face": "@merchant", "name": "ف"}, 126, UI.GOLD))
 	var mc: VBoxContainer = UI.col(2)
 	UI.grow(mc)
 	var hi: Array = ["«تازه از بارانداز رسیده. دست نزن، بخر!»", "«این یکی را یک قهرمان مرده پوشیده بود. خوش‌یمن است!»", "«برای تو؟ همان قیمت همیشگی. یعنی گران.»", "«زنگ نیست، خون خشک است. ارزش دارد!»"]
