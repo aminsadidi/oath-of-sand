@@ -31,6 +31,19 @@ func _ready() -> void:
 	m.sub["league"] = 3
 	m.go("league")
 	await _shot(out, "road")
+	LeaguePage._elsewhere(m, 1)
+	await _shot(out, "rome")
+	LeaguePage._team(m, {"id": Bots._of(g, 1)[0]["id"], "name": Bots._of(g, 1)[0]["name"], "glads": []})
+	await _shot(out, "account_rome")
+	m.close_all()
+	App.game = Game.start("لودوس شیر", 7, 2, 33)
+	for d: int in 7:
+		App.game.end_day()
+	m.sub["league"] = 0
+	m.go("league")
+	await _shot(out, "table")
+	LeaguePage._team(m, App.game.s["teams"][3])
+	await _shot(out, "account")
 	get_tree().quit()
 
 

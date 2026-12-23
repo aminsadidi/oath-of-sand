@@ -86,6 +86,10 @@ static func _prize(g: Game) -> void:
 	g.s["gems"] = int(g.s["gems"]) + GEMS[place - 1]
 	g.log_day("trophy", "جام تمام شد؛ جایگاه تو: %d از ۱۶. جایزه: %d سکه%s" % [place, coins, " و %d الماس" % GEMS[place - 1] if GEMS[place - 1] > 0 else ""])
 	g.news("جام «%s» به «%s» رسید." % [DB.c()["leagues"][int(g.s["league"]) - 1]["place"], g.party(g.s["cup"]["line"][0])["name"]])
+	var champ: Dictionary = Bots.find(g, int(g.party(g.s["cup"]["line"][0])["id"]))
+	if not champ.is_empty():
+		champ["cups"] += 1
+		Bots.note(g, champ, "جام را بالای سر برد!")
 	if place == 1:
 		g.s["cups"] = int(g.s.get("cups", 0)) + 1
 		g.s["fame"] = int(g.s["fame"]) + 15

@@ -36,7 +36,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		if m.sub["league"] == 1:
 			_cup(m, box)
 		elif m.sub["league"] == 3:
-			_road(box)
+			_road(m, box)
 		else:
 			_plan(box)
 		return
@@ -53,21 +53,23 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		r.add_child(badge(x, 58))
 		if Fate.is_rival(g, g.s["teams"].find(x)):
 			r.add_child(UI.icon("skull", 30))
-		r.add_child(UI.wrap(x["name"], 24, UI.GOLD if mine else UI.SAND, UI.BOLD))
+		var nm: VBoxContainer = UI.col(0)
+		UI.grow(nm)
+		nm.add_child(UI.wrap(x["name"], 24, UI.GOLD if mine else UI.SAND, UI.BOLD))
+		if not mine:
+			nm.add_child(UI.label(str(Bots.find(g, int(x["id"])).get("owner", "")), 18, UI.MUTED))
+		r.add_child(nm)
 		r.add_child(UI.label("%d برد  %d باخت" % [x["w"], x["l"]], 19, UI.MUTED))
 		var pt: Label = UI.bright(str(x["pts"]), 32, UI.GOLD, UI.TITLE)
 		pt.custom_minimum_size.x = 48
 		r.add_child(pt)
 		p.add_child(r)
-		if mine:
-			box.add_child(p)
-		else:
-			box.add_child(UI.tap(p, func() -> void: _team(m, x)))
+		box.add_child(UI.tap(p, func() -> void: _team(m, x)))
 	box.add_child(UI.wrap("دو تیم اول بالا می‌روند و دو تیم آخر پایین. روی هر تیم بزن تا گلادیاتورهایش را ببینی.", 20, UI.MUTED))
 
 
 ## All ten leagues, Rome on top, and how far the school has come.
-static func _road(box: VBoxContainer) -> void:
+static func _road(m: Main, box: VBoxContainer) -> void:
 	var s: Dictionary = App.game.s
 	var now: int = int(s["league"])
 	var best: int = mini(now, int(s.get("best_league", Game.LAST)))
@@ -105,8 +107,8 @@ static func _road(box: VBoxContainer) -> void:
 		all.add_child(strip)
 		all.add_child(r)
 		p.add_child(all)
-		box.add_child(p)
-	box.add_child(UI.wrap("در هر لیگ دو تیم اول یک پله بالا می‌روند. سلاح‌ها، جایزه‌ها و حریف‌ها هم با هر پله بهتر می‌شوند.", 20, UI.MUTED))
+		box.add_child(UI.tap(p, func() -> void: _elsewhere(m, i)))
+	box.add_child(UI.wrap("در هر لیگ دو تیم اول یک پله بالا می‌روند. سلاح‌ها، جایزه‌ها و حریف‌ها هم با هر پله بهتر می‌شوند. روی هر لیگ بزن تا جدولش را ببینی.", 20, UI.MUTED))
 
 
 ## The road of a cup: today's pairs, own place, prizes.
@@ -178,7 +180,11 @@ static func _plan(box: VBoxContainer) -> void:
 
 static func _team(m: Main, t: Dictionary) -> void:
 	var b: VBoxContainer = m.pop(t["name"])
-	for x: Dictionary in t["glads"]:
+	_account(b, t)
+	var people: Array = App.game.s["glads"] if int(t["id"]) == Game.ME else t["glads"]
+	if not people.is_empty():
+		b.add_child(Main.title("گلادیاتورها", "%d نفر" % people.size()))
+	for x: Dictionary in people:
 		var p: PanelContainer = UI.panel(UI.PANEL_2, 12)
 		var r: HBoxContainer = UI.row(12)
 		r.add_child(UI.portrait(x, 96))
@@ -189,3 +195,90 @@ static func _team(m: Main, t: Dictionary) -> void:
 		r.add_child(c)
 		p.add_child(r)
 		b.add_child(UI.tap(p, func() -> void: TeamPage.open(m, x, true)))
+
+
+## The account of a school, ours looks just the same: owner, honours, the road of the last seasons, latest doings.
+static func _account(box: VBoxContainer, t: Dictionary) -> void:
+	var g: Game = App.game
+	var s: Dictionary = g.s
+	var mine: bool = int(t["id"]) == Game.ME
+	var b: Dictionary = {}
+	if mine:
+		var h: Array = s.get("hist", [])
+		b = {"owner": "تو", "motto": "", "since": Bots.PAST + 1, "hist": h, "titles": s["titles"], "cups": s.get("cups", 0), "top": mini(int(s["league"]), int(s.get("best_league", Game.LAST))), "log": [], "lg": s["league"],
+			"w": int(s.get("stat", {}).get("wins", 0)), "l": -1, "met": []}
+	else:
+		b = Bots.find(g, int(t["id"]))
+	if b.is_empty():
+		return
+	var ws: int = int(s["world"]["ws"])
+	var r: HBoxContainer = UI.row(16)
+	r.add_child(badge({"id": t["id"], "name": t["name"], "glads": []}, 116))
+	var c: VBoxContainer = UI.col(2)
+	UI.grow(c)
+	c.add_child(UI.label("صاحب: %s" % b["owner"], 25, UI.GOLD, UI.BOLD))
+	var age: int = ws - int(b["since"])
+	c.add_child(UI.label("تازه به لیگ آمده" if age <= 0 else "از %d فصل پیش" % age, 20, UI.MUTED))
+	c.add_child(UI.label(DB.c()["leagues"][int(b["lg"]) - 1]["name"], 20, UI.SAND))
+	if b["motto"] != "":
+		c.add_child(UI.wrap("«%s»" % b["motto"], 21, UI.SAND))
+	r.add_child(c)
+	box.add_child(r)
+	var f: HFlowContainer = HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 8)
+	f.add_theme_constant_override("v_separation", 6)
+	if int(b["titles"]) > 0:
+		f.add_child(UI.chip("%d قهرمانی لیگ" % b["titles"], UI.PANEL_2, UI.GOLD))
+	if int(b["cups"]) > 0:
+		f.add_child(UI.chip("%d جام" % b["cups"], UI.PANEL_2, UI.GOLD))
+	f.add_child(UI.chip("%d برد" % (int(b["w"]) + (0 if mine else int(t.get("w", 0)))), UI.PANEL_2, UI.GREEN.lightened(0.35)))
+	if not mine:
+		f.add_child(UI.chip("%d باخت" % (int(b["l"]) + int(t.get("l", 0))), UI.PANEL_2, UI.RED.lightened(0.45)))
+	f.add_child(UI.chip("بهترین لیگ: %s" % DB.c()["leagues"][int(b["top"]) - 1]["name"], UI.PANEL_2, UI.SAND))
+	if not mine and int(b["met"][0]) + int(b["met"][1]) > 0:
+		f.add_child(UI.chip("رو در رو: تو %d، او %d" % [b["met"][0], b["met"][1]], UI.PANEL_2, UI.SAND))
+	box.add_child(f)
+	if not b["hist"].is_empty():
+		box.add_child(Main.title("فصل‌های قبل", ""))
+		for x: Array in b["hist"].slice(0, 5):
+			var h: HBoxContainer = UI.row(10)
+			h.add_child(UI.icon("trophy" if int(x[2]) == 1 else "laurel" if int(x[2]) == 2 else "league", 34))
+			var ago: int = ws - int(x[0])
+			h.add_child(UI.grow(UI.label("%s، رتبه‌ی %d" % [DB.c()["leagues"][int(x[1]) - 1]["name"], x[2]], 21, UI.GOLD if int(x[2]) == 1 else UI.SAND)))
+			h.add_child(UI.label("فصل قبل" if ago == 1 else "%d فصل پیش" % ago, 19, UI.MUTED))
+			box.add_child(h)
+	if not b["log"].is_empty():
+		box.add_child(Main.title("کارهای تازه", ""))
+		for x: Dictionary in b["log"].slice(0, 5):
+			var h: HBoxContainer = UI.row(10)
+			var ago: int = int(s["day"]) - int(x["day"])
+			h.add_child(UI.wrap(x["t"], 20, UI.SAND))
+			h.add_child(UI.label("امروز" if ago <= 0 else "دیروز" if ago == 1 else "%d روز پیش" % ago, 18, UI.MUTED))
+			box.add_child(h)
+
+
+## Another league as it stands today.
+static func _elsewhere(m: Main, lg: int) -> void:
+	var g: Game = App.game
+	if lg == int(g.s["league"]):
+		m.sub["league"] = 0
+		m.go("league")
+		return
+	var b: VBoxContainer = m.pop(DB.c()["leagues"][lg - 1]["name"])
+	var t: Array = Bots.standings(g, lg, g.round_of(int(g.s["sday"])))
+	for i: int in t.size():
+		var x: Dictionary = {"id": t[i]["id"], "name": t[i]["name"], "glads": Bots.find(g, int(t[i]["id"])).get("glads", []), "w": t[i]["w"], "l": t[i]["l"]}
+		var p: PanelContainer = UI.panel(UI.PANEL_2, 10)
+		var r: HBoxContainer = UI.row(12)
+		var n: Label = UI.bright(str(i + 1), 27, UI.GOLD if i < 2 else UI.MUTED, UI.TITLE)
+		n.custom_minimum_size.x = 34
+		r.add_child(n)
+		r.add_child(badge({"id": x["id"], "name": x["name"], "glads": []}, 50))
+		var c: VBoxContainer = UI.col(0)
+		UI.grow(c)
+		c.add_child(UI.label(x["name"], 23, UI.SAND, UI.BOLD))
+		c.add_child(UI.label(str(Bots.find(g, int(x["id"])).get("owner", "")), 18, UI.MUTED))
+		r.add_child(c)
+		r.add_child(UI.bright(str(t[i]["pts"]), 28, UI.GOLD, UI.TITLE))
+		p.add_child(r)
+		b.add_child(UI.tap(p, func() -> void: _team(m, x)))

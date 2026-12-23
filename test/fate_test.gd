@@ -76,11 +76,12 @@ func test_water_twice_only() -> void:
 
 
 func test_every_event_and_choice() -> void:
+	var fresh: Array = range(4).map(func(sd: int) -> PackedByteArray: return var_to_bytes(Game.start("الف", 0, 0, 700 + sd).to_save()))
 	var ids: Array = DB.events().map(func(e: Dictionary) -> String: return e["id"])
 	for e: Dictionary in DB.events():
 		for i: int in e["choices"].size():
 			for sd: int in 4:
-				var g: Game = Game.start("الف", 0, 0, 700 + sd)
+				var g: Game = Game.from_save(bytes_to_var(fresh[sd]))
 				g.s["coins"] = 5000
 				g.s["league"] = 10 - sd * 3
 				g.s["event"] = {"id": e["id"], "star": g.s["glads"][0]["id"], "rand": g.s["glads"][1]["id"], "rand2": g.s["glads"][2]["id"]}

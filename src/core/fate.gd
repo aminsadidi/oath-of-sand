@@ -151,23 +151,16 @@ static func is_rival(g: Game, idx: int) -> bool:
 	return not rival(g).is_empty() and idx < 10 and int(g.s["teams"][idx]["id"]) == int(rival(g)["team"])
 
 
-## Called with every new fixture list. In the first season he is met in the middle of it.
+## In the first season he is met in the middle of the calendar. Later Bots.neighbours brings him along.
 static func keep_rival(g: Game) -> void:
 	var t: Array = g.s["teams"]
 	if rival(g).is_empty():
 		var i: int = 5
-		g.s["rival"] = {"team": t[i]["id"], "name": t[i]["name"], "owner": OWNERS[_dice(g, 1, 5).range_int(0, OWNERS.size() - 1)], "face": "roman_cunning", "won": 0, "lost": 0}
-		return
-	var r: Dictionary = rival(g)
-	if t.any(func(x: Dictionary) -> bool: return int(x["id"]) == int(r["team"])):
-		return
-	for x: Dictionary in t:                       # his school bought its way into our league
-		if x["name"] == r["name"]:
-			r["team"] = x["id"]
-			return
-	t[9]["id"] = r["team"]
-	t[9]["name"] = r["name"]
-	g.news("%s هم به لیگ ما آمد. می‌گوید بدون تو حوصله‌اش سر می‌رود." % r["owner"])
+		var own: String = OWNERS[_dice(g, 1, 5).range_int(0, OWNERS.size() - 1)]
+		var b: Dictionary = Bots.find(g, int(t[i]["id"]))
+		if not b.is_empty():
+			b["owner"] = own
+		g.s["rival"] = {"team": t[i]["id"], "name": t[i]["name"], "owner": own, "face": "roman_cunning", "won": 0, "lost": 0}
 
 
 ## A letter from him this morning, or nothing.
