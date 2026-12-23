@@ -226,7 +226,12 @@ def rain():
 def dust():
     c = mat('dust', (.78, .50, .22), 0, .85)
     for k, (z, r, n) in enumerate(((.72, .82, 26), (.28, .60, 22), (-.12, .40, 18), (-.50, .24, 14), (-.85, .11, 10))): tube([(r * math.cos(t) + .12 * math.sin(k * 1.7), r * .55 * math.sin(t), z + .06 * t / 6.3) for t in [6.0 * i / n for i in range(n + 1)]], .13 - .012 * k, c)
-ICONS = dict(sun=sun, rain=rain, dust=dust, coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy)
+def water():
+    l = mat('skin', (.36, .15, .05), 0, .55, .45, 14); r = mat('rope', (.75, .55, .28), 0, .8, .4, 40)
+    lathe([(0, -.95), (.38, -.92), (.66, -.62), (.72, -.25), (.56, .14), (.28, .42), (.19, .60), (.24, .74), (0, .74)], l); ring(.22, .06, (0, 0, .52), r); cyl(.15, .24, (0, 0, .84), wood())
+    tube([(.62 * math.cos(t) + .12, -.1, .05 + .85 * math.sin(t)) for t in [math.radians(-10 + 115 * i / 16) for i in range(17)]], .05, r)
+    w = mat('drop', (.05, .35, .95), .1, .15, 0, 9, .15, coat=1); ball(.2, (-.62, -.5, -.62), w); cyl(.18, .34, (-.62, -.5, -.38), w, r2=.01)
+ICONS = dict(water=water, sun=sun, rain=rain, dust=dust, coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy)
 if WHAT == 'icons':
     for n in ICONS:
         if ONLY and n not in ONLY: continue

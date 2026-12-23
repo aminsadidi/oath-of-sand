@@ -77,6 +77,8 @@ var apples: Array = []               ## {for, x, y, fly}
 var thrown: int = 0
 var _ev: Array = []
 var _hour: int = 19
+var waters: int = 0
+var _late: Array = []
 var sky: String = "clear"            ## weather, see Fate.SKY
 var crits: Array[int] = [0, 0]
 
@@ -278,10 +280,15 @@ func add_cheer(side: int, amount: float) -> void:
 	cheer[side] = clampf(cheer[side] + amount, 0.0, 100.0)
 
 
-func give_water(side: int) -> void:
+## Skins of water from the stands, for a whole side: free, but earned by cheering and only twice a fight.
+func give_water(side: int) -> bool:
+	if waters >= 2 or winner >= 0 or round_over:
+		return false
+	waters += 1
 	for u: Unit in alive(side):
 		u.st = minf(float(u.d["stamina"]), u.st + 18.0)
-	_e("water", side)
+	_late.append({"k": tick, "t": "water", "a": side, "b": -1, "v": 0})
+	return true
 
 
 func apple_price() -> int:
@@ -362,6 +369,8 @@ func step() -> Array:
 	if round_over or winner >= 0:
 		return _ev
 	tick += 1
+	_ev.append_array(_late)      # what happened between two steps
+	_late.clear()
 	for s: int in 2:
 		cheer[s] = maxf(0.0, cheer[s] - 0.06)
 	_apples()

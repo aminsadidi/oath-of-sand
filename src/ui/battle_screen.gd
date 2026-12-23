@@ -18,6 +18,8 @@ var _sheet: Control
 var _dock: HBoxContainer
 var _cheer_cd: float = 0.0
 var _apple: Button
+var _water: Button
+var _thirst: int = 0                 ## cheers since the last skin of water
 var _aiming: bool = false
 var _stranger: int = -1              ## tick at which somebody else in the stands throws an apple
 
@@ -172,6 +174,9 @@ func _bottom() -> void:
 		_apple = UI.button("", _aim_apple, "red", 22, "gem")
 		_dock.add_child(UI.grow(_apple))
 		_label_apple()
+		_water = UI.button("آب", _pour, "dark", 22, "water")
+		_dock.add_child(UI.grow(_water))
+		_label_water()
 	_dock.add_child(UI.grow(UI.button("برو آخرش", arena.skip, "dark", 24)))
 	c.add_child(_dock)
 	var m: MarginContainer = UI.margin(c, 16, 24)
@@ -189,6 +194,27 @@ func _cheer_now() -> void:
 	App.sfx("cheer", -9.0, randf_range(0.95, 1.1))
 	b.add_cheer(me, 5.0)
 	arena._joy = maxf(arena._joy, 0.8)
+	if _water:
+		_thirst += 1
+		_label_water()
+
+
+# ------------------------------------------------------------------ water: ten cheers fill a skin for our side
+
+const SKIN: int = 10
+
+
+func _label_water() -> void:
+	_water.disabled = b.waters >= 2 or _thirst < SKIN
+	_water.text = "تمام" if b.waters >= 2 else "آب!" if _thirst >= SKIN else Fa.digits("%d/%d" % [_thirst, SKIN])
+
+
+func _pour() -> void:
+	if not b.give_water(me):
+		return
+	_thirst = 0
+	App.sfx("card_place", -6.0, 0.8)
+	_label_water()
 
 
 # ------------------------------------------------------------------ apples

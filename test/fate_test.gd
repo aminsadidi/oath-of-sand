@@ -63,3 +63,13 @@ func test_rival_follows_us_everywhere() -> void:
 	var r: Dictionary = Fate.rival(g)
 	assert_int(int(r["won"]) + int(r["lost"])).is_equal(met)
 	assert_int(letters).is_greater_equal(met)
+
+
+func test_water_twice_only() -> void:
+	var g: Game = Game.start("الف", 0, 0, 4)
+	var b: Battle = g.make_battle(g.my_pair())
+	b.open()
+	assert_bool(b.give_water(0)).is_true()
+	assert_bool(b.step().any(func(e: Dictionary) -> bool: return e["t"] == "water")).is_true()
+	assert_bool(b.give_water(0)).is_true()
+	assert_bool(b.give_water(0)).is_false()
