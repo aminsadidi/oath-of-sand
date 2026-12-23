@@ -28,6 +28,7 @@ jobs:
   apk:
     name: فایل نصبی
     needs: test
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container: { image: "barichello/godot-ci:4.8" }

@@ -5,7 +5,10 @@ extends RefCounted
 
 const ME: int = 1
 const HOURS: Array[int] = [12, 17, 19, 21, 23]
-const DAYS: int = 10
+## A season: l = league fight, c = cup fight. There is exactly one official fight every day.
+const CAL: Array[String] = ["l", "l", "c", "l", "l", "c", "l", "l", "c", "l", "l", "c", "l"]
+const DAYS: int = 13
+const MAX_SIDE: int = 5
 const MONEY: Array[int] = [100, 170, 270, 420, 650]
 const COST: Dictionary = {"camp": 8, "heal": 3, "shop": 5, "build": 6, "slot": 60}
 const WEAPONS: Array[String] = ["gladius", "spatha", "sica", "hasta", "trident", "axe", "mace", "pugio"]
@@ -20,7 +23,7 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 	var g: Game = Game.new()
 	g.rng = Pcg32.new(seed_value)
 	g.s = {
-		"v": 1, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": 5,
+		"v": 2, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": 5,
 		"coins": 120, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
 		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "stands": 0}, "work": {},
 		"trainers": [], "camp_slots": 1, "teams": [], "fixtures": [], "lineup": [], "orders": [], "played": [],
@@ -34,8 +37,8 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 		g._own_name(n)
 		g.s["glads"].append(n)
 	g.s["items"].append(Items.make_pit(g.rng, g._id(), "stick"))
-	g.auto_lineup()
 	g._new_season([])
+	g.auto_lineup()
 	g._morning()
 	g.news("مدرسه‌ی «%s» درهایش را باز کرد. شش تازه‌کار با دست خالی، یک تکه چوب و کلی رؤیا." % school)
 	return g
@@ -47,6 +50,10 @@ static func from_save(d: Dictionary) -> Game:
 	g.rng = Pcg32.new(1)
 	g.rng.state = d["rng"][0]
 	g.rng.inc = d["rng"][1]
+	if int(d["v"]) < 2:                 # older saves: same school, new calendar
+		d["v"] = 2
+		g._new_season([])
+		g.auto_lineup()
 	return g
 
 
@@ -121,33 +128,49 @@ func busy(g: Dictionary) -> String:
 
 
 func can_fight(g: Dictionary) -> bool:
-	return busy(g) == "" and int(g["energy"]) >= 15
+	return busy(g) == "" and int(g["energy"]) >= 15 and int(g.get("fought", 0)) != int(s["day"])
 
 
 func auto_lineup() -> void:
-	var l: Array = s["glads"].filter(can_fight)
-	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _fit(a) > _fit(b))
-	s["lineup"] = l.slice(0, 3).map(func(g: Dictionary) -> int: return g["id"])
-	while s["orders"].size() < 3:
+	while s["orders"].size() < MAX_SIDE:
 		s["orders"].append(DEFAULT_ORDER.duplicate())
+	s["lineup"] = []
+	fix_lineup()
 
 
 func _fit(g: Dictionary) -> int:
 	return Glad.power(g, int(s["build"]["smithy"])) * (60 + int(g["energy"]) * 4 / 10) / 100
 
 
-## Drops people who can no longer fight and fills the holes.
+## Makes the line-up as long as today's fight. People who cannot fight are replaced; 0 = a place left empty on purpose.
 func fix_lineup() -> void:
+	var n: int = size_today()
 	var keep: Array = []
-	for id: int in s["lineup"]:
-		var g: Dictionary = glad(id)
-		if not g.is_empty() and can_fight(g) and not (id in keep):
+	for id: int in s["lineup"].slice(0, n):
+		if id == 0:
+			keep.append(0)
+		elif not (id in keep) and not glad(id).is_empty() and can_fight(glad(id)):
 			keep.append(id)
 	var rest: Array = s["glads"].filter(func(g: Dictionary) -> bool: return can_fight(g) and not (g["id"] in keep))
 	rest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _fit(a) > _fit(b))
-	while keep.size() < 3 and not rest.is_empty():
+	while keep.size() < n and not rest.is_empty():
 		keep.append(rest.pop_front()["id"])
+	if keep.all(func(id: int) -> bool: return id == 0) and not rest.is_empty():
+		keep = [rest[0]["id"]] + keep.slice(1)
 	s["lineup"] = keep
+
+
+## Sent people only (without the empty places).
+func sent() -> Array:
+	return s["lineup"].filter(func(id: int) -> bool: return id != 0)
+
+
+## Puts somebody (or nobody: 0) on a place. The last fighter cannot be taken out; that is what giving up is for.
+func place(i: int, id: int) -> String:
+	if id == 0 and sent().size() <= 1:
+		return "دست‌کم یک نفر باید برود؛ وگرنه انصراف بده."
+	s["lineup"][i] = id
+	return ""
 
 
 func equip(g: Dictionary, item_id: int) -> String:
@@ -262,7 +285,7 @@ func _remove(g: Dictionary, why: String) -> void:
 	s["glads"].erase(g)
 	s["lineup"].erase(g["id"])
 	if why in ["dead", "freed", "trainer"]:
-		s["hall"].push_front({"why": why, "name": Glad.full_name(g), "nation": g["nation"], "face": g["face"], "flip": g["flip"], "woman": g["woman"], "scars": g["scars"], "wins": g["wins"], "losses": g["losses"], "kills": g["kills"], "day": s["day"], "season": s["season"], "age": g["age"]})
+		s["hall"].push_front({"why": why, "name": Glad.full_name(g), "nation": g["nation"], "face": g["face"], "flip": g["flip"], "woman": g["woman"], "scars": g["scars"], "wins": g["wins"], "losses": g["losses"], "kills": g["kills"], "day": s["day"], "season": s["season"], "age": g["age"], "marks": g.get("marks", [])})
 	for o: Dictionary in s["glads"]:
 		var b: int = bond(g["id"], o["id"])
 		if b >= 50 and why != "trainer":
@@ -700,7 +723,7 @@ func _new_season(carry: Array) -> void:
 		var late: int = 10 - s["teams"].size()
 		var strength: int = late / 4 if int(s["season"]) == 1 else 1 + late / 4
 		var soft: int = maxi(0, 6 - late) if int(s["season"]) == 1 else maxi(0, 15 - late) if not (tier() in s["been"]) else 0
-		for i: int in 4:
+		for i: int in 6:
 			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
 			_own_name(n)
 			for st: String in Glad.STATS:
@@ -709,6 +732,10 @@ func _new_season(carry: Array) -> void:
 		s["teams"].append(_team(_id(), names.pop_back(), gl))
 	if not (tier() in s["been"]):
 		s["been"].append(tier())
+	s["sizes"] = [2, 3, 2, 3, 4, 3, 2, 4, 3] if int(s["season"]) == 1 else [2, 2, 3, 3, 3, 4, 4, 5, 5]
+	if int(s["season"]) > 1:
+		rng.shuffle(s["sizes"])
+	s["quits"] = 0
 	s["fixtures"] = []
 	var ring: Array = range(1, 10)
 	for d: int in 9:
@@ -720,14 +747,38 @@ func _new_season(carry: Array) -> void:
 		ring.push_front(ring.pop_back())
 	s["sday"] = 1
 	s["played"] = []
+	Cup.draw(self)
 
 
 func _team(id: int, name: String, gl: Array) -> Dictionary:
 	return {"id": id, "name": name, "glads": gl, "w": 0, "l": 0, "pts": 0, "diff": 0}
 
 
+func is_cup(day: int = 0) -> bool:
+	return CAL[(day if day > 0 else int(s["sday"])) - 1] == "c"
+
+
+## Which league round a calendar day is (0-based), counted without the cup days.
+func round_of(day: int) -> int:
+	return CAL.slice(0, day - 1).count("l")
+
+
+## People a side in the fight of a day.
+func size_of(day: int) -> int:
+	return 1 if is_cup(day) else int(s["sizes"][round_of(day)])
+
+
+func size_today() -> int:
+	return size_of(int(s["sday"]))
+
+
 func today() -> Array:
-	return [] if int(s["sday"]) > 9 else s["fixtures"][int(s["sday"]) - 1]
+	return Cup.pairs(self) if is_cup() else s["fixtures"][round_of(int(s["sday"]))]
+
+
+## League team or free cup fighter.
+func party(idx: int) -> Dictionary:
+	return s["teams"][idx] if idx < 10 else s["cup"]["lone"][idx - 10]
 
 
 func my_pair() -> Array:
@@ -767,27 +818,64 @@ func rank_of(team_id: int) -> int:
 func side_team(idx: int) -> Dictionary:
 	if idx == 0:
 		fix_lineup()
-		return {"id": ME, "name": s["school"], "glads": s["lineup"].map(glad), "orders": s["orders"], "smithy": s["build"]["smithy"], "bonds": s["bonds"]}
-	var t: Dictionary = s["teams"][idx]
+		var gl: Array = []
+		var od: Array = []
+		for i: int in s["lineup"].size():
+			if int(s["lineup"][i]) != 0:
+				gl.append(glad(s["lineup"][i]))
+				od.append(s["orders"][i])
+		return {"id": ME, "name": s["school"], "glads": gl, "orders": od, "smithy": s["build"]["smithy"], "bonds": s["bonds"], "shame": 15 if int(s["day"]) <= int(s.get("shame", 0)) else 0}
+	var t: Dictionary = party(idx)
 	var l: Array = t["glads"].duplicate()
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Glad.power(a) * (100 if a["injury"].is_empty() else 70) > Glad.power(b) * (100 if b["injury"].is_empty() else 70))
+	l = l.slice(0, size_today())
 	var ord: Array = []
-	for i: int in 3:
-		var g: Dictionary = l[i]
-		ord.append({"target": ["near", "weak", "strong"][(int(t["id"]) + i) % 3], "style": ["bal", "aggr", "def"][(int(t["id"]) / 3 + i) % 3], "yield": 15, "row": "back" if g["cls"] in ["retiarius", "hoplomachus"] else "front"})
-	return {"id": t["id"], "name": t["name"], "glads": l.slice(0, 3), "orders": ord, "smithy": 0, "bonds": {}}
+	for i: int in l.size():
+		ord.append({"target": ["near", "weak", "strong"][(int(t["id"]) + i) % 3], "style": ["bal", "aggr", "def"][(int(t["id"]) / 3 + i) % 3], "yield": 15, "row": "back" if l[i]["cls"] in ["retiarius", "hoplomachus"] else "front"})
+	return {"id": t["id"], "name": t["name"], "glads": l, "orders": ord, "smithy": 0, "bonds": {}}
 
 
 ## The fight for a pair of today's fixtures. The same pair always gets the same seed.
 func make_battle(pair: Array) -> Battle:
 	var sd: int = int(s["season"]) * 100003 + int(s["day"]) * 1009 + int(pair[0]) * 31 + int(pair[1])
-	return Battle.new(side_team(pair[0]), side_team(pair[1]), sd, {"hour": hour_of(pair)})
+	return Battle.new(side_team(pair[0]), side_team(pair[1]), sd, {"hour": hour_of(pair), "size": size_today()})
 
 
-## Fewer than three fit fighters means a lost match.
+## Nobody fit to fight means giving up.
 func can_field() -> bool:
 	fix_lineup()
-	return s["lineup"].size() == 3
+	return not sent().is_empty()
+
+
+## What giving up costs, for the warning on the screen.
+func quit_fine() -> int:
+	return mini(int(s["coins"]), money(60))
+
+
+## Giving up today's fight: nobody bleeds, but the name of the school does. The third time in a season means relegation.
+func give_up() -> void:
+	var pair: Array = my_pair()
+	if is_played(pair):
+		return
+	var me: int = pair.find(0)
+	if not is_cup():
+		var o: Dictionary = s["teams"][pair[1 - me]]
+		s["teams"][0]["l"] += 1
+		s["teams"][0]["diff"] -= size_today()
+		o["w"] += 1
+		o["pts"] += 3
+		o["diff"] += size_today()
+	s["played"].append({"pair": pair, "winner": 1 - me, "dead": [], "quit": true})
+	s["coins"] = int(s["coins"]) - quit_fine()
+	s["fame"] = maxi(0, int(s["fame"]) - 14)
+	s["shame"] = int(s["day"]) + 3
+	s["quits"] = int(s.get("quits", 0)) + 1
+	for g: Dictionary in s["glads"]:
+		change(g, "morale", -14)
+		change(g, "loyalty", -7)
+		change(g, "pop", -4)
+	news("«%s» در را باز نکرد و به میدان نیامد. مردم جلوی مدرسه تخم‌مرغ پرت کردند." % s["school"])
+	log_day("skull", "از نبرد انصراف دادی: شهرت، روحیه، وفاداری و محبوبیت همه افتاد." + (" این سومین بار است؛ آخر فصل سقوط می‌کنی." if int(s["quits"]) == 3 else ""))
 
 
 ## Chance in percent. The infirmary helps own people, and the crowd is gentle with a school in its first season.
@@ -817,13 +905,15 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 	var out: Dictionary = {"win": false, "coins": 0, "notes": []}
 	var res: Dictionary = b.result()
 	for side: int in 2:
-		var t: Dictionary = s["teams"][pair[side]]
+		var t: Dictionary = party(pair[side])
 		var won: bool = b.winner == side
-		t["w" if won else "l"] += 1
-		t["pts"] += 3 if won else 0
+		if not is_cup():
+			t["w" if won else "l"] += 1
+			t["pts"] += 3 if won else 0
 		for u: Battle.Unit in b.units:
 			if u.side == side:
-				t["diff"] += 1 if u.out == "" else -1
+				if not is_cup():
+					t["diff"] += 1 if u.out == "" else -1
 				_after_fight(u, b, won, u.i in dead, pair[side] == 0, out["notes"])
 	s["played"].append({"pair": pair, "winner": b.winner, "dead": dead.map(func(i: int) -> String: return b.units[i].g["name"])})
 	for i: int in dead:
@@ -833,7 +923,7 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 		if pair[u.side] == 0:
 			_remove(u.g, "dead")
 		else:
-			var team: Dictionary = s["teams"][pair[u.side]]
+			var team: Dictionary = party(pair[u.side])
 			team["glads"].erase(u.g)
 			team["glads"].append(Glad.make(rng, _id(), tier(), 2))
 	if 0 in pair:
@@ -844,14 +934,18 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 	return out
 
 
-func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, notes: Array) -> void:
+func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, notes: Array, official: bool = true) -> void:
 	var g: Dictionary = u.g
 	g.erase("weak")
-	g["wins" if won else "losses"] += 1
+	g["fought"] = s["day"]
+	if official:
+		g["wins" if won else "losses"] += 1
 	for v: Battle.Unit in b.units:
 		if v.side != u.side and v.out == "down" and v.by == u.i:
 			g["kills"] += 1
 	var pop: int = (5 if won else 1) + u.saves * 2 + (2 if u.out == "" else 0) + (-3 if u.out == "yield" else 0) + (3 if Glad.has(g, "noble") else 0)
+	if not official:
+		pop = mini(0, pop)
 	if pop > 0:
 		pop = pop * (100 + int(u.d["pop"]) + (100 if Glad.has(g, "fame") else 0) + (50 if Glad.has(g, "showman") else 0)) / 100
 	change(g, "pop", pop)
@@ -870,7 +964,7 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 	change(g, "loyalty", (3 if won else 0) + (2 if won and g["wish"] in ["fame", "glory"] else 0))
 	g["bench"] = -1
 	g["off_habit"] = maxi(0, int(g["off_habit"]) - 1)
-	if not won and not (int(b.teams[1 - u.side]["id"]) in g["lost_to"]):
+	if official and not won and not (int(b.teams[1 - u.side]["id"]) in g["lost_to"]):
 		g["lost_to"].append(b.teams[1 - u.side]["id"])
 	for id: String in g["traits"]:
 		if not (id in g["seen"]) and int(g["wins"]) + int(g["losses"]) >= 2:
@@ -888,10 +982,10 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 		g["nick"] = "%s %s" % [Items.pick(rng, DB.c()["nicknames"]), DB.c()["leagues"][int(s["league"]) - 1]["place"]]
 		notes.append("مردم به %s لقب «%s» دادند!" % [g["name"], g["nick"]])
 		news("نام تازه‌ای روی دیوارها نوشته‌اند: %s." % Glad.full_name(g))
-	if won and Glad.has(g, "reveler"):
+	if official and won and Glad.has(g, "reveler"):
 		g["sulk"] = 2
 		notes.append("%s جشن می‌خواهد (پاداش بده)، وگرنه دو روز تمرین نمی‌کند." % g["name"])
-	if won and Glad.has(g, "thief") and pct(25):
+	if official and won and Glad.has(g, "thief") and pct(25):
 		var it: Dictionary = Items.make(rng, _id(), tier())
 		s["items"].append(it)
 		notes.append("%s «پیدا کرده»: %s." % [g["name"], Items.name(it)])
@@ -899,7 +993,7 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 
 func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
 	var win: bool = out["win"]
-	var c: int = money(135 if win else 70) + int(s["fame"]) / 2
+	var c: int = money(135 if win else 70) * (100 if is_cup() else 80 + size_today() * 10) / 100 + int(s["fame"]) / 2
 	s["coins"] += c
 	s["fame"] = maxi(0, int(s["fame"]) + (6 if win else -1))
 	out["coins"] = c
@@ -911,7 +1005,7 @@ func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
 		for j: int in range(i + 1, trio.size()):
 			var by: int = (6 if win else 1) + 8 * (int(trio[i].saves) + int(trio[j].saves))
 			add_bond(trio[i].g, trio[j].g, by)
-	var foe: String = s["teams"][pair[1 - me]]["name"]
+	var foe: String = party(pair[1 - me])["name"]
 	news(("«%s» «%s» را شکست داد!" if win else "«%s» به «%s» باخت.") % [s["school"], foe])
 
 
@@ -919,15 +1013,7 @@ func play_pair(pair: Array) -> Dictionary:
 	if is_played(pair):
 		return {}
 	if 0 in pair and not can_field():
-		var me: int = pair.find(0)
-		s["teams"][0]["l"] += 1
-		s["teams"][0]["diff"] -= 3
-		var o: Dictionary = s["teams"][pair[1 - me]]
-		o["w"] += 1
-		o["pts"] += 3
-		o["diff"] += 3
-		s["played"].append({"pair": pair, "winner": 1 - me, "dead": []})
-		log_day("skull", "سه نفر سرپا نداشتی؛ نبرد امروز باخت حساب شد.")
+		give_up()
 		return {"win": false, "coins": 0, "notes": [], "forfeit": true}
 	var b: Battle = make_battle(pair)
 	b.run_all()
@@ -952,7 +1038,7 @@ func step_done() -> bool:
 		0: return s["items"].size() + s["glads"].reduce(func(n: int, g: Dictionary) -> int: return n + g["gear"].size(), 0) >= 2
 		1: return s["glads"].any(func(g: Dictionary) -> bool: return not g["gear"].is_empty())
 		2: return s["glads"].any(func(g: Dictionary) -> bool: return g["train"] != "rest")
-		3: return int(s["teams"][0]["w"]) + int(s["teams"][0]["l"]) > 0 or int(s["season"]) > 1
+		3: return int(s["teams"][0]["w"]) + int(s["teams"][0]["l"]) > 0 or int(s["day"]) > 1
 		4: return int(s["day"]) > 1
 		5: return not s["work"].is_empty() or s["build"].values().any(func(v: int) -> bool: return v > 0)
 	return false
@@ -1080,6 +1166,8 @@ func end_day() -> void:
 					log_day("star", n)
 	_night()
 	_sales()
+	if is_cup():
+		Cup.advance(self)
 	if int(s["sday"]) >= DAYS:
 		_end_season()
 	else:
@@ -1095,7 +1183,8 @@ func end_day() -> void:
 		g["loyalty"] = 85
 		s["glads"].append(g)
 		log_day("star", "%s فراموشت نکرده: جوان بااستعدادی به نام %s را با یک نامه فرستاده." % [s["gift_from"], g["name"]])
-	fix_lineup()
+	s["top_fame"] = maxi(int(s["fame"]), int(s.get("top_fame", 0)))
+	auto_lineup()
 	_morning()
 
 
@@ -1119,6 +1208,12 @@ func _night() -> void:
 			_built()
 	for g: Dictionary in s["glads"].duplicate():
 		_night_of(g)
+	for t: Dictionary in s["teams"].slice(1):
+		for g: Dictionary in t["glads"]:
+			if not g["injury"].is_empty():
+				g["injury"]["days"] = int(g["injury"]["days"]) - 1
+				if int(g["injury"]["days"]) <= 0:
+					g["injury"] = {}
 	_night_bonds()
 
 
@@ -1201,9 +1296,9 @@ func _end_season() -> void:
 	s["gems"] += gems
 	s["coins"] += coins
 	var old: int = s["league"]
-	if me <= 2 and old > 1:
+	if me <= 2 and old > 1 and int(s.get("quits", 0)) < 3:
 		s["league"] = old - 1
-	elif me >= 9 and old < 5:
+	if (me >= 9 or int(s.get("quits", 0)) >= 3) and old < 5:
 		s["league"] = old + 1
 	if me == 1:
 		s["titles"] += 1

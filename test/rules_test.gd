@@ -14,7 +14,7 @@ func test_start_is_poor() -> void:
 	for x: Dictionary in g.s["glads"]:
 		assert_bool(x["gear"].is_empty()).is_true()
 	assert_int(g.s["items"].size()).is_equal(1)
-	assert_int(g.s["lineup"].size()).is_equal(3)
+	assert_int(g.s["lineup"].size()).is_equal(g.size_today())
 	assert_int(g.s["teams"].size()).is_equal(10)
 
 
@@ -87,7 +87,7 @@ func test_rare_weapon_must_be_earned() -> void:
 func test_two_seasons_stay_sane_and_save() -> void:
 	for sd: int in 3:
 		var g: Game = Game.start("الف", 0, 0, 40 + sd)
-		for d: int in 20:
+		for d: int in Game.DAYS * 2:
 			_play_day(g)
 			assert_int(g.s["coins"]).is_greater_equal(0)
 			assert_int(g.s["teams"].size()).is_equal(10)
@@ -108,7 +108,7 @@ func test_first_season_is_gentler() -> void:
 	b.run_all()
 	for u: Battle.Unit in b.units:
 		assert_int(g.death_risk(b, u)).is_between(0, 45)
-	assert_int(int(g.s["teams"][9]["glads"].size())).is_equal(4)
+	assert_int(int(g.s["teams"][9]["glads"].size())).is_equal(6)
 
 
 func test_apple() -> void:
@@ -121,8 +121,8 @@ func test_apple() -> void:
 		for k: int in 70:
 			b.step()
 		assert_int(b.apple_price()).is_equal(2)
-		assert_str(b.throw_apple(i % 6)).is_empty()
-		assert_str(b.throw_apple(i % 6)).is_not_empty()      # one at a time
+		assert_str(b.throw_apple(i % b.units.size())).is_empty()
+		assert_str(b.throw_apple(i % b.units.size())).is_not_empty()      # one at a time
 		assert_int(b.apple_price()).is_equal(3)
 		while b.winner < 0:
 			for e: Dictionary in b.step():
@@ -134,3 +134,95 @@ func test_apple() -> void:
 		assert_str(b.throw_apple(0)).is_not_empty()          # not after the end
 	assert_bool(seen.has("apple_take")).is_true()
 	assert_bool(seen.has("apple_eaten")).is_true()
+
+
+func test_one_official_fight_every_day() -> void:
+	var g: Game = Game.start("الف", 0, 0, 31)
+	var l: int = 0
+	for d: int in Game.DAYS:
+		assert_int(g.my_pair().size()).is_equal(2)
+		assert_int(g.today().size()).is_equal(8 if g.is_cup() else 5)
+		assert_int(g.size_today()).is_between(1, 5)
+		l += 0 if g.is_cup() else 1
+		_play_day(g)
+	assert_int(l).is_equal(9)
+	assert_int(g.s["season"]).is_equal(2)
+
+
+func test_cup_places_everybody() -> void:
+	var g: Game = Game.start("الف", 0, 0, 77)
+	while g.s["season"] == 1 and int(g.s["cup"]["round"]) < 4:
+		if g.is_cup():
+			var seen: Dictionary = {}
+			for p: Array in g.today():
+				seen[p[0]] = true
+				seen[p[1]] = true
+			assert_int(seen.size()).is_equal(16)
+			var b: Battle = g.make_battle(g.my_pair())
+			assert_int(b.units.size()).is_equal(2)
+		_play_day(g)
+	var line: Array = g.s["cup"]["line"].duplicate()
+	line.sort()
+	assert_array(line).is_equal(range(16))
+	assert_int(g.s["cup"]["place"]).is_between(1, 16)
+
+
+func test_sending_fewer_gives_nothing() -> void:
+	var g: Game = Game.start("الف", 0, 0, 5)
+	g.s["sizes"][0] = 4
+	g.auto_lineup()
+	assert_int(g.sent().size()).is_equal(4)
+	for i: int in 3:
+		assert_str(g.place(i, 0)).is_empty()
+	assert_str(g.place(3, 0)).is_not_empty()
+	var b: Battle = g.make_battle(g.my_pair())
+	var me: int = g.my_pair().find(0)
+	assert_int(b.alive(me).size()).is_equal(1)
+	assert_int(b.alive(1 - me).size()).is_equal(4)
+	assert_bool(b.short[me]).is_true()
+
+
+func test_giving_up_hurts() -> void:
+	var g: Game = Game.start("الف", 0, 0, 5)
+	g.s["fame"] = 50
+	var before: int = g.s["glads"].size()
+	var mood: int = g.s["glads"].reduce(func(n: int, x: Dictionary) -> int: return n + int(x["morale"]) + int(x["loyalty"]), 0)
+	g.give_up()
+	assert_bool(g.is_played(g.my_pair())).is_true()
+	assert_int(g.s["glads"].size()).is_equal(before)
+	assert_int(g.s["fame"]).is_equal(36)
+	assert_int(g.s["glads"].reduce(func(n: int, x: Dictionary) -> int: return n + int(x["morale"]) + int(x["loyalty"]), 0)).is_less(mood - 60)
+	g.s["quits"] = 3
+	g.s["league"] = 3
+	g.s["teams"][0]["pts"] = 99
+	while int(g.s["season"]) == 1:
+		_play_day(g)
+	assert_int(g.s["league"]).is_equal(4)
+
+
+func test_every_bout() -> void:
+	for d: Dictionary in Bout.list():
+		var g: Game = Game.start("الف", 0, 0, 60)
+		assert_bool(Bout.open(g, d)).is_equal(int(d["fame"]) == 0)
+		var free: Array = Bout.ready(g)
+		assert_int(free.size()).is_equal(4)
+		for x: Dictionary in g.s["glads"]:
+			for st: String in Glad.STATS:
+				x[st] = 80
+		var b: Battle = Bout.battle(g, d, free.slice(0, 2), free.slice(2, 4))
+		b.run_all()
+		if b.winner == 0 and d["id"] != "own":
+			assert_int(b.cleared).is_equal(d["waves"].size())
+		var r: Dictionary = Bout.apply(g, d, b, g.verdict(b))
+		assert_bool(r.is_empty()).is_false()
+		assert_bool(Bout.apply(g, d, b, []).is_empty()).is_true()      # once a day
+		assert_int(Bout.ready(g).size()).is_less_equal(2 if d["id"] != "own" else 0)
+
+
+func test_wooden_swords_kill_nobody() -> void:
+	var g: Game = Game.start("الف", 0, 0, 61)
+	var l: Array = Bout.ready(g)
+	for sd: int in 10:
+		var b: Battle = Bout.battle(g, Bout.list()[0], [l[0]], [l[1]], true)
+		b.run_all()
+		assert_array(g.verdict(b)).is_empty()

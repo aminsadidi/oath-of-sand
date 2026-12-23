@@ -1,6 +1,6 @@
 class_name Battle
 extends RefCounted
-## One 3v3 fight, advanced 0.1 second at a time with step(). Same seed and same inputs give the same fight.
+## One fight of 1 to 5 people a side, or against waves of animals or fighters, advanced 0.1 second at a time with step(). Same seed and same inputs give the same fight.
 ## Whoever shows the fight reads `units` and the events returned by step(); the rules never wait for the screen.
 
 const W: float = 160.0
@@ -61,44 +61,56 @@ var tick: int = 0
 var round_no: int = 1
 var round_over: bool = false
 var winner: int = -1
-var friendly: bool = false
+var wooden: bool = false             ## wooden swords: nobody dies
+var size: int = 3                    ## people a side this fight was announced for
+var short: Array[bool] = [false, false]  ## came with fewer people than announced: no bonus for being alone
+var waves: Array = []                ## later groups of side 1; each comes when the one before is beaten
+var wave: int = 1
+var cleared: int = 0
+var last_round: int = ROUNDS
+var _until: int = ROUND_TICKS
 var cheer: Array[float] = [0.0, 0.0]
 var used_orders: Array = [{}, {}]
 var focus: Array[int] = [-1, -1]
 var apples: Array = []               ## {for, x, y, fly}
 var thrown: int = 0
 var _ev: Array = []
+var _hour: int = 19
 
 
-## team: {id, name, glads:[3], orders:[3], smithy, bonds:{}}
+## team: {id, name, glads:[1..5], orders:[same], smithy, bonds:{}, shame}. opts: hour, size, waves:[[glads]], wooden
 func _init(a: Dictionary, b: Dictionary, seed_value: int, opts: Dictionary = {}) -> void:
 	rng = Pcg32.new(seed_value)
 	teams = [a, b]
-	friendly = opts.get("friendly", false)
-	var hour: int = opts.get("hour", 19)
+	wooden = opts.get("wooden", false)
+	size = opts.get("size", maxi(a["glads"].size(), b["glads"].size()))
+	waves = opts.get("waves", [])
+	last_round = ROUNDS + waves.size() * 2
+	_hour = opts.get("hour", 19)
 	for side: int in 2:
 		var gl: Array = teams[side]["glads"]
+		short[side] = waves.is_empty() and gl.size() < size
 		for s: int in gl.size():
-			units.append(_unit(side, s, gl[s], teams[side]["orders"][s], int(teams[side].get("smithy", 0)), hour))
+			units.append(_unit(side, s, gl.size(), gl[s], teams[side]["orders"][s]))
 		var pop: int = 0
 		for g: Dictionary in gl:
 			pop += int(g["pop"])
-		cheer[side] = minf(45.0, 10.0 + pop / 6.0)
+		cheer[side] = maxf(0.0, minf(45.0, 10.0 + pop * 3.0 / maxi(3, size) / 6.0) - float(teams[side].get("shame", 0)))
 	for u: Unit in units:
 		_team_mods(u)
 
 
-func _unit(side: int, slot: int, g: Dictionary, ord: Dictionary, smithy: int, hour: int) -> Unit:
+func _unit(side: int, slot: int, count: int, g: Dictionary, ord: Dictionary) -> Unit:
 	var u: Unit = Unit.new()
 	u.i = units.size()
 	u.side = side
 	u.slot = slot
 	u.g = g
-	u.d = Glad.derive(g, smithy)
+	u.d = Glad.derive(g, int(teams[side].get("smithy", 0)))
 	u.ord = ord
 	var front: float = 26.0 if ord.get("row", "front") == "front" else 10.0
 	u.x = front if side == 0 else W - front
-	u.y = 18.0 + 30.0 * slot
+	u.y = H / 2.0 + (slot - (count - 1) / 2.0) * minf(30.0, 76.0 / maxi(1, count - 1))
 	u.max_hp = u.d["hp"]
 	u.hp = u.max_hp
 	u.st = float(u.d["stamina"]) * (0.6 + 0.4 * float(g["energy"]) / 100.0)
@@ -107,7 +119,7 @@ func _unit(side: int, slot: int, g: Dictionary, ord: Dictionary, smithy: int, ho
 		u.ab[a] = rng.range_int(20, 90)
 	u.mult = 1.0 + (float(g["morale"]) - 60.0) / 500.0 - maxf(0.0, 50.0 - float(g["energy"])) / 250.0
 	if Glad.has(g, "night"):
-		u.mult += 0.12 if hour >= 19 else -0.08
+		u.mult += 0.12 if _hour >= 19 else -0.08
 	if Glad.has(g, "omen"):
 		u.mult += 0.10 * int(g["omen"])
 	if g.get("weak", false):
@@ -116,7 +128,9 @@ func _unit(side: int, slot: int, g: Dictionary, ord: Dictionary, smithy: int, ho
 
 
 func _team_mods(u: Unit) -> void:
-	var foes: Array[Unit] = _side(1 - u.side)
+	var foes: Array[Unit] = _side(1 - u.side).filter(func(f: Unit) -> bool: return f.out == "")
+	if foes.is_empty() or u.g.has("beast"):
+		return
 	var mine: int = Glad.power(u.g)
 	for f: Unit in foes:
 		if Glad.has(f.g, "muscle"):
@@ -189,13 +203,32 @@ func open() -> Array:
 	return _ev
 
 
+## True when the group in the arena is beaten and another one waits behind the gate.
+func wave_won() -> bool:
+	return winner < 0 and round_over and not waves.is_empty() and alive(1).is_empty()
+
+
 func next_round() -> void:
 	round_no += 1
 	round_over = false
+	_until = tick + ROUND_TICKS
+	if wave_won_next():
+		var gl: Array = waves.pop_front()
+		wave += 1
+		teams[1]["glads"] = teams[1]["glads"] + gl
+		for s: int in gl.size():
+			var n: Unit = _unit(1, s, gl.size(), gl[s], {"target": ["near", "weak"][s % 2], "style": "aggr", "yield": 15, "row": "back"})
+			units.append(n)
+			_team_mods(n)
+			_ev.append({"k": tick, "t": "enter", "a": n.i, "b": -1, "v": wave})
 	for u: Unit in units:
 		if u.out == "":
 			u.st = minf(float(u.d["stamina"]), u.st + float(u.d["stamina"]) * 0.35)
 			u.bleed = 0.0
+
+
+func wave_won_next() -> bool:
+	return not waves.is_empty() and alive(1).is_empty()
 
 
 ## The owner's orders between rounds. Each kind works once per fight.
@@ -244,6 +277,8 @@ func apple_price() -> int:
 func throw_apple(to: int) -> String:
 	if winner >= 0 or round_over:
 		return "الان نمی‌شود."
+	if units[to].g.has("beast"):
+		return "حیوان‌ها سیب نمی‌خورند!"
 	if thrown >= APPLE_PRICE.size():
 		return "نگهبان‌ها دیگر نمی‌گذارند چیزی پرت کنی."
 	var u: Unit = units[to]
@@ -304,7 +339,7 @@ func _fetch(u: Unit) -> bool:
 
 
 func _never_yields(u: Unit) -> bool:
-	return Glad.has(u.g, "oath") or Glad.has(u.g, "blood") or int(u.g["loyalty"]) < 15
+	return u.g.has("beast") or Glad.has(u.g, "oath") or Glad.has(u.g, "blood") or int(u.g["loyalty"]) < 15
 
 
 func step() -> Array:
@@ -318,11 +353,11 @@ func step() -> Array:
 	var start: int = tick % units.size()
 	for n: int in units.size():
 		var u: Unit = units[(start + n) % units.size()]
-		if u.out == "" and winner < 0:
+		if u.out == "" and winner < 0 and not round_over:
 			_act(u)
-	if winner < 0 and tick >= ROUND_TICKS * round_no:
+	if winner < 0 and not round_over and tick >= _until:
 		round_over = true
-		if round_no >= ROUNDS:
+		if round_no >= last_round:
 			_judge()
 	return _ev
 
@@ -486,14 +521,16 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 			return
 	var dmg: float = float(u.d["dmg"]) * power * u.mult * float(rng.range_int(82, 118)) / 100.0
 	var classes: Dictionary = DB.c()["classes"]
-	if classes[u.g["cls"]]["beats"] == t.g["cls"]:
+	if u.g.has("beast") or t.g.has("beast"):
+		pass
+	elif classes[u.g["cls"]]["beats"] == t.g["cls"]:
 		dmg *= 1.14
 	elif classes[t.g["cls"]]["beats"] == u.g["cls"]:
 		dmg *= 0.92
 	match str(u.ord.get("style", "bal")):
 		"aggr": dmg *= 1.09
 		"def": dmg *= 0.90
-	if Glad.has(u.g, "loner") and alive(u.side).size() == 1:
+	if Glad.has(u.g, "loner") and alive(u.side).size() == 1 and size > 1 and not short[u.side]:
 		dmg *= 1.3
 	if Glad.has(t.g, "muscle"):
 		dmg *= 0.92
@@ -559,6 +596,12 @@ func _leave(u: Unit, how: String, by: int) -> void:
 
 
 func _check_end() -> void:
+	if winner < 0 and not round_over and alive(1).is_empty() and not alive(0).is_empty():
+		cleared += 1
+		if not waves.is_empty():
+			round_over = true
+			_e("wave_won", alive(0)[0].i, -1, cleared)
+			return
 	for s: int in 2:
 		if alive(s).is_empty() and winner < 0:
 			winner = 1 - s
@@ -635,7 +678,7 @@ func _move(u: Unit, tx: float, ty: float, amount: float) -> void:
 
 ## Chance (percent) that a beaten fighter dies. Yielding always saves a life.
 func death_chance(u: Unit, mercy: int = 0) -> int:
-	if friendly or u.out != "down":
+	if wooden or u.out != "down" or u.g.has("beast"):
 		return 0
 	if u.by >= 0 and Glad.has(units[u.by].g, "noble"):
 		return 0

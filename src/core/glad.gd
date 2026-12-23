@@ -38,6 +38,7 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1) -> Dictionary:
 		ab.erase("net_trap")
 	g["abil"] = ab.slice(0, 1 + (1 if rng.range_int(1, 100) <= tier * 12 else 0))
 	g["face"] = nation + "_" + _face(rng, g)
+	g["marks"] = []
 	if geared > 0:
 		_basic_gear(rng, g, tier, geared)
 	return g
@@ -121,8 +122,31 @@ static func potential(g: Dictionary) -> int:
 	return 45 + int(g["talent"]) * 11
 
 
+## An animal for the arena, in the same shape as a gladiator so that every screen can show it.
+static func beast(rng: Pcg32, id: int, kind: String, tier: int) -> Dictionary:
+	var d: Dictionary = DB.c()["beasts"][kind]
+	var k: int = TIER_STAT[tier - 1] * rng.range_int(94, 106) / 100
+	return {
+		"id": id, "beast": kind, "nation": "", "woman": false, "cls": "", "age": 5, "talent": 1, "name": d["name"], "nick": "", "face": "beast_" + kind, "flip": 0,
+		"energy": 100, "morale": 60, "loyalty": 100, "pop": 0, "traits": [], "seen": [], "abil": (d["abil"] as Array).duplicate(), "gear": {}, "injury": {}, "scars": 0,
+		"wins": 0, "losses": 0, "kills": 0, "lost_to": [], "former": 0, "omen": 0, "off_habit": 0, "habit": "", "wish": "",
+		"str": k * int(d["str"]) / 100, "agi": k * int(d["agi"]) / 100, "end": k * int(d["end"]) / 100, "skl": k * int(d["skl"]) / 100,
+	}
+
+
+static func _beast_numbers(g: Dictionary) -> Dictionary:
+	var b: Dictionary = DB.c()["beasts"][g["beast"]]
+	return {
+		"hp": (230 + int(g["end"]) * 7) * int(b["hp"]) / 100, "dmg": maxi(4, (int(g["str"]) * 6 + 40) * int(b["dmg"]) / 1000), "armor": int(g["end"]) * int(b["armor"]) / 100, "block": 0,
+		"dodge": int(b["dodge"]) + int(g["agi"]) / 8, "crit": int(b["crit"]), "speed": 100 + int(g["agi"]) / 4, "stamina": 140 + int(g["end"]), "reach": int(b["reach"]), "cd": int(b["cd"]),
+		"pierce": 10, "stun": int(b["stun"]), "bleed": int(b["bleed"]), "precise": 4, "survive": 0, "pop": 0, "antinet": 0, "net": 0,
+	}
+
+
 ## Fighting numbers shown on the card and used by the battle. Percent values are 0..100.
 static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
+	if g.has("beast"):
+		return _beast_numbers(g)
 	var c: Dictionary = DB.c()
 	var cd: Dictionary = c["classes"][g["cls"]]
 	var m: Dictionary = cd["mod"]
@@ -166,6 +190,15 @@ static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
 			for k: String in ["bleed", "pierce", "stun", "crit", "speed", "precise", "dodge", "stamina", "pop", "antinet", "block", "survive"]:
 				d[k] += int(pd.get(k, 0))
 	d["dodge"] = maxi(0, int(d["dodge"]) - maxi(0, weight - int(g["str"]) / 5))
+	for k: String in g.get("marks", []):                # trophies of the hunt
+		for v: String in c["marks"][k]["gives"]:
+			var by: int = c["marks"][k]["gives"][v]
+			if v == "dmg":
+				mult += by
+			elif v == "hp":
+				d["hp"] = int(d["hp"]) * (100 + by) / 100
+			else:
+				d[v] += by
 	for t: Array in [["oath", 8], ["rebel", 10], ["blood", 10]]:
 		if has(g, t[0]):
 			mult += t[1]
