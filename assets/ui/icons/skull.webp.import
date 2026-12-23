@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://205eysnsv478"
-path="res://.godot/imported/wolf_dog2Color.webp-658e9009d5e039392dcc816b983d8cc8.ctex"
+uid="uid://c7gblhy131mfu"
+path="res://.godot/imported/skull.webp-24cbd7011f99af896a7f715fbd6cd179.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "8cefb1f05e24c746315f6f50f1f378d5"
 }
 
 [deps]
 
-source_file="res://assets/arena/wolf_dog2Color.webp"
-dest_files=["res://.godot/imported/wolf_dog2Color.webp-658e9009d5e039392dcc816b983d8cc8.ctex"]
+source_file="res://assets/ui/icons/skull.webp"
+dest_files=["res://.godot/imported/skull.webp-24cbd7011f99af896a7f715fbd6cd179.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

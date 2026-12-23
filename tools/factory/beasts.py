@@ -1,171 +1,169 @@
-"""Wolf, bear and lion for the arena, all on one small skeleton with motions written here -> one light GLB each.
-python tools/factory/beasts.py <sources dir> <wolf|bear|lion> <out.glb>     (sources: tools/factory/fetch.sh, both CC0)
+"""Wolf, bear and lion for the arena: free textured models put on one small skeleton with motions written here -> one light GLB each.
+python tools/factory/beasts.py <sources dir> <wolf|bear|lion> <out.glb>     (sources: tools/factory/fetch.sh; authors in docs/THIRD_PARTY.md)
 The animals look along -Y in Blender, which is +Z in Godot like the fighters."""
-import bpy, sys, os, math, random
-from mathutils import Vector as V, Matrix, Quaternion as Q, noise
+import bpy, sys, os, math
+import numpy as np
+from mathutils import Vector as V, Matrix, Quaternion as Q
 SRC, KIND, OUT = os.path.abspath(sys.argv[1]), sys.argv[2], os.path.abspath(sys.argv[3])
-FILE = {'wolf': 'wolf/dog2.blend', 'lion': 'wolf/dog2.blend', 'bear': 'bear/Bear.blend'}[KIND]
-SIZE = {'wolf': .46, 'lion': .66, 'bear': .66}[KIND]
-bpy.ops.wm.open_mainfile(filepath=f'{SRC}/{FILE}', use_scripts=False)
-S = bpy.context.scene
-mesh = next(o for o in S.objects if o.type == 'MESH')
-old = {g.index: g.name for g in mesh.vertex_groups}
-me = mesh.data
-W = [[(old[g.group], g.weight) for g in v.groups if g.group in old] for v in me.vertices]
-me.transform(mesh.matrix_world)
-if KIND == 'bear': me.transform(Matrix.Translation((0, 0, .229)) @ Matrix.Rotation(math.pi, 4, 'Z'))
-mat = me.materials[0]
-me.materials.clear()
-new = bpy.data.objects.new('beast', me)
-for o in list(S.objects): bpy.data.objects.remove(o)
-for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-S.collection.objects.link(new); mesh = new
+SIZE = {'wolf': 1.12, 'lion': 1.62, 'bear': 1.55}[KIND]                # height in metres
+TAIL = {'wolf': 1, 'lion': .35, 'bear': 0}[KIND]
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{SRC}/{KIND}.glb'); S = bpy.context.scene
+arm0 = next((o for o in S.objects if o.type == 'ARMATURE'), None)
+if KIND == 'bear': arm0.data.pose_position = 'REST'; S.frame_set(74)
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+SKIP = {'wolf': ('5',), 'bear': ('Knee2L', 'Knee2R', 'KneefrontL', 'FrontKneeR'), 'lion': ()}[KIND]       # whiskers, loose knee plates
+parts = [o for o in S.objects if o.type == 'MESH' and not o.name.startswith('Icosph') and not any(o.name == k or (len(k) > 2 and o.name.startswith(k + '_')) for k in SKIP)]
+raw = []
+for o in parts:
+    m = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); m.transform(o.matrix_world); raw.append((o.name, m, {g.index: g.name for g in o.vertex_groups}))
+P = np.array([v.co for _, m, _ in raw for v in m.vertices]); lo, hi = P.min(0), P.max(0); K = 1 / (hi[2] - lo[2]); C = V(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
+if KIND == 'bear': C.x = lo[0] + .0; body = next(m for n, m, _ in raw if n == 'Object_7'); C.x = sum(v.co.x for v in body.vertices) / len(body.vertices)
+norm = lambda p: (V(p) - C) * K                                         # height 1, feet on 0, middle of the body on 0
+for _, m, _ in raw: m.transform(Matrix.Scale(K, 4) @ Matrix.Translation(-C))
+if KIND == 'lion':                   # the sculpt is split along its seams: close them, so no gap opens when it moves
+    import bmesh
+    for _, m, _ in raw: bm = bmesh.new(); bm.from_mesh(m); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0012); bm.to_mesh(m); bm.free()
+def fur(h, w, seed, long=9.):          # soft strands, seamless
+    r = np.random.default_rng(seed); f = np.fft.fft2(r.standard_normal((h, w))); y, x = np.fft.fftfreq(h)[:, None] * h, np.fft.fftfreq(w)[None] * w
+    n = np.real(np.fft.ifft2(f * np.exp(-(x / (w * .16)) ** 2 - (y * long / (h * .16)) ** 2) * (1 - np.exp(-(x * x + y * y) / 60)))); return np.clip(n / n.std() / 2.6, -1, 1)[..., None]
 
-# ---- joints: name: (parent, head, tail)
-if KIND == 'bear':
-    J = {'hip': (0, (0, 1.07, 1.75), (0, .2, 1.8)), 'spine': ('hip', (0, .2, 1.8), (0, -.5, 1.8)), 'chest': ('spine', (0, -.5, 1.8), (0, -1.3, 1.7)), 'neck': ('chest', (0, -1.3, 1.7), (0, -1.75, 1.5)), 'head': ('neck', (0, -1.75, 1.5), (0, -2.4, 1.1))}
-    legs = [('f', .6, 'chest', [(-.8, 1.65), (-.72, .97), (-.74, .53), (-1.2, .2)]), ('h', .6, 'hip', [(1.07, 1.45), (.95, .97), (1.13, .5), (.57, .2)])]
+# ---- joints: name: (parent, head, tail), and who moves which vertex of a model that came with a skin
+J, MAP = {}, {}
+def spine(hip, mid, chest, neck, head, nose, jaw, chin, t0=None, t1=None, t2=None):
+    J.update({'hip': (0, hip, mid), 'spine': ('hip', mid, chest), 'chest': ('spine', chest, neck), 'neck': ('chest', neck, head), 'head': ('neck', head, nose), 'jaw': ('head', jaw, chin)})
+    if t0: J.update({'tail1': ('hip', t0, t1), 'tail2': ('tail1', t1, t2)})
+def legs(f, h):
+    for pre, x, p, pts in (('f', f[0], 'chest', f[1]), ('h', h[0], 'hip', h[1])):
+        for side, sx in (('l', x), ('r', -x)):
+            for i, part in enumerate(('up', 'low', 'foot')): J[f'{pre}{side}_{part}'] = (p if i == 0 else f'{pre}{side}_{("up", "low")[i-1]}', (sx,) + pts[i], (sx,) + pts[i+1])
+if KIND == 'lion':
+    spine((0, .27, .60), (0, .10, .62), (0, -.10, .62), (0, -.27, .66), (0, -.45, .80), (0, -.63, .74), (0, -.50, .72), (0, -.61, .67), (0, .35, .62), (0, .44, .32), (0, .62, .13))
+    legs((.105, [(-.27, .54), (-.215, .37), (-.225, .11), (-.32, .02)]), (.10, [(.24, .55), (.17, .37), (.325, .20), (.24, .03)]))
+elif KIND == 'bear':
+    spine((0, .52, .66), (0, .25, .70), (0, -.02, .70), (0, -.22, .68), (0, -.47, .66), (0, -.79, .66), (0, -.55, .56), (0, -.70, .47))
+    legs((.235, [(-.20, .66), (-.02, .363), (.0, .10), (-.18, .02)]), (.235, [(.55, .60), (.50, .323), (.67, .09), (.47, .02)]))
+    for n in arm0.data.bones.keys():
+        t_ = n.split('_')[-1]; i = int(t_) if t_.isdigit() else 0; b = n[7:]
+        MAP[n] = ('hip' if any(k in b for k in ('Pelvis', 'Spine1', 'Tail', 'oint', 'Platform')) else 'spine' if any(k in b for k in ('Spine2', 'Spine3', 'Spine4')) else 'chest' if any(k in b for k in ('Spine', 'Ribcage')) else 'neck' if any(k in b for k in ('Neck1', 'Neck2', 'Neck3', 'Neck4')) else 'jaw' if 'HeadBone002' in b else 'head' if any(k in b for k in ('Neck5', 'Head')) else 0)
+        if not MAP[n]: pre = ('f' if i < 32 else 'h') + ('l' if (16 <= i <= 23 or 35 <= i <= 41) else 'r'); MAP[n] = pre + ('_up' if 'Leg1_' in b else '_low' if 'Leg2_' in b else '_foot')
 else:
-    J = {'hip': (0, (0, 1.12, 1.75), (0, .4, 1.92)), 'spine': ('hip', (0, .4, 1.92), (0, -.22, 1.89)), 'chest': ('spine', (0, -.22, 1.89), (0, -.8, 1.91)), 'neck': ('chest', (0, -.8, 1.91), (0, -1.11, 2.45)), 'head': ('neck', (0, -1.11, 2.45), (0, -1.45, 2.26)), 'jaw': ('head', (0, -1.3, 2.36), (0, -1.8, 2.2)),
-         'tail1': ('hip', (0, 1.42, 2), (0, 2.67, 1.89)), 'tail2': ('tail1', (0, 2.67, 1.89), (0, 3.8, 1.51))}
-    legs = [('f', .27, 'chest', [(-.69, 1.56), (-.49, .94), (-.53, .27), (-.95, .05)]), ('h', .29, 'hip', [(1.12, 1.81), (1.19, 1.09), (1.65, .55), (1.1, .08)])]
-for f, x, p, pts in legs:
-    for side, sx in (('l', x), ('r', -x)):
-        for i, part in enumerate(('up', 'low', 'foot')):
-            J[f'{f}{side}_{part}'] = (p if i == 0 else f'{f}{side}_{("up", "low")[i-1]}', (sx,) + pts[i], (sx,) + pts[i+1])
-
+    # this file keeps its bones a hundred times smaller than the skin
+    pb = {b.name: norm((arm0.matrix_world @ b.head) * 100) for b in arm0.pose.bones}; at = lambda k: tuple(next(p for n, p in pb.items() if n.startswith(k)))
+    mid = lambda k: (0,) + at(k)[1:]
+    spine(mid('Spine_06'), mid('Spine_04'), mid('Spine_02'), mid('Neck'), mid('Head'), mid('JawnUp_end'), mid('JawnDown'), mid('Toungle_05'), mid('Tail_01'), mid('Tail_05'), mid('Tail_10'))
+    leg = lambda pre: (abs(at(f'UperArm{pre}_L')[0]), [at(f'{k}{pre}_L')[1:] for k in ('UperArm', 'LowerArm', 'Wrist')] + [at(f'Clawn_02_{pre}_L')[1:]])
+    legs(leg('Front'), leg('Back'))
+    for n in pb:
+        sd = 'l' if pb[n].x > 0 else 'r'; f = 'f' if 'Front' in n else 'h'
+        MAP[n] = 'tail1' if any(n.startswith(f'Tail_0{i}') for i in '1234') else 'tail2' if n.startswith('Tail') else 'jaw' if n.startswith(('JawnDown', 'Toungle')) else 'head' if n.startswith(('Head', 'Jawn', 'Ear', 'Eye')) else 'neck' if n.startswith('Neck') else 'hip' if n.startswith(('Root', '_root', 'Spine_06', 'Spine_05', 'ShoulderBack')) else 'spine' if n.startswith(('Spine_04', 'Spine_03')) else 'chest' if n.startswith(('Spine', 'ShoulderFront')) else f + sd + ('_up' if n.startswith('Uper') else '_low' if n.startswith('Lower') else '_foot')
 def seg(p, a, b):
     a, b = V(a), V(b); d = b - a
     return (p - a - d * max(0, min(1, (p - a).dot(d) / d.length_squared))).length
+def near(p, bones, k=5):
+    d = {b: 1 / (seg(p, J[b][1], J[b][2]) + .015) ** k for b in bones}; t = sum(d.values()); return {b: w / t for b, w in d.items()}
+def soften(m, W, n):                 # neighbours share their weights, so the skin bends instead of folding
+    nb = [[] for _ in m.vertices]
+    for e in m.edges: a, b = e.vertices; nb[a].append(b); nb[b].append(a)
+    names = sorted({b for w in W for b in w}); A = np.array([[w.get(b, 0) for b in names] for w in W])
+    for _ in range(n): A = np.array([A[i] * .5 + (A[l].mean(0) * .5 if l else A[i] * .5) for i, l in enumerate(nb)])
+    return [{b: x for b, x in zip(names, r) if x > .01} for r in A]
 
-# ---- who moves which vertex
-MAP = {'b_Root': 'hip', 'b_Hip': 'hip', 'b_Spine01': 'hip', 'b_Spine02': 'spine', 'b_Spine03': 'chest', 'b_Neck': 'neck', 'b_Head': 'head', 'b_LeftEye': 'head', 'b_RightEye': 'head', 'b_Jaw': 'jaw', 'b_Tail01': 'tail1', 'b_Tail02': 'tail1', 'b_Tail03': 'tail2', 'b_Tail04': 'tail2'}
-for s, k in (('Left', 'l'), ('Right', 'r')):
-    MAP.update({f'b_{s}Shoulder': 'chest', f'b_{s}UpperArm': f'f{k}_up', f'b_{s}ForeArm': f'f{k}_low', f'b_{s}Leg01': f'h{k}_up', f'b_{s}Leg02': f'h{k}_low'})
-    for i in '123': MAP[f'b_{s}Hand0{i}'] = f'f{k}_foot'; MAP[f'b_{s}Foot0{i}'] = f'h{k}_foot'
-weights = []
-if KIND == 'bear':
-    par = list(range(len(me.vertices)))
-    def root(i):
-        while par[i] != i: par[i] = par[par[i]]; i = par[i]
-        return i
-    for e in me.edges: par[root(e.vertices[0])] = root(e.vertices[1])
-    low = {}
-    for v in me.vertices: r = root(v.index); low[r] = min(low.get(r, 9), v.co.z)
-    for v in me.vertices:
-        leg = low[root(v.index)] < .3
-        if leg:
-            pre = ('f' if v.co.y < 0 else 'h') + ('l' if v.co.x > 0 else 'r')
-            c = [b for b in J if b.startswith(pre)]
-        else: c = ['hip', 'spine', 'chest', 'neck', 'head']
-        d = {b: 1 / (seg(v.co, J[b][1], J[b][2]) + .05) ** 5 for b in c}
-        t = sum(d.values()); weights.append({b: w / t for b, w in d.items() if w / t > .02})
-else:
-    for w in W:
+# ---- one atlas for all the skins: part -> cell (x, y, size) in a 1024 picture
+BIG, HALF_, Q_ = 512, 512, 256
+def picture(mat, slot):
+    b = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); s = [b.inputs[slot]]; seen = set()
+    while s:
+        x = s.pop()
+        for l in x.links:
+            n = l.from_node
+            if n in seen: continue
+            seen.add(n)
+            if n.type == 'TEX_IMAGE': return n.image
+            s += list(n.inputs)
+def pixels(im, w, h, normal=False):
+    im = im.copy(); im.scale(w, h); a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(h, w, 4)
+CELL = {'wolf': {'0': (0, 0, 1024, 768), '1': (0, 768, 256, 256), '2': (256, 768, 128, 128), '3': (384, 768, 128, 128), '4': (512, 768, 256, 256)}, 'bear': {'*': (0, 0, 1024, 1024)},
+        'lion': {'defaultMaterial.007': (0, 0, 512, 512), 'defaultMaterial.003': (512, 0, 512, 512), 'defaultMaterial': (0, 512, 512, 512), 'defaultMaterial.005': (512, 512, 256, 256), 'defaultMaterial.006': (768, 512, 256, 256), 'defaultMaterial.001': (512, 768, 256, 256), 'defaultMaterial.002': (768, 768, 128, 128), 'defaultMaterial.004': (896, 768, 128, 256)}}[KIND]
+col = np.zeros((1024, 1024, 4), np.float32); nor = np.zeros((1024, 1024, 4), np.float32); nor[:] = (.5, .5, 1, 1); done = set()
+KEEP = {'defaultMaterial.003': .5, 'defaultMaterial.004': .22, 'defaultMaterial.002': .16, 'defaultMaterial.005': .22, 'defaultMaterial.006': .3, 'defaultMaterial.007': .6, 'defaultMaterial': .9}
+vs, fs, uvs, WT = [], [], [], []
+for name, m, groups in raw:
+    if KIND == 'lion' and KEEP.get(name, 1) < 1:
+        o = bpy.data.objects.new('t', m); S.collection.objects.link(o); q = o.modifiers.new('d', 'DECIMATE'); q.ratio = KEEP[name]; q.use_collapse_triangulate = True; bpy.context.view_layer.update(); m = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    cell = CELL.get(name) or CELL['*']
+    if cell not in done:
+        done.add(cell); x, y, w, h = cell; mt = m.materials[0]; c = pixels(picture(mt, 'Base Color'), w, h); n = picture(mt, 'Normal')
+        if KIND == 'wolf' and name == '0': g = np.clip(c[..., :3], 0, 1); l = g.mean(2, keepdims=True); c[..., :3] = np.clip((g ** 1.55) * np.array([.84, .80, .74]) * (.50 + .30 * (1 - l)), 0, 1)
+        if KIND == 'wolf' and name == '2': c[..., :3] *= np.array([.62, .50, .36])
+        if KIND == 'wolf' and name == '3': c[..., :3] = c[..., :3].mean(2, keepdims=True) * np.array([1.5, .85, .12])
+        if KIND == 'lion' and not name.endswith(('.002', '.004')):
+            g = c[..., :3]; l = g.mean(2, keepdims=True); g = l + (g - l) * (.70 if name != 'defaultMaterial' else .8); body = name in ('defaultMaterial.003', 'defaultMaterial.005', 'defaultMaterial.007')
+            c[..., :3] = np.clip((g ** 1.12) * (np.array([.90, .84, .74]) if body else np.array([.74, .68, .66])) * (1 + fur(h, w, len(done)) * (.055 if body else .30) * (.4 if name.endswith('7') else 1)), 0, 1)
+        if KIND == 'bear': g = c[..., :3].copy(); l = g.mean(2, keepdims=True); warm = np.clip((g[..., :1] - g[..., 2:]) / np.maximum(l, .02) * 2.2 - .25, 0, 1); c[..., :3] = (l * np.array([1.12, .92, .74]) * .72 + g * np.array([.70, .72, .72]) * .28) * warm + g * np.array([.80, .84, .92]) * (1 - warm)
+        if 0: c[..., :3] = np.clip(c[..., :3] ** 1.08 * np.array([.86, .84, .84]), 0, 1)
+        col[y:y+h, x:x+w] = c
+        if n: nor[y:y+h, x:x+w] = pixels(n, w, h)
+    W = []
+    for v in m.vertices:
         d = {}
-        for n, x in w: d[MAP[n]] = d.get(MAP[n], 0) + x
-        t = sum(d.values()) or 1; weights.append({b: x / t for b, x in d.items()} or {'hip': 1})
-
-# ---- the lion is the wolf's body with a cat's shape, plus a mane
-rnd = random.Random(5)
-extra_v, extra_f, extra_c, extra_w = [], [], [], []
-def tuft(at, d, length, width, c0, c1, w):
-    d = d.normalized(); s = d.cross(V((.31, .2, .9))).normalized(); u = s.cross(d); n = len(extra_v)
-    ring = [at + s * width, at + u * width * .6, at - s * width, at - u * width * .6]
-    mid = [at + d * length * .55 + (p - at) * .9 for p in ring]
-    extra_v.extend(ring + mid + [at + d * length]); extra_c.extend([c0] * 4 + [tuple((a + b) / 2 for a, b in zip(c0, c1))] * 4 + [c1]); extra_w.extend([w] * 9)
-    for i in range(4): j = (i + 1) % 4; extra_f.extend([(n+i, n+j, n+4+j, n+4+i), (n+4+i, n+4+j, n+8)])
-if KIND == 'lion':
-    for v, w in zip(me.vertices, weights):
-        c = v.co; tail = w.get('tail1', 0) + w.get('tail2', 0)
-        if tail > .02:
-            z = 2.0 - max(0, c.y - 1.42) * .28; k = 1 - .68 * min(1, tail)
-            c.x *= k; c.z = z + (c.z - z) * k - max(0, c.y - 2.6) * .25
-            c.y = 1.42 + (c.y - 1.42) * .86
-        hd = w.get('head', 0) + w.get('jaw', 0)
-        if hd > .3:
-            if c.z > 2.60: c.z = 2.60 + (c.z - 2.60) * .10; c.x *= .8
-            if c.y < -1.4: c.x *= 1.55; c.y = -1.4 + (c.y + 1.4) * .82; c.z = 2.38 + (c.z - 2.38) * 1.2
-            c.x *= 1.12
-        else: c.x *= 1.2
-        for pre in ('fl', 'fr', 'hl', 'hr'):
-            k = sum(x for b, x in w.items() if b.startswith(pre))
-            if k > .3: ax = J[pre + '_up'][1][0] * 1.2; c.x = ax + (c.x - ax) * (1 + .35 * k)
-    # loose hair of the wolf goes: every separate shell of the head except the skull itself, eyes and teeth
-    par = list(range(len(me.vertices)))
-    def root(i):
-        while par[i] != i: par[i] = par[par[i]]; i = par[i]
-        return i
-    for e in me.edges: par[root(e.vertices[0])] = root(e.vertices[1])
-    comp = {}
-    for v in me.vertices: comp.setdefault(root(v.index), []).append(v.index)
-    main = max(comp.values(), key=len)
-    for k, l in comp.items():
-        q = [me.vertices[i].co for i in l]; lo = [min(a[i] for a in q) for i in range(3)]; hi = [max(a[i] for a in q) for i in range(3)]
-        print('PART', len(l), [round(x, 2) for x in lo + hi])
-    drop = {i for l in comp.values() if l is not main and max(me.vertices[i].co.y for i in l) > -1.42 for i in l}
-    for sx in (1, -1):         # round ears
-        at = V((.25 * sx, -1.30, 2.62))
-        for k in range(7):
-            a = math.pi * (k / 6); tuft(at + V((math.cos(a) * .05, .02, 0)), V((math.cos(a) * .7, .1, .35 + math.sin(a))), .17, .06, (.42, .25, .11), (.30, .17, .08), {'head': 1})
-    for ring in range(9):
-        t = ring / 8; o = V((0, -1.24 + t * .62, 2.5 - t * .62)); r = .30 + .22 * math.sin(t * 2.4 + .4); n = 17
-        for i in range(n):
-            a = math.tau * (i + rnd.random() * .6) / n; out = V((math.cos(a), .3 * math.sin(a), math.sin(a)))
-            at = o + V((out.x * r * .85, out.z * r * .55, out.z * r * 1.15)); down = max(0, -out.z)
-            d = out * .75 + V((0, .85, -.35 - .5 * down)); g = rnd.random()
-            c0 = (.10 + .05 * g, .05 + .02 * g, .02); c1 = (.34 + .1 * g, .19 + .06 * g, .07)
-            tuft(at, d, .34 + .16 * down + rnd.random() * .12, .10, c0, c1, {'head': 1 - t, 'neck': t} if t < .5 else {'neck': 1.5 - t, 'chest': t - .5})
-    for i in range(14):
-        a = math.tau * i / 14; e = V((0, 3.38, 1.02)); tuft(e + V((math.cos(a), 0, math.sin(a))) * .05, V((math.cos(a) * .4, 1, math.sin(a) * .4 - .4)), .34, .06, (.09, .05, .025), (.13, .07, .03), {'tail2': 1})
-
-# ---- colour in the vertices (the wolf keeps its painted texture)
-def tone(c, w):
-    n = noise.noise(c * 5) * .5 + noise.noise(c * 17) * .3
-    if KIND == 'bear':
-        k = V((.17, .10, .058)) * (1 + .5 * n); h = w.get('head', 0)
-        if c.y < -2.08: k = k.lerp(V((.30, .19, .11)), min(1, (-2.08 - c.y) * 5))
-        if c.y < -2.40: k = V((.015, .012, .012))
-        if c.z < .55: k *= .6
-        if c.y < -1.86 and c.y > -2.06 and abs(c.x) > .1 and 1.62 < c.z < 1.72 and h > .3: k = V((.01, .01, .01))
-        return k
-    k = V((.40, .27, .145)) * (1 + .28 * n)
-    if c.z < 1.35 and abs(c.x) < .2: k = k.lerp(V((.62, .46, .28)), .6)
-    h = w.get('head', 0) + w.get('jaw', 0)
-    if h > .5 and c.y < -1.62: k = k.lerp(V((.62, .48, .33)), .7)
-    if h > .5 and c.y < -1.80 and c.z > 2.33: k = V((.05, .03, .03))
-    if c.z < .12: k *= .7
-    return k
-nv = len(me.vertices)
-if KIND != 'wolf':
-    cols = [tone(v.co, w) for v, w in zip(me.vertices, weights)] + [V(c) for c in extra_c]
-    vs = [v.co.copy() for v in me.vertices] + extra_v; fs = [tuple(p.vertices) for p in me.polygons if not (KIND == 'lion' and drop & set(p.vertices))] + [tuple(i + nv for i in f) for f in extra_f]
-    m2 = bpy.data.meshes.new('beast'); m2.from_pydata(vs, [], fs); m2.validate(); me = m2; mesh.data = me; weights += extra_w
-    ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-    for i, c in enumerate(cols): ca.data[i].color = (*[max(0, x) for x in c], 1)
-    if KIND == 'bear':
-        sub = mesh.modifiers.new('s', 'SUBSURF'); sub.levels = 1
-        bpy.context.view_layer.objects.active = mesh
-        for i, w in enumerate(weights):
-            for b, x in w.items(): (mesh.vertex_groups.get(b) or mesh.vertex_groups.new(name=b)).add([i], x, 'REPLACE')
-        bpy.ops.object.modifier_apply(modifier='s'); me = mesh.data
-        for v in me.vertices: v.co += v.normal * (noise.noise(v.co * 9) * .022)
-        ca = me.color_attributes[0]; g = {x.index: x.name for x in mesh.vertex_groups}
-        for i, v in enumerate(me.vertices): ca.data[i].color = (*[max(0, x) for x in tone(v.co, {g[q.group]: q.weight for q in v.groups})], 1)
-if KIND != 'bear':
-    mesh.vertex_groups.clear()
-    for i, w in enumerate(weights):
-        for b, x in w.items(): (mesh.vertex_groups.get(b) or mesh.vertex_groups.new(name=b)).add([i], x, 'REPLACE')
-for p in me.polygons: p.use_smooth = True
-m = bpy.data.materials.new('fur'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = .9
-if KIND == 'wolf':
-    for f, inp in (('dog2Color.png', 'Base Color'), ('dog2Normal.png', 'Normal')):
-        im = bpy.data.images.load(f'{SRC}/wolf/{f}'); im.scale(512, 512); im.pack()
-        t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im
-        if inp == 'Normal': im.colorspace_settings.name = 'Non-Color'; nm = m.node_tree.nodes.new('ShaderNodeNormalMap'); m.node_tree.links.new(t.outputs[0], nm.inputs['Color']); m.node_tree.links.new(nm.outputs[0], bs.inputs[inp])
-        else: m.node_tree.links.new(t.outputs[0], bs.inputs[inp])
-else:
-    a = m.node_tree.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; m.node_tree.links.new(a.outputs[0], bs.inputs['Base Color'])
+        if MAP and groups and len(v.groups):
+            for g in v.groups:
+                if g.weight > 0: b = MAP[groups[g.group]]; d[b] = d.get(b, 0) + g.weight
+        if not d:
+            p = v.co; sd = 'l' if p.x > 0 else 'r'
+            if KIND == 'bear': d = {'chest': .55, ('fl_up' if p.x > 0 else 'fr_up'): .45} if p.y < 0 else {'hip': .55, ('hl_up' if p.x > 0 else 'hr_up'): .45}
+            elif KIND == 'wolf': d = {'head': 1}
+            elif name in ('defaultMaterial.007',):
+                j = p.z < .684 + max(0, p.y + .575) * .35 and p.y < -.515; d = {'jaw': 1} if j else {'head': 1}
+            elif name in ('defaultMaterial.001', 'defaultMaterial.002'): d = {'head': 1}
+            elif name == 'defaultMaterial':
+                t = max(0, min(1, (p.y + .50) / .20 + max(0, .66 - p.z) * 1.6)); d = {'head': 1 - t, 'neck': t * (1 - max(0, p.y + .24) * 4), 'chest': t * max(0, p.y + .24) * 4}
+            elif name in ('defaultMaterial.005', 'defaultMaterial.006'): d = near(p, ('hip', 'tail1', 'tail2') if p.z > .5 else ('tail1', 'tail2'))
+            elif name == 'defaultMaterial.004': d = {('f' if p.y < -.05 else 'h') + sd + '_foot': 1}
+            else:
+                a = near(p, ('hip', 'spine', 'chest', 'neck'), 4); l = near(p, [b for b in J if b[1:2] == sd and b[2:3] == '_' and b[0] == ('f' if p.y < 0 else 'h')], 5); k = max(0, min(1, (.60 - p.z) / .20)); k = k * k * (3 - 2 * k)
+                if p.z > .36 and abs(p.y - (-.24 if p.y < 0 else .24)) > .14: k *= .35
+                d = {b: x * (1 - k) for b, x in a.items()}
+                for b, x in l.items(): d[b] = d.get(b, 0) + x * k
+        t = sum(d.values()) or 1; W.append({b: x / t for b, x in d.items()})
+    if KIND == 'lion' and name == 'defaultMaterial.003': W = soften(m, W, 14)
+    if KIND == 'lion' and name == 'defaultMaterial': W = soften(m, W, 4)
+    n0 = len(vs); vs += [v.co.copy() for v in m.vertices]; WT += W; uv = m.uv_layers[0].data; x, y, w, h = cell
+    for p in m.polygons:
+        if KIND == 'lion' and name == 'defaultMaterial.007':        # the lips part, so the mouth can open
+            j = [W[i].get('jaw', 0) > .5 for i in p.vertices]
+            if any(j) and not all(j) and sum(m.vertices[i].co.y for i in p.vertices) / len(j) < -.535: continue
+        fs.append(tuple(i + n0 for i in p.vertices)); uvs.append([((x + (uv[i].uv.x % 1.0 if not 0 <= uv[i].uv.x <= 1 else uv[i].uv.x) * w) / 1024, (y + (uv[i].uv.y % 1.0 if not 0 <= uv[i].uv.y <= 1 else uv[i].uv.y) * h) / 1024) for i in p.loop_indices])
+if KIND == 'lion':                   # inside of the mouth and four fangs; small flat colours live in a free corner of the atlas
+    col[1024-64:1024, 768:800] = (.16, .02, .02, 1); col[1024-64:1024, 800:832] = (.88, .80, .62, 1); col[1024-64:1024, 832:864] = (.50, .12, .12, 1)
+    RED, BONE, TONGUE = (784/1024, 990/1024), (816/1024, 990/1024), (848/1024, 990/1024)
+    def add(pts, faces, uv, w): n = len(vs); vs.extend(V(p) for p in pts); WT.extend([w] * len(pts)); fs.extend(tuple(i + n for i in f) for f in faces); uvs.extend([[uv] * len(f) for f in faces])
+    def blob(c, r, uv, w, n=8):
+        pts = [(c[0] + r[0] * math.sin(math.pi * i / 5) * math.cos(math.tau * j / n), c[1] + r[1] * math.sin(math.pi * i / 5) * math.sin(math.tau * j / n), c[2] + r[2] * math.cos(math.pi * i / 5)) for i in range(1, 5) for j in range(n)]
+        add(pts, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(3) for j in range(n)] + [tuple(range(n))[::-1], tuple(range(3 * n, 4 * n))], uv, w)
+    blob((0, -.545, .70), (.040, .050, .022), RED, {'head': 1}); blob((0, -.550, .668), (.036, .045, .012), RED, {'jaw': 1}); blob((0, -.556, .676), (.020, .042, .008), TONGUE, {'jaw': 1})
+    for sx in (-1, 1):
+        for y_, z_, l, w in ((-.600, .690, -.030, 'head'), (-.594, .672, .022, 'jaw')): add([(sx * .022 + .006 * math.cos(math.tau * i / 5), y_ + .006 * math.sin(math.tau * i / 5), z_) for i in range(5)] + [(sx * .021, y_ + .004, z_ + l)], [(i, (i + 1) % 5, 5) for i in range(5)], BONE, {w: 1})
+me = bpy.data.meshes.new('beast'); me.from_pydata(vs, [], fs); ul = me.uv_layers.new(name='UVMap')
+for p, u in zip(me.polygons, uvs):
+    p.use_smooth = True
+    for i, c in zip(p.loop_indices, u): ul.data[i].uv = c
+for o in list(S.objects): bpy.data.objects.remove(o)
+for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+mesh = bpy.data.objects.new('beast', me); S.collection.objects.link(mesh)
+for i, w in enumerate(WT):
+    for b, x in sorted(w.items(), key=lambda q: -q[1])[:4]: (mesh.vertex_groups.get(b) or mesh.vertex_groups.new(name=b)).add([i], x, 'REPLACE')
+bpy.context.view_layer.objects.active = mesh
+if KIND == 'lion': wn = mesh.modifiers.new('w', 'WELD'); wn.merge_threshold = .0004; bpy.ops.object.modifier_apply(modifier='w'); me = mesh.data
+m = bpy.data.materials.new('fur'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = .86
+for a, key, cs in ((col, 'Base Color', 'sRGB'), (nor, 'Normal', 'Non-Color')):
+    im = bpy.data.images.new(f'{KIND}_{"skin" if key != "Normal" else "bumps"}', 1024, 1024, alpha=True); im.colorspace_settings.name = cs; im.pixels.foreach_set(a.ravel()); im.update()
+    if key == 'Normal': im.scale(512, 512)
+    im.pack(); t = nt.nodes.new('ShaderNodeTexImage'); t.image = im
+    if key == 'Normal': nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs[key])
+    else:
+        nt.links.new(t.outputs[0], bs.inputs[key])
+        if KIND == 'bear': nt.links.new(t.outputs[1], bs.inputs['Alpha'])
 me.materials.append(m)
 
 # ---- skeleton
@@ -173,6 +171,7 @@ arm = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', arm); S.c
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
 for n, (p, a, b) in J.items():
     e = arm.edit_bones.new(n); e.head = V(a) * SIZE; e.tail = V(b) * SIZE
+    if (e.tail - e.head).length < .01: e.tail = e.head + V((0, -.05, 0))
     if p: e.parent = arm.edit_bones[p]
 bpy.ops.object.mode_set(mode='OBJECT')
 me.transform(Matrix.Scale(SIZE, 4))
@@ -185,7 +184,7 @@ def bump(t, a, b, c):          # 0 before a, 1 at b, 0 after c, smooth
     x = (t - a) / (b - a) if t < b else (c - t) / (c - b)
     x = max(0, min(1, x)); return x * x * (3 - 2 * x)
 def ramp(t, a, b): x = max(0, min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x)
-H = J['hip'][1][2] * SIZE; HALF = {'wolf': .17, 'lion': .26, 'bear': .42}[KIND]
+H = J['hip'][1][2] * SIZE; HALF = {'wolf': .15, 'lion': .22, 'bear': .42}[KIND]; JAW = {'wolf': 0, 'lion': 0, 'bear': -30}[KIND]
 def gait(t, ph, amp, bend, lean=0):
     d = {}
     for l, p in ph.items():
@@ -211,7 +210,10 @@ rig.animation_data_create()
 for name, (fn, n) in CLIPS.items():
     act = bpy.data.actions.new(name); act.use_fake_user = True; rig.animation_data.action = act
     for f in range(0, n + 1, 2):
-        d = fn(f / n)
+        d = fn(f / n); d['jaw'] = d.get('jaw', 0) * (.62 if KIND == 'lion' else 1) + JAW
+        if KIND == 'wolf' and name in ('idle', 'walk'): d['neck'] = d.get('neck', 0) + 9; d['head'] = d.get('head', 0) - 7
+        if KIND == 'lion': d['neck'] = d.get('neck', 0) - 13; d['head'] = d.get('head', 0) + 4
+        for k in ('tail1', 'tail2', 'tail_yaw'): d[k] = d.get(k, 0) * TAIL
         for b in rig.pose.bones:
             R = b.bone.matrix_local.to_3x3(); q = Q((1, 0, 0), math.radians(d.get(b.name, 0)))
             if b.name == 'hip': q = Q((0, 1, 0), math.radians(d.get('roll', 0))) @ Q((0, 0, 1), math.radians(d.get('yaw', 0))) @ q
@@ -221,5 +223,5 @@ for name, (fn, n) in CLIPS.items():
 S.render.fps = 24
 if len(sys.argv) > 4:         # check pictures
     exec(open(sys.argv[4]).read())
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=False, export_yup=True, export_image_format='WEBP', export_image_quality=82, export_vertex_color='MATERIAL')
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=False, export_yup=True, export_image_format='WEBP', export_image_quality=84)
 print('OUT', KIND, len(me.vertices), 'verts', os.path.getsize(OUT) // 1024, 'KB')

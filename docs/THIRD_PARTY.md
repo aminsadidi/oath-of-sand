@@ -4,10 +4,11 @@
 |---|---|---|
 | Arena bodies and skins (assets/arena) | MakeHuman system assets, makehumancommunity.org | CC0 |
 | Arena motions (assets/arena) | Quaternius, Universal Animation Library 1 and 2 | CC0 |
-| Wolf, also the base of the lion (assets/arena) | "3D Wolf" by NewDLC, opengameart.org/content/3d-wolf | CC0 |
-| Bear (assets/arena) | "White bear low poly" by Rudy Phelippeau (STKudy85), opengameart.org/content/white-bear-low-poly | CC0 |
 | MPFB add-on | used only to build the bodies, not shipped | GPL-3.0 |
 | Sounds (assets/audio/sfx) | same CC0 set as the owner's earlier game | CC0 |
 | Fonts (assets/fonts) | Vazirmatn, Lalezar, Estedad | SIL OFL 1.1 |
 | Tests (addons/gdUnit4) | gdUnit4 | MIT |
 | Pictures (assets/art) | made for this game by the owner with an image tool | owner |
+| Bear (assets/arena) | "Armoured Spirit Bear" by borisvdb, sketchfab.com/3d-models/ee35b05e40ac463da7c8ae92f701cf78, changed (new skeleton, motions, colours) | CC BY 4.0 |
+| Wolf (assets/arena) | "Wolf" by HiagoTadeu, sketchfab.com/3d-models/9e7aceacef0f4486b605abdf1f62e4ac, changed (new skeleton, motions, colours) | CC BY 4.0 |
+| Lion (assets/arena) | "Lion!" by Havoxious, sketchfab.com/3d-models/b90b63c7f9ea468c81285b5f5458ebd1, changed (fewer points, opening mouth, new skeleton, motions, colours) | CC BY 4.0 |

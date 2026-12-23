@@ -61,9 +61,9 @@ jobs:
         with:
           path: |
             ~/sources/*.zip
-            ~/sources/*.7z
+            ~/sources/*.glb
           key: sources-${{ hashFiles('tools/factory/fetch.sh') }}
-      - run: pip install -q py7zr==1.1.4 && bash tools/factory/fetch.sh ~/sources
+      - run: bash tools/factory/fetch.sh ~/sources
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
           pip install -q bpy==5.3.1 pillow==13.0.0

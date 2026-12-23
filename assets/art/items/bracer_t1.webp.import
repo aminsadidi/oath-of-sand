@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bt0nx24qk4dvv"
-path="res://.godot/imported/wolf_dog2Normal.webp-b64a9c52c2f336eb2a78b972316d15be.ctex"
+uid="uid://dvtpq4aygbmtn"
+path="res://.godot/imported/bracer_t1.webp-032201f21d08a5d4f6b6d9ab4b5fd0f5.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f34f715a157639be0534130484edd39a"
 }
 
 [deps]
 
-source_file="res://assets/arena/wolf_dog2Normal.webp"
-dest_files=["res://.godot/imported/wolf_dog2Normal.webp-b64a9c52c2f336eb2a78b972316d15be.ctex"]
+source_file="res://assets/art/items/bracer_t1.webp"
+dest_files=["res://.godot/imported/bracer_t1.webp-032201f21d08a5d4f6b6d9ab4b5fd0f5.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

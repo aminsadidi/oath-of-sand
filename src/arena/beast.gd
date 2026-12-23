@@ -21,13 +21,16 @@ static func of(id: String) -> Beast:
 	b.anim = model.find_children("*", "AnimationPlayer", true, false)[0]
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		b.parts["body"] = m
-		if id != "wolf":
-			var s: StandardMaterial3D = StandardMaterial3D.new()
-			s.vertex_color_use_as_albedo = true
-			s.roughness = 0.9
-			s.rim_enabled = true
-			s.rim = 0.2
-			m.material_override = s
+		var s: StandardMaterial3D = (m.mesh.surface_get_material(0) as StandardMaterial3D).duplicate()
+		s.metallic_specular = 0.25
+		s.rim_enabled = true
+		s.rim = 0.35
+		s.rim_tint = 0.7
+		if id == "bear":          # tufts of fur are cut out of flat cards
+			s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			s.alpha_scissor_threshold = 0.45
+			s.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.material_override = s
 	b.unarmed = true
 	return b
 
