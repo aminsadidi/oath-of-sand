@@ -575,8 +575,8 @@ func repair_all() -> String:
 
 
 ## Nobody the player meets has the name of one of the player's own people (while the nation has another name).
-func _own_name(g: Dictionary) -> void:
-	var used: Array = s["glads"].filter(func(o: Dictionary) -> bool: return o != g).map(func(o: Dictionary) -> String: return o["name"])
+func _own_name(g: Dictionary, among: Array = s["glads"]) -> void:
+	var used: Array = among.filter(func(o: Dictionary) -> bool: return o != g).map(func(o: Dictionary) -> String: return o["name"])
 	if g["name"] in used:
 		var free: Array = (DB.c()["nations"][g["nation"]]["f" if g["woman"] else "m"] as Array).filter(func(n: String) -> bool: return not (n in used))
 		if not free.is_empty():
@@ -736,6 +736,7 @@ func _new_season(carry: Array) -> void:
 		for i: int in 6:
 			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
 			_own_name(n)
+			_own_name(n, gl)
 			for st: String in Glad.STATS:
 				n[st] = maxi(6, int(n[st]) - soft + maxi(0, tier() - 3) * 3)      # the two great leagues are for masters
 			gl.append(n)

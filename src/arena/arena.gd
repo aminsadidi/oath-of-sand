@@ -422,6 +422,13 @@ func _aim(k: float) -> void:
 			hi = hi.max(a.pos)
 	var mid: Vector3 = (lo + hi) / 2.0
 	var want: float = 3.9 if _slow > 0.0 else clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 5.4, 7.4, 17.5)
+	if _slow <= 0.0:                    # nobody may stand outside the picture, the near row least of all
+		var view: Vector2 = cam.get_viewport().get_visible_rect().size
+		var side: float = tan(deg_to_rad(cam.fov / 2.0)) * (view.x / maxf(1.0, view.y) if cam.keep_aspect == Camera3D.KEEP_HEIGHT else 1.0)
+		for a: Actor in actors:
+			if a.u.out == "" or b.winner >= 0:
+				var r: Vector3 = a.pos - mid
+				want = clampf(maxf(want, (absf(r.x) + 0.75) / side + r.z * 0.78), 7.4, 21.0)
 	if _slow > 0.0 and _star:
 		mid = _star.pos
 		k = minf(1.0, k * 3.0)
