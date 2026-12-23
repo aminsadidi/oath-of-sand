@@ -739,6 +739,7 @@ func _new_season(carry: Array) -> void:
 			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
 			_own_name(n)
 			_own_name(n, gl)
+			_own_face(n, gl)
 			for st: String in Glad.STATS:
 				n[st] = maxi(6, int(n[st]) - soft + great)
 			gl.append(n)

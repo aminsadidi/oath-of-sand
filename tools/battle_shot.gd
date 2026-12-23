@@ -12,6 +12,12 @@ func _run(out: String, league: int, at: PackedFloat64Array) -> void:
 	await get_tree().process_frame
 	get_tree().root.size = Vector2i(720, 1280)
 	var g: Game = Game.start("لودوس شیر", 0, 0, 77)
+	if OS.has_environment("DAYS"):            # a school that has already played, with real gear
+		var sim: GDScript = load("res://tools/season_sim.gd")
+		for d: int in int(OS.get_environment("DAYS")):
+			sim.call("play", g)
+			g.end_day()
+		sim.call("play", g)
 	var watching: bool = OS.get_cmdline_user_args().size() > 3
 	var pair: Array = g.today()[1] if watching else g.my_pair()
 	var b: Battle = g.make_battle(pair)
