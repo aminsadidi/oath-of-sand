@@ -296,6 +296,8 @@ func _process(delta: float) -> void:
 		var can: bool = not _armed and not b.showed[me] and b.cheer[me] >= Battle.SHOW_CHEER and b.winner < 0 and not arena.paused
 		if can and _show.disabled:
 			App.sfx("select", -8.0, 1.2)
+			if int(App.game.s.get("stat", {}).get("shows", 0)) < 2:
+				_say("مردم سرپا ایستاده‌اند! حالا دکمه‌ی «نمایش» را بزن.")
 		_show.disabled = not can
 		if b.showed[me]:
 			_show.text = "تمام شد"
