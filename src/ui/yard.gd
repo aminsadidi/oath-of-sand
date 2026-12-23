@@ -97,7 +97,7 @@ func _people(l: Array) -> void:
 		m[0].queue_free()
 	_men.clear()
 	for i: int in l.size():
-		var f: Fighter = Fighter.make(Look.of(l[i]), l[i]["gear"])
+		var f: Fighter = Fighter.make(Look.of(l[i]), l[i]["gear"], Main.COLORS[int(App.game.s["color"])] if App.game else Color.TRANSPARENT)
 		_world.add_child(f)
 		f.position = SPOTS[i][0]
 		f.rotation_degrees.y = SPOTS[i][1]

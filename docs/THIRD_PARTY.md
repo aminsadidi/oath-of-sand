@@ -6,6 +6,8 @@
 | Arena motions (assets/arena) | Quaternius, Universal Animation Library 1 and 2 | CC0 |
 | MPFB add-on | used only to build the bodies, not shipped | GPL-3.0 |
 | Sounds (assets/audio/sfx) | same CC0 set as the owner's earlier game | CC0 |
+| Music (assets/audio/music), cut and looped by tools/factory/sound.py | opengameart.org: "Medieval: Exploration" by -Ryu-, "Medieval: Battle" by SuperGamersGames, "Determined Pursuit" by Tozan, "March of Manganda" | CC0 |
+| Fight and crowd sounds (clash, swish, hit, shield, crowd, cheer, boo, horn, bear, lion, wolf), mixed by tools/factory/sound.py | opengameart.org: 20 Sword Sound Effects and 10 Impact/Shield Blocks (StarNinjas), 37 hits/punches (Independent NU), Swishes Sound Pack (qubodup), Crowd Shouting Ambience, Applause in a large hall, OoOoOo (AuraVoice), Their Coming, Bear Growls, Dog Snarl | CC0 |
 | Fonts (assets/fonts) | Vazirmatn, Lalezar, Estedad | SIL OFL 1.1 |
 | Tests (addons/gdUnit4) | gdUnit4 | MIT |
 | Pictures (assets/art) | made for this game by the owner with an image tool | owner |

@@ -26,11 +26,13 @@ var look: Dictionary = {}
 var has_shield: bool = false
 var unarmed: bool = true
 var weapon: String = ""
+var tone: Color = Color.TRANSPARENT     ## colour of his school, on cloth, shield and crest
 var _sock: Dictionary = {}
 
 
-static func make(l: Dictionary, gear: Dictionary) -> Fighter:
+static func make(l: Dictionary, gear: Dictionary, school: Color = Color.TRANSPARENT) -> Fighter:
 	var f: Fighter = Fighter.new()
+	f.tone = school
 	f._build(l, gear)
 	return f
 
@@ -121,6 +123,8 @@ func material(slot: String, tier: int) -> Material:
 		key = "skin%s%s" % [look["skin"], look.get("woman", false)]
 	elif slot == "hair":
 		key = "hair" + str(look["hair_color"])
+	elif tone.a > 0.0 and slot in ["cloth", "face", "crest"]:
+		key += tone.to_html()
 	if _mats.has(key):
 		return _mats[key]
 	var t: Array = TIER[tier]
@@ -166,6 +170,8 @@ func material(slot: String, tier: int) -> Material:
 			s.albedo_color = Color(0.45, 0.37, 0.24)
 		_:
 			s.albedo_color = Color(0.02, 0.015, 0.01)
+	if tone.a > 0.0 and slot in ["cloth", "face", "crest"]:          # poor cloth is faded, rich cloth deep
+		s.albedo_color = s.albedo_color.lerp(tone.darkened(0.08 * tier), 0.55 + 0.1 * minf(tier, 3))
 	_mats[key] = s
 	return s
 

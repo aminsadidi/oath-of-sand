@@ -540,6 +540,23 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 		box.add_child(mr)
 	if out.has("cleared") and not own:
 		box.add_child(UI.wrap("%d دسته از %d دسته از پا افتاد." % [out["cleared"], out["total"]], 24, UI.SAND, UI.BOLD))
+	var best: Battle.Unit = null
+	for u: Battle.Unit in b.units:
+		if not u.g.has("beast") and (not best or u.dealt + (120.0 if u.side == b.winner else 0.0) > best.dealt + (120.0 if best.side == b.winner else 0.0)):
+			best = u
+	if best and b.units.size() > 2:
+		var bp: PanelContainer = UI.plate("panel_gold", 12)
+		var br: HBoxContainer = UI.row(14)
+		br.add_child(UI.portrait(best.g, 104, UI.GOLD))
+		var bc: VBoxContainer = UI.col(0)
+		UI.grow(bc)
+		bc.add_child(UI.bright("بهترین میدان", 21, UI.GOLD))
+		bc.add_child(UI.bright(best.g["name"], 31, UI.SAND, UI.TITLE))
+		bc.add_child(UI.label("از «%s»، ضربه %d" % [b.teams[best.side]["name"], int(best.dealt)], 20, Color("e8c98c"), UI.BOLD))
+		br.add_child(bc)
+		br.add_child(UI.icon("star", 66))
+		bp.add_child(br)
+		box.add_child(bp)
 	for u: Battle.Unit in b.units:
 		if int(b.teams[u.side]["id"]) != Game.ME:
 			continue

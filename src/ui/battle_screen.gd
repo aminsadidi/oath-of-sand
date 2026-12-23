@@ -43,6 +43,10 @@ func _ready() -> void:
 	Fx.ease_load(vp)
 	arena = Arena.new()
 	vp.add_child(arena)
+	arena.tones = [LeaguePage.tone(b.teams[0]), LeaguePage.tone(b.teams[1])]
+	if arena.tones[0].is_equal_approx(arena.tones[1]):
+		arena.tones[1 - me] = Main.COLORS[(Main.COLORS.find(arena.tones[1 - me]) + 2) % Main.COLORS.size()]
+	App.music("beasts" if b.units.any(func(u: Battle.Unit) -> bool: return u.g.has("beast")) else "grand" if int(get_meta("league")) <= 2 else "battle")
 	arena.setup(b, me, int(get_meta("league")))
 	arena.hp_changed.connect(_hp)
 	arena.logged.connect(_say)
@@ -53,6 +57,11 @@ func _ready() -> void:
 	_top()
 	_bottom()
 	_intro()
+
+
+func _exit_tree() -> void:
+	App.crowd(0.0)
+	App.music("home")
 
 
 func _shade(top: bool, h: float) -> void:
@@ -175,6 +184,7 @@ func _cheer_now() -> void:
 	if _cheer_cd > 0.0 or b.winner >= 0:
 		return
 	_cheer_cd = 1.2
+	App.sfx("cheer", -9.0, randf_range(0.95, 1.1))
 	b.add_cheer(me, 5.0)
 	arena._joy = maxf(arena._joy, 0.8)
 

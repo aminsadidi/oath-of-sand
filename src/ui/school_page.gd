@@ -59,10 +59,17 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 	var sb: Button = UI.button("صدا: روشن" if App.sound else "صدا: خاموش", func() -> void:
 		App.sound = not App.sound
 		m.refresh(), "dark", 23)
-	box.add_child(sb)
+	var mb: Button = UI.button("موسیقی: روشن" if App.tunes else "موسیقی: خاموش", func() -> void:
+		App.tunes = not App.tunes
+		App.music("home")
+		m.refresh(), "dark", 23)
+	var au: HBoxContainer = UI.row(12)
+	au.add_child(UI.grow(sb))
+	au.add_child(UI.grow(mb))
+	box.add_child(au)
 	box.add_child(UI.button("سازندگان و سپاس", func() -> void:
 		var c: VBoxContainer = m.pop("سازندگان")
-		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
+		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
 			var l: Label = UI.wrap("", 20)
 			l.text = t
 			l.text_direction = Control.TEXT_DIRECTION_LTR

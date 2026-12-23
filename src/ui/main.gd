@@ -46,7 +46,9 @@ func _ready() -> void:
 	add_child(Fx.embers(Vector2(720, 1280)))
 	_frame = UI.col(0)
 	add_child(UI.full(_frame))
-	if App.game or App.load_save():
+	var had: bool = App.game != null or App.load_save()
+	App.music("home")
+	if had:
 		enter()
 	else:
 		Intro.build(self)

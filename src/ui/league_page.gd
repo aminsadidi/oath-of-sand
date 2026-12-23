@@ -3,6 +3,12 @@ extends RefCounted
 ## Table, own fixtures and the rival teams.
 
 
+static func tone(t: Dictionary) -> Color:
+	if int(t.get("id", -1)) == Game.ME:
+		return Main.COLORS[int(App.game.s["color"])] if App.game else Main.COLORS[0]
+	return Main.COLORS[(absi(str(t["name"]).hash()) / 7) % 6]
+
+
 ## Crest of any team. Rivals keep the same one for ever; free fighters show their face.
 static func badge(t: Dictionary, size: int) -> Control:
 	var s: Dictionary = App.game.s

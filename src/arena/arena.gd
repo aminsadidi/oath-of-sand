@@ -27,6 +27,9 @@ var _shake: float = 0.0
 var _look: Vector3 = Vector3.ZERO
 var _dist: float = 13.0
 var _crowd: MultiMeshInstance3D
+var _slow: float = 0.0               ## seconds left of slow motion
+var _star: Actor                     ## who the camera is on meanwhile
+var tones: Array[Color] = [Color.TRANSPARENT, Color.TRANSPARENT]   ## colour of each side's clothes
 var _joy: float = 0.0
 var _done: bool = false
 var _fruit: Dictionary = {}          ## unit index -> apple on screen
@@ -64,7 +67,7 @@ func setup(battle: Battle, my_side: int, league: int) -> void:
 func _enter(u: Battle.Unit) -> Actor:
 	var a: Actor = Actor.new()
 	a.u = u
-	a.f = Beast.of(u.g["beast"]) if u.g.has("beast") else Fighter.make(Look.of(u.g), u.g["gear"])
+	a.f = Beast.of(u.g["beast"]) if u.g.has("beast") else Fighter.make(Look.of(u.g), u.g["gear"], tones[u.side])
 	add_child(a.f)
 	a.pos = _where(u)
 	a.last = a.pos
@@ -98,6 +101,10 @@ func bring_wave() -> void:
 
 
 func begin() -> void:
+	if actors.any(func(a: Actor) -> bool: return a.f is Beast):
+		_growl(-3.0)
+	else:
+		App.sfx("horn", -5.0)
 	_show(b.open())
 	paused = false
 
@@ -110,10 +117,12 @@ func _where(u: Battle.Unit) -> Vector3:
 func _process(delta: float) -> void:
 	if not b:
 		return
-	var d: float = delta * speed
+	_slow = maxf(0.0, _slow - delta)
+	var d: float = delta * speed * (0.22 if _slow > 0.0 else 1.0)
 	_time += d
 	_joy = maxf(0.0, _joy - delta * 0.6)
 	_wave_crowd()
+	App.crowd(0.12 + minf(_joy, 1.0) * 0.7 + maxf(b.cheer[0], b.cheer[1]) * 0.003)
 	if not paused and b.winner < 0 and not b.round_over:
 		_acc = minf(_acc + d, 0.5)
 		while _acc >= TICK and b.winner < 0 and not b.round_over:
@@ -134,6 +143,13 @@ func _process(delta: float) -> void:
 	if b.winner >= 0 and not _done and _later.is_empty():
 		_done = true
 		_finish()
+
+
+func _growl(db: float) -> void:
+	for a: Actor in actors:
+		if a.f is Beast and not a.out:
+			App.sfx((a.f as Beast).kind, db, randf_range(0.92, 1.08))
+			return
 
 
 ## Apples fly in from the stands, lie on the sand and end up in a hand.
@@ -177,7 +193,7 @@ func _after(t: float, c: Callable) -> void:
 
 func _move(a: Actor, d: float) -> void:
 	a.busy -= d
-	a.f.anim.speed_scale = speed
+	a.f.anim.speed_scale = speed * (0.22 if _slow > 0.0 else 1.0)
 	if a.out:
 		return
 	var goal: Vector3 = _where(a.u)
@@ -227,6 +243,11 @@ func _once(a: Actor, clip: String, sec: float, blend: float = 0.08) -> void:
 
 func _swing(a: Actor) -> void:
 	var w: String = a.f.weapon
+	if a.f is Beast:
+		if randf() < 0.35:
+			_growl(-9.0)
+	elif not a.f.unarmed:
+		_after(LAND - 0.14, func() -> void: App.any("swish", 3, -15.0))
 	if a.f.unarmed:
 		_once(a, ["jab", "cross", "hook"].pick_random(), 0.62)
 	elif w in SPEAR:
@@ -258,8 +279,11 @@ func _event(e: Dictionary) -> void:
 					_once(t, "knock" if crit else ["hit", "hit_head"].pick_random(), 0.75 if crit else 0.42)
 				_number(t, str(e["v"]), Color(1.0, 0.72, 0.18) if crit else Color(1, 0.95, 0.88), 1.5 if crit else 1.0)
 				_puff(t.pos + Vector3(0, 1.1, 0), crit)
-				App.sfx("card_slam" if crit else "card_place", -4.0 if crit else -9.0, randf_range(0.85, 1.2))
+				App.any("hit", 4, -4.0 if crit else -9.0)
 				if crit:
+					App.any("clash" if not a.f.unarmed and not (a.f is Beast) else "shield", 3, -9.0)
+					App.sfx("cheer", -10.0, randf_range(0.95, 1.08))
+					App.buzz(35)
 					_shake = 0.16
 					_joy = 1.0)
 		"block", "dodge":
@@ -270,7 +294,12 @@ func _event(e: Dictionary) -> void:
 				_once(a, ("shield" if a.f.has_shield else "block") if blk else "roll" if randf() < 0.25 else "hit", 0.5)
 				_number(a, "دفاع" if blk else "جاخالی", Color(0.72, 0.82, 0.95) if blk else Color(0.75, 0.95, 0.7), 0.75)
 				if blk:
-					App.sfx("select", -8.0, randf_range(0.6, 0.8)))
+					if a.f.has_shield:
+						App.any("shield", 3, -6.0)
+					elif not a.f.unarmed and t and not t.f.unarmed:
+						App.any("clash", 4, -9.0)
+					else:
+						App.any("hit", 4, -15.0))
 		"down", "yield":
 			var low: float = 0.0 if e["t"] == "down" else clampf(a.u.hp / a.u.max_hp, 0.0, 1.0)
 			var how: String = e["t"]
@@ -284,7 +313,13 @@ func _event(e: Dictionary) -> void:
 				_joy = 1.0
 				if how == "yield":
 					_after(0.9, func() -> void: a.f.anim.pause())
-				App.sfx("destroy" if how == "down" else "power_down", -6.0, 0.8))
+				App.any("hit", 4, -3.0)
+				App.sfx("cheer" if how == "down" else "boo", -5.0, randf_range(0.92, 1.05)))
+			if b.winner >= 0:                    # the blow that ends it all: slow and close
+				_after(LAND - 0.10, func() -> void:
+					_slow = 1.5
+					_star = a
+					App.buzz(80))
 		"apple_head":
 			_once(a, "hit_head", 0.8)
 			_number(a, "تق!", Color(1.0, 0.45, 0.35), 1.2)
@@ -326,6 +361,7 @@ func _event(e: Dictionary) -> void:
 			_once(a, "shield", 0.8)
 		"poem", "trick":
 			_once(a, "cheer", 1.2)
+			App.sfx("boo", -9.0)
 	var line: String = Talk.line(e, b)
 	if line != "":
 		_after(0.0 if e["t"] in ["poem", "trick"] else LAND, func() -> void: logged.emit(line))
@@ -339,6 +375,7 @@ func _finish() -> void:
 			a.busy = 99.0
 			a.f.play(c, 1.0, 0.3)
 	_joy = 3.0
+	App.sfx("cheer", -3.0)
 	await get_tree().create_timer(1.6).timeout
 	fight_over.emit()
 
@@ -379,7 +416,10 @@ func _aim(k: float) -> void:
 			lo = lo.min(a.pos)
 			hi = hi.max(a.pos)
 	var mid: Vector3 = (lo + hi) / 2.0
-	var want: float = clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 5.4, 7.4, 17.5)
+	var want: float = 3.9 if _slow > 0.0 else clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 5.4, 7.4, 17.5)
+	if _slow > 0.0 and _star:
+		mid = _star.pos
+		k = minf(1.0, k * 3.0)
 	_look = _look.lerp(mid + Vector3(0, 0.7, 0.3), k)
 	_dist = lerpf(_dist, want, k)
 	_shake = maxf(0.0, _shake - 0.012)
