@@ -69,7 +69,7 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 	box.add_child(au)
 	box.add_child(UI.button("سازندگان و سپاس", func() -> void:
 		var c: VBoxContainer = m.pop("سازندگان")
-		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
+		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Signs on the flags: Lorc, Delapouite and others, game-icons.net, CC BY 3.0 (raised in gold)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
 			var l: Label = UI.wrap("", 20)
 			l.text = t
 			l.text_direction = Control.TEXT_DIRECTION_LTR

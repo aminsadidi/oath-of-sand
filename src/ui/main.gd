@@ -3,7 +3,7 @@ extends Control
 ## The shell: background, top bar, page, bottom tabs, pop-ups. Each page is a script with build(main, box).
 
 const TABS: Array = [["home", "خانه", "home"], ["team", "تیم", "team"], ["market", "بازار", "shop"], ["league", "لیگ", "league"], ["school", "مدرسه", "dummy"]]
-const COLORS: Array[Color] = [Color("a3261c"), Color("d29a2e"), Color("2f6f8f"), Color("4f7a35"), Color("6d3f8c"), Color("d8cbb2")]
+const COLORS: Array[Color] = [Color("a3261c"), Color("d29a2e"), Color("2f6f8f"), Color("4f7a35"), Color("6d3f8c"), Color("d8cbb2"), Color("2a2426"), Color("6b1a2e"), Color("1f6b62"), Color("b5602a")]
 const PLACE: Dictionary = {"team": "places/barracks", "market": "places/market", "league": "places/arena_1", "school": "places/smithy"}
 
 var tab: String = "home"
@@ -184,7 +184,7 @@ func _top() -> void:
 	st.content_margin_bottom = 18
 	p.add_theme_stylebox_override("panel", st)
 	var r: HBoxContainer = UI.row(12)
-	r.add_child(crest(int(s["emblem"]), int(s["color"]), 66))
+	r.add_child(Crest.make(Crest.mine(), 74))
 	var c: VBoxContainer = UI.col(-2)
 	UI.grow(c)
 	var n: Label = UI.bright(s["school"], 29, UI.SAND, UI.TITLE)
@@ -225,34 +225,6 @@ func reward(kind: String, from: Vector2 = Vector2.INF) -> void:
 	var to: Control = _money.get("gems" if kind == "gem" else "coins")
 	if to:
 		Fx.fly(self, kind, get_viewport().get_mouse_position() if from == Vector2.INF else from, to.global_position + to.size / 2.0)
-
-
-const EMBLEMS: int = 12
-## Hammered gold: the edges facing the light shine, the others fall into shade.
-const RELIEF: String = "shader_type canvas_item; uniform vec4 lo : source_color; uniform vec4 hi : source_color; void fragment() { vec2 e = vec2(0.022); float a = texture(TEXTURE, UV).a; float up = texture(TEXTURE, UV - e).a; float dn = texture(TEXTURE, UV + e).a; float sh = texture(TEXTURE, UV - e * 1.8).a; vec3 c = mix(hi.rgb, lo.rgb, smoothstep(0.1, 0.95, UV.y + (UV.x - 0.5) * 0.25)); c += (1.0 - up) * 0.38; c *= 1.0 - (1.0 - dn) * 0.45; COLOR = vec4(mix(vec3(0.05, 0.02, 0.0), c, a), max(a, sh * 0.6)); }"
-
-
-static func crest(emblem: int, color: int, size: int) -> Control:
-	var p: PanelContainer = PanelContainer.new()
-	p.custom_minimum_size = Vector2(size, size)
-	p.size_flags_vertical = SIZE_SHRINK_CENTER
-	p.mouse_filter = MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", Plate.of("fill", size / 6.5, Color.TRANSPARENT, COLORS[color].lightened(0.22)))
-	var t: TextureRect = TextureRect.new()
-	t.texture = load("res://assets/art/brand/emblem_%d.svg" % emblem)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var dark: bool = color in [1, 5]
-	t.material = Fx.mat(RELIEF, {"lo": Color("2a1206") if dark else Color("a8691c"), "hi": Color("6b3512") if dark else Color("ffe6a3")})
-	t.mouse_filter = MOUSE_FILTER_IGNORE
-	p.add_child(t)
-	var h: Control = Control.new()
-	h.custom_minimum_size = Vector2(size, size)
-	h.size_flags_vertical = SIZE_SHRINK_CENTER
-	h.mouse_filter = MOUSE_FILTER_IGNORE
-	h.add_child(UI.full(p))
-	h.add_child(UI.full(UI.edging("tile_rim", Color("ffc655"))))
-	return h
 
 
 # ------------------------------------------------------------------ pop-ups

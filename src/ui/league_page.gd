@@ -6,26 +6,16 @@ extends RefCounted
 static func tone(t: Dictionary) -> Color:
 	if int(t.get("id", -1)) == Game.ME:
 		return Main.COLORS[int(App.game.s["color"])] if App.game else Main.COLORS[0]
-	return Main.COLORS[(absi(str(t["name"]).hash()) / 7) % 6]
-
-
-## Whoever calls himself a wolf wears a wolf.
-const SIGNS: Dictionary = {"گرگ": 6, "عقاب": 1, "وولکان": 4, "سایه": 2, "شیر": 7, "نیزه": 9, "کلاغ": 1, "توفان": 11, "تیغ": 2, "آتش": 4, "زنجیر": 3, "سپر": 10, "مار": 8, "غول": 0, "ارواح": 11, "پنجه": 6, "خاندان": 5, "تاج": 3, "شاخ": 0, "دیوار": 5}
+	return Main.COLORS[int(Crest.of(str(t["name"]))["a"])]
 
 
 ## Crest of any team. Rivals keep the same one for ever; free fighters show their face.
 static func badge(t: Dictionary, size: int) -> Control:
-	var s: Dictionary = App.game.s
 	if int(t["id"]) == Game.ME:
-		return Main.crest(int(s["emblem"]), int(s["color"]), size)
+		return Crest.make(Crest.mine(), size)
 	if t["glads"].size() == 1:
 		return UI.portrait(t["glads"][0], size)
-	var h: int = absi(str(t["name"]).hash())
-	var sign: int = h % Main.EMBLEMS
-	for k: String in SIGNS:
-		if str(t["name"]).begins_with(k):
-			sign = SIGNS[k]
-	return Main.crest(sign, (h / 7) % 6, size)
+	return Crest.make(Crest.of(str(t["name"])), size)
 
 
 static func build(m: Main, box: VBoxContainer) -> void:
@@ -50,7 +40,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		var n: Label = UI.bright(str(i + 1), 30, UI.GOLD if i == 0 else edge.lightened(0.35), UI.TITLE)
 		n.custom_minimum_size.x = 34
 		r.add_child(n)
-		r.add_child(badge(x, 58))
+		r.add_child(badge(x, 68))
 		if Fate.is_rival(g, g.s["teams"].find(x)):
 			r.add_child(UI.icon("skull", 30))
 		var nm: VBoxContainer = UI.col(0)
@@ -144,14 +134,14 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 		var r: HBoxContainer = UI.row(8)
 		for k: int in 2:
 			if k == 0:
-				r.add_child(badge(g.party(l[i][k]), 54))
+				r.add_child(badge(g.party(l[i][k]), 62))
 			var n: Label = UI.wrap(g.party(l[i][k])["name"], 22, UI.GOLD if l[i][k] == 0 else UI.SAND, UI.BOLD)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k == 0 else HORIZONTAL_ALIGNMENT_LEFT
 			r.add_child(n)
 			if k == 0:
 				r.add_child(UI.bright("×", 30, Color("ff6a4a"), UI.TITLE))
 			else:
-				r.add_child(badge(g.party(l[i][k]), 54))
+				r.add_child(badge(g.party(l[i][k]), 62))
 		pn.add_child(r)
 		box.add_child(pn if l[i] == [0] else UI.tap(pn, func() -> void: _team(m, g.party(l[i][0] if l[i][0] != 0 else l[i][1]))))
 
@@ -178,9 +168,22 @@ static func _plan(box: VBoxContainer) -> void:
 		box.add_child(pn)
 
 
+static func _flag(m: Main) -> void:
+	m.close_all()
+	var b: VBoxContainer = m.pop("پرچم مدرسه")
+	var pick: Dictionary = Crest.mine()
+	b.add_child(Crest.editor(pick))
+	b.add_child(UI.button("همین را بالا ببر", func() -> void:
+		Crest.keep(pick)
+		m.close_all()
+		m.refresh(), "gold", 32))
+
+
 static func _team(m: Main, t: Dictionary) -> void:
 	var b: VBoxContainer = m.pop(t["name"])
 	_account(b, t)
+	if int(t["id"]) == Game.ME:
+		b.add_child(UI.button("پرچم تازه", func() -> void: _flag(m)))
 	var people: Array = App.game.s["glads"] if int(t["id"]) == Game.ME else t["glads"]
 	if not people.is_empty():
 		b.add_child(Main.title("گلادیاتورها", "%d نفر" % people.size()))
@@ -213,7 +216,7 @@ static func _account(box: VBoxContainer, t: Dictionary) -> void:
 		return
 	var ws: int = int(s["world"]["ws"])
 	var r: HBoxContainer = UI.row(16)
-	r.add_child(badge({"id": t["id"], "name": t["name"], "glads": []}, 116))
+	r.add_child(badge({"id": t["id"], "name": t["name"], "glads": []}, 170))
 	var c: VBoxContainer = UI.col(2)
 	UI.grow(c)
 	c.add_child(UI.label("صاحب: %s" % b["owner"], 25, UI.GOLD, UI.BOLD))
@@ -273,7 +276,7 @@ static func _elsewhere(m: Main, lg: int) -> void:
 		var n: Label = UI.bright(str(i + 1), 27, UI.GOLD if i < 2 else UI.MUTED, UI.TITLE)
 		n.custom_minimum_size.x = 34
 		r.add_child(n)
-		r.add_child(badge({"id": x["id"], "name": x["name"], "glads": []}, 50))
+		r.add_child(badge({"id": x["id"], "name": x["name"], "glads": []}, 62))
 		var c: VBoxContainer = UI.col(0)
 		UI.grow(c)
 		c.add_child(UI.label(x["name"], 23, UI.SAND, UI.BOLD))

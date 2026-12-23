@@ -278,10 +278,15 @@ static func squad(g: Game, b: Dictionary, late: int) -> Array:
 
 
 static func recruit(g: Game, among: Array, geared: int) -> Dictionary:
-	var n: Dictionary = Glad.make(g.rng, g._id(), g.tier(), geared, g.half())
-	g._own_name(n)
-	g._own_name(n, among)
-	g._own_face(n, among)
+	var used: Array = among.map(func(o: Dictionary) -> String: return o["face"])
+	var n: Dictionary = {}
+	for i: int in 8:                                             # no two of a team look alike
+		n = Glad.make(g.rng, g._id(), g.tier(), geared, g.half())
+		g._own_name(n)
+		g._own_name(n, among)
+		g._own_face(n, among)
+		if not (n["face"] in used) and Glad.painted(n["face"]):
+			break
 	return n
 
 

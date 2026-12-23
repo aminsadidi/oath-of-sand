@@ -376,8 +376,15 @@ static func _side(t: Dictionary, note: String, mine: bool) -> Control:
 	var n: Label = UI.bright(t["name"], 24, UI.GOLD if mine else UI.SAND)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.clip_text = true
-	c.add_child(n)
 	var n2: int = t["glads"].size()
+	if int(t["id"]) == Game.ME or not Bots.find(App.game, int(t["id"])).is_empty():
+		var top: HBoxContainer = UI.row(6)
+		top.add_child(Crest.make(Crest.mine() if mine else Crest.of(t["name"]), 58))
+		top.add_child(UI.grow(n))
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		c.add_child(top)
+	else:
+		c.add_child(n)
 	var f: HFlowContainer = UI.flow(4)
 	f.alignment = FlowContainer.ALIGNMENT_CENTER
 	var pw: int = 0
@@ -407,10 +414,10 @@ static func _others(m: Main) -> void:
 			var n: Label = UI.wrap(t["name"], 23, UI.SAND, UI.BOLD)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k == 0 else HORIZONTAL_ALIGNMENT_LEFT
 			if k == 0:
-				r.add_child(LeaguePage.badge(t, 52))
+				r.add_child(LeaguePage.badge(t, 62))
 			r.add_child(n)
 			if k == 1:
-				r.add_child(LeaguePage.badge(t, 52))
+				r.add_child(LeaguePage.badge(t, 62))
 			else:
 				r.add_child(UI.bright("×", 30, Color("ff6a4a"), UI.TITLE))
 		c.add_child(r)
@@ -873,7 +880,7 @@ static func _tomorrow(g: Game) -> Control:
 	if not pair.is_empty():
 		var foe: Dictionary = g.party(pair[1 - pair.find(0)])
 		var h: HBoxContainer = UI.row(14)
-		h.add_child(LeaguePage.badge(foe, 72))
+		h.add_child(LeaguePage.badge(foe, 92))
 		var v: VBoxContainer = UI.col(0)
 		UI.grow(v)
 		v.add_child(UI.wrap(foe["name"], 26, UI.SAND, UI.BOLD))
@@ -960,7 +967,7 @@ static func _season(m: Main, e: Dictionary) -> void:
 			var x: Dictionary = e["top"][i]
 			var h: HBoxContainer = UI.row(12)
 			h.add_child(UI.bright(str(i + 1), 28, [UI.GOLD, Color("c9c9cf"), Color("c98a52")][i], UI.TITLE))
-			h.add_child(LeaguePage.badge(x, 46))
+			h.add_child(LeaguePage.badge(x, 58))
 			h.add_child(UI.grow(UI.label(x["name"], 23, UI.GOLD if int(x["id"]) == Game.ME else UI.SAND, UI.BOLD)))
 			h.add_child(UI.label("%d امتیاز" % x["pts"], 20, UI.MUTED))
 			tc.add_child(h)
