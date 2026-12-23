@@ -216,7 +216,17 @@ def shoot(path, size, q, crop=True):
         w, h = im.size; g = Image.radial_gradient('L').resize((w, h)); d = Image.composite(Image.new('RGB', (w, h), (22, 15, 11)), Image.new('RGB', (w, h), (84, 58, 38)), g.point(lambda v: min(255, int(v * 1.5)))).convert('RGBA'); d.alpha_composite(im); im = d.convert('RGB')
     os.makedirs(os.path.dirname(path), exist_ok=True); im.save(path, 'WEBP', quality=q, method=6, alpha_quality=90); print('OUT', os.path.basename(path), os.path.getsize(path), flush=True)
 
-ICONS = dict(coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy)
+def sun():
+    g = gold(); ball(.62, (0, 0, 0), mat('hot', (1, .42, .04), .3, .3, .1, 9, .25), (1, .6, 1))
+    for i in range(10): a = math.pi * 2 * i / 10; k = 1.12 if i % 2 == 0 else .98; plate([(.13 * math.cos(a) + .72 * math.sin(a), -.13 * math.sin(a) + .72 * math.cos(a)), (-.13 * math.cos(a) + .72 * math.sin(a), .13 * math.sin(a) + .72 * math.cos(a)), (k * math.sin(a), k * math.cos(a))], .16, g, .03)
+def cloud(c, z=.32): return [ball(r, at, c) for r, at in ((.50, (-.05, 0, z + .22)), (.40, (-.55, 0, z)), (.40, (.52, .02, z + .02)), (.34, (.2, -.25, z - .06)), (.34, (-.25, -.25, z - .08)))]
+def rain():
+    cloud(mat('cloud', (.42, .47, .56), 0, .8)); w = mat('drop', (.05, .35, .95), .1, .15, 0, 9, .15, coat=1)
+    for x, z in ((-.55, -.45), (-.12, -.72), (.30, -.42), (.62, -.78)): cyl(.10, .34, (x, -.1, z), w, r2=.012)
+def dust():
+    c = mat('dust', (.78, .50, .22), 0, .85)
+    for k, (z, r, n) in enumerate(((.72, .82, 26), (.28, .60, 22), (-.12, .40, 18), (-.50, .24, 14), (-.85, .11, 10))): tube([(r * math.cos(t) + .12 * math.sin(k * 1.7), r * .55 * math.sin(t), z + .06 * t / 6.3) for t in [6.0 * i / n for i in range(n + 1)]], .13 - .012 * k, c)
+ICONS = dict(sun=sun, rain=rain, dust=dust, coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy)
 if WHAT == 'icons':
     for n in ICONS:
         if ONLY and n not in ONLY: continue

@@ -15,6 +15,10 @@ func _run(out: String, league: int, at: PackedFloat64Array) -> void:
 	var watching: bool = OS.get_cmdline_user_args().size() > 3
 	var pair: Array = g.today()[1] if watching else g.my_pair()
 	var b: Battle = g.make_battle(pair)
+	if OS.has_environment("SKY"):
+		b.sky = OS.get_environment("SKY")
+		b._hour = 21 if b.sky == "night" else 12
+		b.sky = b.sky.replace("night", "clear")
 	var s: BattleScreen = BattleScreen.open(b, maxi(0, pair.find(0)), league, watching)
 	add_child(s)
 	if watching:

@@ -27,7 +27,7 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 		"coins": 120, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
 		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "stands": 0}, "work": {},
 		"trainers": [], "camp_slots": 1, "teams": [], "fixtures": [], "lineup": [], "orders": [], "played": [],
-		"news": [], "hall": [], "event": {}, "report": [], "season_end": {}, "next": 10, "titles": 0, "tut": 0,
+		"news": [], "hall": [], "event": {}, "report": [], "season_end": {}, "next": 10, "titles": 0, "tut": 0, "seed": seed_value & 0xffffff,
 	}
 	for i: int in 6:
 		var n: Dictionary = Glad.make(g.rng, g._id(), 1, 0)
@@ -54,6 +54,8 @@ static func from_save(d: Dictionary) -> Game:
 		d["v"] = 2
 		g._new_season([])
 		g.auto_lineup()
+	if Fate.rival(g).is_empty():
+		Fate.keep_rival(g)
 	return g
 
 
@@ -201,6 +203,7 @@ func equip(g: Dictionary, item_id: int) -> String:
 			if o != g and Glad.has(o, "jealous") and int(o["gear"].get("weapon", {}).get("pow", 0)) < int(it["pow"]) and int(o.get("envy", 0)) != int(s["day"]):
 				o["envy"] = s["day"]
 				change(o, "loyalty", -4)
+	Fate.mark(self, "wear")
 	return ""
 
 
@@ -343,6 +346,7 @@ func free_glad(g: Dictionary) -> void:
 	if pct(50):
 		s["gift_day"] = int(s["day"]) + rng.range_int(4, 9)
 		s["gift_from"] = g["name"]
+	Fate.mark(self, "freed")
 
 
 func break_promise(g: Dictionary) -> void:
@@ -368,6 +372,7 @@ func give_bonus(g: Dictionary) -> String:
 	g["sulk"] = 0
 	change(g, "loyalty", 12 if g["wish"] == "gold" else 7)
 	change(g, "morale", 10)
+	Fate.mark(self, "bonus")
 	return ""
 
 
@@ -531,6 +536,7 @@ func buy_item(id: int) -> String:
 				return "سکه کافی نیست."
 			s["shop"].erase(it)
 			s["items"].append(it)
+			Fate.mark(self, "buy")
 			return ""
 	return "فروخته شده."
 
@@ -597,6 +603,7 @@ func sell_item(id: int) -> void:
 		if int(it["id"]) == id:
 			s["coins"] = int(s["coins"]) + sell_price(it)
 			s["items"].erase(it)
+			Fate.mark(self, "sell")
 			return
 
 
@@ -730,7 +737,7 @@ func _new_season(carry: Array) -> void:
 			var n: Dictionary = Glad.make(rng, _id(), tier(), strength)
 			_own_name(n)
 			for st: String in Glad.STATS:
-				n[st] = maxi(6, int(n[st]) - soft)
+				n[st] = maxi(6, int(n[st]) - soft + maxi(0, tier() - 3) * 3)      # the two great leagues are for masters
 			gl.append(n)
 		s["teams"].append(_team(_id(), names.pop_back(), gl))
 	if not (tier() in s["been"]):
@@ -750,6 +757,7 @@ func _new_season(carry: Array) -> void:
 		ring.push_front(ring.pop_back())
 	s["sday"] = 1
 	s["played"] = []
+	Fate.keep_rival(self)
 	Cup.draw(self)
 
 
@@ -841,7 +849,7 @@ func side_team(idx: int) -> Dictionary:
 ## The fight for a pair of today's fixtures. The same pair always gets the same seed.
 func make_battle(pair: Array) -> Battle:
 	var sd: int = int(s["season"]) * 100003 + int(s["day"]) * 1009 + int(pair[0]) * 31 + int(pair[1])
-	return Battle.new(side_team(pair[0]), side_team(pair[1]), sd, {"hour": hour_of(pair), "size": size_today()})
+	return Battle.new(side_team(pair[0]), side_team(pair[1]), sd, {"hour": hour_of(pair), "size": size_today(), "sky": Fate.sky(self)})
 
 
 ## Nobody fit to fight means giving up.
@@ -1000,6 +1008,12 @@ func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
 	s["coins"] += c
 	s["fame"] = maxi(0, int(s["fame"]) + (6 if win else -1))
 	out["coins"] = c
+	Fate.fought(self, b, me, true)
+	if not is_cup() and Fate.is_rival(self, pair[1 - me]):
+		var extra: int = Fate.rival_result(self, win)
+		s["coins"] += extra
+		out["coins"] += extra
+		out["notes"].push_front("زبان %s را بستی! +%d سکه و شهرت بیشتر." % [Fate.rival(self)["owner"], extra] if win else "%s از جایگاهش برایت دست تکان داد." % Fate.rival(self)["owner"])
 	var trio: Array = []
 	for u: Battle.Unit in b.units:
 		if u.side == me and not glad(u.g["id"]).is_empty():
@@ -1177,6 +1191,9 @@ func end_day() -> void:
 		s["sday"] += 1
 		s["played"] = []
 	s["day"] += 1
+	s["did"] = {}
+	s["paid"] = []
+	s["best_league"] = mini(int(s["league"]), int(s.get("best_league", 5)))
 	s["gems"] += 2
 	if int(s.get("gift_day", 0)) == int(s["day"]) and s["glads"].size() < capacity():
 		var g: Dictionary = Glad.make(rng, _id(), tier(), 0)

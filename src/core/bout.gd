@@ -55,7 +55,7 @@ static func battle(g: Game, d: Dictionary, who: Array, against: Array = [], wood
 	var eo: Array = []
 	for i: int in first.size():
 		eo.append({"target": ["near", "weak"][i % 2], "style": "aggr", "yield": 15, "row": "front"})
-	return Battle.new(a, {"id": -1, "name": d["name"], "glads": first, "orders": eo}, sd, {"hour": 17, "waves": w, "size": int(d["max"])})
+	return Battle.new(a, {"id": -1, "name": d["name"], "glads": first, "orders": eo}, sd, {"hour": 17, "waves": w, "size": int(d["max"]), "sky": Fate.sky(g)})
 
 
 ## Writes the result. The reward grows with every group beaten, also when the school stopped half-way.
@@ -91,6 +91,9 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 		for j: int in range(i + 1, here.size()):
 			var same: bool = not own or (i < b.teams[0]["glads"].size()) == (j < b.teams[0]["glads"].size())
 			g.add_bond(here[i], here[j], 7 if same else (5 if g.pct(60) else -6))
+	Fate.mark(g, "bout")
+	if not own:
+		Fate.fought(g, b, 0, false)
 	if full:
 		_trophy(g, d, best, out)
 	for i: int in dead:

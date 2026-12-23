@@ -88,5 +88,13 @@ func _run() -> void:
 	_m.go("home")
 	HomePage._bouts(_m)
 	await _shot("f_bouts")
+	_m.close()
+	g.s["stat"] = {"wins": 12, "downs": 30, "beasts": 3}
+	g.s["did"] = {"win": 1, "bout": 1}
+	HomePage._goals(_m)
+	await _shot("g_goals")
+	_m.close()
+	HomePage._letter(_m, {"text": Fate.TAUNT[0], "mood": "taunt"})
+	await _shot("h_letter")
 	print("wave ", b.wave, " cleared ", b.cleared, " units ", b.units.size(), " shop ", g.s["shop"].size())
 	get_tree().quit()

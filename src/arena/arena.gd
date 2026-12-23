@@ -27,6 +27,7 @@ var _shake: float = 0.0
 var _look: Vector3 = Vector3.ZERO
 var _dist: float = 13.0
 var _crowd: MultiMeshInstance3D
+var _mood: String = "clear"
 var _slow: float = 0.0               ## seconds left of slow motion
 var _star: Actor                     ## who the camera is on meanwhile
 var tones: Array[Color] = [Color.TRANSPARENT, Color.TRANSPARENT]   ## colour of each side's clothes
@@ -51,7 +52,8 @@ class Actor:
 func setup(battle: Battle, my_side: int, league: int) -> void:
 	b = battle
 	me = my_side
-	Stage.light(self)
+	_mood = b.sky if b.sky != "clear" else "night" if b._hour >= 21 else "clear"
+	Stage.light(self, Vector3(-42, -38, 0), 1.0, _mood)
 	_build_place(league)
 	for u: Battle.Unit in b.units:
 		_enter(u)
@@ -62,6 +64,8 @@ func setup(battle: Battle, my_side: int, league: int) -> void:
 	for i: int in 6:
 		_dust.append(_make_dust())
 	_aim(1.0)
+	if _mood in ["rain", "dust"]:
+		_weather()
 
 
 func _enter(u: Battle.Unit) -> Actor:
@@ -465,6 +469,37 @@ func _number(a: Actor, text: String, c: Color, k: float) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 
+## Rain or flying sand in front of the camera.
+func _weather() -> void:
+	var rain: bool = _mood == "rain"
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.amount = 170 if rain else 90
+	p.lifetime = 0.55 if rain else 1.5
+	p.preprocess = 1.5
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(3.4, 2.6, 1.6)
+	p.position = Vector3(0.4, 2.2, -4.6) if rain else Vector3(-3.0, 0, -4.6)
+	p.direction = Vector3(-0.12, -1, 0) if rain else Vector3(1, 0.05, 0.1)
+	p.spread = 2 if rain else 12
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 10.0 if rain else 3.5
+	p.initial_velocity_max = 13.0 if rain else 7.0
+	p.particle_flag_align_y = true
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.4
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(0.012, 0.42) if rain else Vector2(0.02, 0.16)
+	var m: StandardMaterial3D = _mat(Color(0.75, 0.85, 1.0, 0.34) if rain else Color(0.92, 0.70, 0.42, 0.5))
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = true
+	q.material = m
+	p.mesh = q
+	p.local_coords = true
+	cam.add_child(p)
+
+
 func _make_dust() -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.emitting = false
@@ -549,7 +584,7 @@ void fragment() {
 	ALBEDO = c * shade; ROUGHNESS = 0.95; SPECULAR = 0.15;
 }"
 const SAND: String = "shader_type spatial;
-uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap; uniform float wet = 0.0; uniform vec3 tone = vec3(1.0);
 varying vec3 at;
 void vertex() { at = VERTEX; }
 void fragment() {
@@ -562,12 +597,14 @@ void fragment() {
 	c *= mix(1.0, 0.42, smoothstep(7.6, 9.7, r));                                // shade under the wall
 	c = mix(c, c * vec3(0.66, 0.60, 0.60), smoothstep(-0.4, 0.6, p.x * 0.55 - p.y * 0.35 - 3.6 + b.r * 1.2) * 0.75);   // shadow of the stands
 	c *= 1.0 + 0.16 * smoothstep(5.0, 0.0, r);
-	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
+	float pool = wet * smoothstep(0.40, 0.33, b.r);
+	c = mix(c, c * 0.62, wet) * tone; c = mix(c, vec3(0.20, 0.21, 0.23), pool * 0.7);
+	ALBEDO = c; ROUGHNESS = mix(1.0 - wet * 0.25, 0.12, pool); SPECULAR = 0.35 * wet;
 }"
 const PEOPLE: String = "shader_type spatial; render_mode cull_disabled, unshaded, depth_draw_opaque;
 uniform sampler2D who : source_color, filter_linear_mipmap;
 uniform float joy = 0.0;
-varying float dim;
+varying vec3 dim;
 void vertex() {
 	float seed = INSTANCE_CUSTOM.y; float beat = sin(TIME * (5.0 + seed * 2.0) + seed * 40.0);
 	float up = step(1.0 - joy * 1.15, fract(seed * 7.13 + floor(TIME * 0.8 + seed * 5.0) * 0.37)) ;
@@ -577,7 +614,7 @@ void vertex() {
 	w += right * beat * 0.035 * UV.y * -1.0;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 	UV = vec2((UV.x + INSTANCE_CUSTOM.x) / 8.0, (UV.y + (up > 0.5 ? 0.0 : 1.0)) * 0.5);
-	dim = COLOR.r;
+	dim = COLOR.rgb;
 }
 void fragment() {
 	vec4 c = texture(who, UV);
@@ -637,7 +674,7 @@ func _build_place(league: int) -> void:
 	tex.color_ramp = g
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(40, 40)
-	_add(plane, _shader(SAND, {"grain": tex}))
+	_add(plane, _shader(SAND, {"grain": tex, "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95)}.get(_mood, Vector3.ONE)}))
 	var wall: Color = [Color(0.40, 0.26, 0.15), Color(0.50, 0.36, 0.23), Color(0.60, 0.44, 0.31), Color(0.70, 0.58, 0.44), Color(0.82, 0.74, 0.62)][rich]
 	var r: float = 9.6
 	var brick: float = 0.0 if rich == 0 else 1.0
@@ -712,7 +749,7 @@ func _fire(at: Vector3) -> void:
 	_add(c, _mat(Color(0.16, 0.10, 0.06), 0.5), at)
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2(0.75, 1.0)
-	var f: MeshInstance3D = _add(q, _shader("shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+	var f: MeshInstance3D = _add(q, _shader("shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 void vertex() { MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], vec4(0.0, 1.0, 0.0, 0.0), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); }
 float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9, 78.2)), dot(i + vec2(1.0, 0.0), vec2(12.9, 78.2)), dot(i + vec2(0.0, 1.0), vec2(12.9, 78.2)), dot(i + vec2(1.0), vec2(12.9, 78.2)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 void fragment() { vec2 p = vec2(UV.x - 0.5, 1.0 - UV.y); float w = n(vec2(p.x * 6.0, p.y * 4.0 - TIME * 3.2) + NODE_POSITION_WORLD.xz) - 0.5; float d = abs(p.x + w * 0.28 * p.y) / (0.20 * (1.05 - p.y)) + p.y * 0.75 - w * 0.5; float f = smoothstep(1.05, 0.25, d) * smoothstep(0.0, 0.08, p.y);
@@ -739,7 +776,7 @@ func _build_crowd(r: float, y: float, steps: int, rich: int) -> void:
 				continue
 			at.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.80, 0.94)), Vector3(cos(a) * 0.8 * rr, y + i * 0.5 - 0.28, sin(a) * rr)))
 			kind.append(Color(rng.randi() % 8, rng.randf(), rng.randf(), 0))
-			dim.append(Color.WHITE * (rng.randf_range(0.62, 0.82) - 0.05 * i))
+			dim.append(({"night": Color(0.50, 0.55, 0.72), "rain": Color(0.72, 0.80, 0.88)}.get(_mood, Color.WHITE) as Color) * (rng.randf_range(0.62, 0.82) - 0.05 * i))
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

@@ -184,6 +184,8 @@ func _cheer_now() -> void:
 	if _cheer_cd > 0.0 or b.winner >= 0:
 		return
 	_cheer_cd = 1.2
+	if not watch:
+		Fate.mark(App.game, "cheer")
 	App.sfx("cheer", -9.0, randf_range(0.95, 1.1))
 	b.add_cheer(me, 5.0)
 	arena._joy = maxf(arena._joy, 0.8)

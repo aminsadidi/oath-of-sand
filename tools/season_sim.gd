@@ -39,6 +39,8 @@ func _init() -> void:
 
 
 static func play(g: Game) -> void:
+	for x: Dictionary in Fate.goals(g):
+		Fate.claim_goal(g, x["id"])
 	if not g.s["event"].is_empty():
 		g.choose_event(g.rng.range_int(0, 1))
 	for x: Dictionary in g.s["glads"].duplicate():

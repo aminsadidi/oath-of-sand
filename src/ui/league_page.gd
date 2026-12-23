@@ -41,6 +41,8 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		n.custom_minimum_size.x = 34
 		r.add_child(n)
 		r.add_child(badge(x, 58))
+		if Fate.is_rival(g, g.s["teams"].find(x)):
+			r.add_child(UI.icon("skull", 30))
 		r.add_child(UI.wrap(x["name"], 24, UI.GOLD if mine else UI.SAND, UI.BOLD))
 		r.add_child(UI.label("%d برد  %d باخت" % [x["w"], x["l"]], 19, UI.MUTED))
 		var pt: Label = UI.bright(str(x["pts"]), 32, UI.GOLD, UI.TITLE)

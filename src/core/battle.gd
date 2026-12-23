@@ -40,6 +40,7 @@ class Unit:
 	var wall: int = 0
 	var scare: int = 0
 	var bleed: float = 0.0
+	var breath: float = 0.55  ## stamina that comes back every tick
 	var fake: int = 0
 	var used: Dictionary = {}
 	var target: int = -1
@@ -76,6 +77,8 @@ var apples: Array = []               ## {for, x, y, fly}
 var thrown: int = 0
 var _ev: Array = []
 var _hour: int = 19
+var sky: String = "clear"            ## weather, see Fate.SKY
+var crits: Array[int] = [0, 0]
 
 
 ## team: {id, name, glads:[1..5], orders:[same], smithy, bonds:{}, shame}. opts: hour, size, waves:[[glads]], wooden
@@ -87,6 +90,7 @@ func _init(a: Dictionary, b: Dictionary, seed_value: int, opts: Dictionary = {})
 	waves = opts.get("waves", [])
 	last_round = ROUNDS + waves.size() * 2
 	_hour = opts.get("hour", 19)
+	sky = opts.get("sky", "clear")
 	for side: int in 2:
 		var gl: Array = teams[side]["glads"]
 		short[side] = waves.is_empty() and gl.size() < size
@@ -115,6 +119,17 @@ func _unit(side: int, slot: int, count: int, g: Dictionary, ord: Dictionary) -> 
 	u.hp = u.max_hp
 	u.st = float(u.d["stamina"]) * (0.6 + 0.4 * float(g["energy"]) / 100.0)
 	u.cd = rng.range_int(2, 12)
+	if not g.has("beast"):
+		match sky:
+			"heat":
+				u.breath = 0.46 - minf(0.12, float(u.d["armor"]) / 2500.0)
+			"rain":
+				if not g["gear"].has("feet"):
+					u.d["dodge"] = 0.0
+			"dust":
+				u.d["dodge"] = float(u.d["dodge"]) + 5.0
+				if not g["gear"].has("helmet"):
+					u.d["precise"] = float(u.d["precise"]) - 5.0
 	for a: String in g["abil"]:
 		u.ab[a] = rng.range_int(20, 90)
 	u.mult = 1.0 + (float(g["morale"]) - 60.0) / 500.0 - maxf(0.0, 50.0 - float(g["energy"])) / 250.0
@@ -386,7 +401,7 @@ func _act(u: Unit) -> void:
 		return
 	if u.stun > 0:
 		return
-	u.st = minf(float(u.d["stamina"]), u.st + 0.55)
+	u.st = minf(float(u.d["stamina"]), u.st + u.breath)
 	if u.ab.has("second_wind") and not u.used.has("second_wind") and u.st < 15.0:
 		u.used["second_wind"] = true
 		u.st = float(u.d["stamina"])
@@ -542,6 +557,7 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	var crit: bool = rng.range_int(1, 100) <= int(u.d["crit"])
 	if crit:
 		dmg *= 1.75
+		crits[u.side] += 1
 	var armor: float = float(t.d["armor"]) * (100.0 - minf(80.0, float(u.d["pierce"]))) / 100.0
 	dmg *= 300.0 / (300.0 + armor)
 	if int(u.d["bleed"]) > 0:
