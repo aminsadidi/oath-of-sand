@@ -382,7 +382,7 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 		box.add_child(UI.button("شیشه‌ی نیرو: +%d انرژی (%d داری)" % [Road.DRINK, g.s["bag"]["vial"]], func() -> void: act.call(Road.drink(g, x), "%s جان گرفت." % x["name"]), "green", 23, "vial"))
 	if int(x["camp"]) > 0:
 		box.add_child(UI.wrap("در تمرین فشرده است. %d روز مانده." % x["camp"], 23, UI.GOLD, UI.BOLD))
-		box.add_child(UI.button("همین حالا تمام شود: %d الماس" % Game.COST["camp"], func() -> void: act.call(g.finish_camp(x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
+		box.add_child(UI.button("همین حالا تمام شود، %d روز زودتر: %d" % [x["camp"], Game.COST["camp"]], func() -> void: act.call(g.finish_camp(x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
 	elif g.busy(x) != "":
 		box.add_child(UI.wrap("در مدرسه نیست. %d روز دیگر برمی‌گردد." % (int(x["away"]) - int(g.s["day"])), 23, UI.GOLD, UI.BOLD))
 	else:

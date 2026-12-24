@@ -90,8 +90,16 @@ static func _ware(m: Main, it: Dictionary) -> Control:
 	b.custom_minimum_size.y = 66
 	b.disabled = cost > int(g.s["coins"])
 	c.add_child(b)
+	c.add_child(_gem_button(Exchange.direct(g, cost), func() -> void: _buy(m, it, true)))
 	p.add_child(c)
 	return p
+
+
+## The same thing for diamonds.
+static func _gem_button(cost: int, call: Callable) -> Button:
+	var b: Button = UI.button(str(cost), call, "dark", 23, "gem")
+	b.custom_minimum_size.y = 56
+	return b
 
 
 ## Whom of your people it helps most, and by how much. Bare hands come first.
@@ -122,8 +130,8 @@ static func _helps(it: Dictionary) -> Control:
 	return r
 
 
-static func _buy(m: Main, it: Dictionary) -> bool:
-	if not m.did(App.game.buy_item(it["id"]), "%s به انبار رفت." % Items.name(it)):
+static func _buy(m: Main, it: Dictionary, with_gems: bool = false) -> bool:
+	if not m.did(App.game.buy_item(it["id"], with_gems), "%s به انبار رفت." % Items.name(it)):
 		return false
 	App.sfx("purchase", -4.0)
 	return true
@@ -207,7 +215,14 @@ static func _look(m: Main, it: Dictionary) -> void:
 		if _buy(m, it):
 			m.close_all(), "green", 32, "coin")
 	b.disabled = cost > int(g.s["coins"])
-	box.add_child(b)
+	var two: HBoxContainer = UI.row(10)
+	two.add_child(UI.grow(b))
+	var gb: Button = _gem_button(Exchange.direct(g, cost), func() -> void:
+		if _buy(m, it, true):
+			m.close_all())
+	gb.custom_minimum_size.x = 190
+	two.add_child(gb)
+	box.add_child(two)
 	if not g.s["glads"].is_empty():
 		var who: Dictionary = _best(it)[0]
 		try_on.call(who if not who.is_empty() else g.s["glads"][0])
@@ -298,6 +313,10 @@ static func _offer(m: Main, i: int) -> Control:
 				App.sfx("purchase", -4.0), "green", 27, "coin")
 		b.disabled = int(o["price"]) > int(g.s["coins"])
 	q.add_child(UI.grow(b))
+	if need <= 0:
+		q.add_child(UI.grow(_gem_button(Exchange.direct(g, int(o["price"]), true), func() -> void:
+			if m.did(g.buy_glad(i, true), "%s به مدرسه آمد." % x["name"]):
+				App.sfx("purchase", -4.0))))
 	c.add_child(q)
 	p.add_child(c)
 	return p

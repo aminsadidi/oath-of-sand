@@ -616,10 +616,13 @@ func refresh_shop() -> String:
 	return ""
 
 
-func buy_item(id: int) -> String:
+func buy_item(id: int, with_gems: bool = false) -> String:
 	for it: Dictionary in s["shop"]:
 		if int(it["id"]) == id:
-			if not pay(Items.price(it), "buy"):
+			if with_gems:
+				if not pay_gems(Exchange.direct(self, Items.price(it))):
+					return POOR
+			elif not pay(Items.price(it), "buy"):
 				return "سکه کافی نیست."
 			s["shop"].erase(it)
 			s["items"].append(it)
@@ -724,14 +727,17 @@ func scout(i: int) -> String:
 	return ""
 
 
-func buy_glad(i: int) -> String:
+func buy_glad(i: int, with_gems: bool = false) -> String:
 	if s["glads"].size() >= capacity():
 		return "خوابگاه پر است. ارتقا بده یا یکی را بفروش."
 	var g: Dictionary = s["market"][i]["g"]
 	var lv: int = Trade.need(self, g)
 	if lv > 0:
 		return "برای لیگ تو زیادی قوی است." if lv == 99 else "از سطح %d مدرسه می‌توانی بخری‌اش." % lv
-	if not pay(s["market"][i]["price"], "buy"):
+	if with_gems:
+		if not pay_gems(Exchange.direct(self, s["market"][i]["price"], true)):
+			return POOR
+	elif not pay(s["market"][i]["price"], "buy"):
 		return "سکه کافی نیست."
 	Trade.note(self, g, int(s["market"][i]["price"]))
 	g["bought"] = s["day"]

@@ -21,7 +21,7 @@ static func _raise(m: Main, id: String) -> Button:
 	var g: Game = App.game
 	var w: Dictionary = g.s["work"]
 	if w.get("id", "") == id:
-		return UI.button("تمامش کن: %d" % (int(w["days"]) * int(Game.COST["build"])), func() -> void: m.did(g.finish_build(), "ساخته شد!"), "dark", 23, "gem")
+		return UI.button("%d روز زودتر: %d" % [w["days"], int(w["days"]) * int(Game.COST["build"])], func() -> void: m.did(g.finish_build(), "ساخته شد!"), "dark", 23, "gem")
 	if int(g.s["build"][id]) >= g.build_max(id):
 		var full: Button = UI.button("کامل", func() -> void: pass, "dark", 23)
 		full.disabled = true

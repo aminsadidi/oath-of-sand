@@ -6,23 +6,23 @@ extends RefCounted
 
 const LIVE: bool = false
 const CARD_DAYS: int = 30
-const CARD_GEMS: int = 15
+const CARD_GEMS: int = 7
 const START_DAYS: int = 10           ## how long the parcel for new schools is offered
 const PRODUCTS: Dictionary = {
 	"road": {"name": "راه طلایی", "toman": 99000, "text": "جایزه‌ی دوم همه‌ی ۲۰ پله‌ی این ماه، پله‌های گذشته هم حساب است."},
 	"coach_10": {"name": "۱۰ تحلیل مربی", "toman": 29000, "text": "هر طومار یک نبرد را باز می‌کند. تاریخ مصرف ندارد."},
 	"coach_40": {"name": "۴۰ تحلیل مربی", "toman": 79000, "text": "برای کسی که هر نبرد را مرور می‌کند."},
 	"vial_10": {"name": "۱۰ شیشه‌ی نیرو", "toman": 35000, "text": "هر شیشه %d انرژی به یک نفر، روزی یک بار." % Road.DRINK},
-	"start": {"name": "بسته‌ی مدرسه‌ی نو", "toman": 49000, "gems": 200, "text": "۲۰۰ الماس، ۵ شیشه‌ی نیرو و ۵ تحلیل مربی. فقط یک بار."},
-	"card": {"name": "سهم روزانه", "toman": 119000, "gems": 100, "text": "۱۰۰ الماس همین حالا و %d روز، هر روز %d الماس." % [CARD_DAYS, CARD_GEMS]},
-	"coins_1": {"name": "کیسه‌ی سکه", "toman": 29000, "coins": 880},
-	"coins_2": {"name": "صندوق سکه", "toman": 79000, "coins": 2750},
-	"coins_3": {"name": "گاری سکه", "toman": 169000, "coins": 6600},
-	"gems_1": {"name": "مشت الماس", "toman": 29000, "gems": 80},
-	"gems_2": {"name": "کیسه‌ی الماس", "toman": 79000, "gems": 250},
-	"gems_3": {"name": "صندوق الماس", "toman": 169000, "gems": 600},
-	"gems_4": {"name": "خزانه‌ی معبد", "toman": 349000, "gems": 1400},
-	"gems_5": {"name": "گنج سزار", "toman": 699000, "gems": 3200},
+	"start": {"name": "بسته‌ی مدرسه‌ی نو", "toman": 49000, "gems": 150, "text": "۱۵۰ الماس، ۵ شیشه‌ی نیرو و ۵ تحلیل مربی. فقط یک بار."},
+	"card": {"name": "سهم روزانه", "toman": 79000, "gems": 50, "text": "۵۰ الماس همین حالا و %d روز، هر روز %d الماس." % [CARD_DAYS, CARD_GEMS]},
+	"coins_1": {"name": "کیسه‌ی سکه", "toman": 29000, "coins": 550},
+	"coins_2": {"name": "صندوق سکه", "toman": 79000, "coins": 1650},
+	"coins_3": {"name": "گاری سکه", "toman": 169000, "coins": 3850},
+	"gems_1": {"name": "مشت الماس", "toman": 29000, "gems": 50},
+	"gems_2": {"name": "کیسه‌ی الماس", "toman": 79000, "gems": 150},
+	"gems_3": {"name": "صندوق الماس", "toman": 169000, "gems": 350},
+	"gems_4": {"name": "خزانه‌ی معبد", "toman": 349000, "gems": 800},
+	"gems_5": {"name": "گنج سزار", "toman": 699000, "gems": 1800},
 }
 const PACKS: Array[String] = ["gems_1", "gems_2", "gems_3", "gems_4", "gems_5"]
 const PURSES: Array[String] = ["coins_1", "coins_2", "coins_3"]

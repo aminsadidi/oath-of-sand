@@ -281,7 +281,7 @@ func test_diamond_packs() -> void:
 	var had: int = g.s["gems"]
 	assert_bool(Store.deliver(g, "gems_1")).is_true()
 	assert_bool(Store.deliver(g, "gems_1")).is_true()
-	assert_int(int(g.s["gems"]) - had).is_equal(240)                # the first one counts double
+	assert_int(int(g.s["gems"]) - had).is_equal(150)                # the first one counts double
 	assert_bool(Store.deliver(g, "start")).is_true()
 	assert_bool(Store.can(g, "start")).is_false()
 	Store.deliver(g, "card")
@@ -319,6 +319,14 @@ func test_the_changer_always_lives_from_it() -> void:
 		assert_int(Store.PRODUCTS[Store.PACKS[i]]["toman"]).is_equal(Store.PRODUCTS[Store.PURSES[i]]["toman"])
 		assert_int(Exchange.coins_for(g, gems)).is_less(coins)
 		assert_int(Exchange.price_of(g, gems)).is_greater(coins)
+	for much: int in [75, 150, 390, 1850]:        # and a thing bought directly is cheaper than through him
+		for lg: int in [10, 6, 1]:
+			g.s["league"] = lg
+			g.s["lg_was"] = lg
+			assert_int(Exchange.coins_for(g, Exchange.direct(g, g.money(much)))).is_less(g.money(much))
+			assert_int(Exchange.coins_for(g, Exchange.direct(g, g.money(much), true))).is_less(g.money(much))
+	g.s["league"] = 10
+	g.s["lg_was"] = 10
 	g.s["gems"] = 100
 	g.s["coins"] = 5000
 	assert_str(Exchange.to_coins(g, 100)).is_equal("")

@@ -4,6 +4,7 @@ extends SceneTree
 
 const KINDS: Array[String] = ["clever", "routine", "lazy", "reckless", "payer", "chaos"]
 var _bad: Dictionary = {}
+var _rich: bool = false              ## spends diamonds on things and men too
 var _kinds: Array = KINDS
 
 
@@ -83,6 +84,7 @@ func _say(what: String, seed_value: int, g: Game) -> void:
 # ------------------------------------------------------------------ how they play
 
 func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
+	_rich = kind.right(1).is_valid_int()
 	for k: int in 4:
 		for x: Dictionary in Quest.open(g):
 			row["missions"] += int(not Quest.claim(g, x["n"]).is_empty())
@@ -144,6 +146,13 @@ func _hire(g: Game) -> void:
 		for i: int in g.s["market"].size():
 			if int(g.s["market"][i]["price"]) <= int(g.s["coins"]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (best < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][best]["g"])):
 				best = i
+		if best < 0 and _rich:
+			for i: int in g.s["market"].size():
+				if Exchange.direct(g, g.s["market"][i]["price"], true) + 20 <= int(g.s["gems"]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (best < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][best]["g"])):
+					best = i
+			if best < 0 or g.buy_glad(best, true) != "":
+				return
+			continue
 		if best < 0 or g.buy_glad(best) != "":
 			return
 
@@ -199,6 +208,10 @@ func _shop(g: Game) -> void:
 			return not gear.has(Items.slot(it)) or Items.power(gear[Items.slot(it)]) * int(DB.item_def(gear[Items.slot(it)]["type"]).get("dmg", 100)) < Items.power(it) * int(DB.item_def(it["type"]).get("dmg", 100)) * 9 / 10)
 		if hole and Items.price(it) < int(g.s["coins"]) * (90 if Items.slot(it) == "weapon" else 45) / 100:
 			g.buy_item(it["id"])
+			for id: int in g.sent():
+				g.auto_equip(g.glad(id))
+		elif hole and _rich and Exchange.direct(g, Items.price(it)) + 20 <= int(g.s["gems"]):
+			g.buy_item(it["id"], true)
 			for id: int in g.sent():
 				g.auto_equip(g.glad(id))
 	for it: Dictionary in g.s["items"].duplicate():

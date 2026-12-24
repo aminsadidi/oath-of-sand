@@ -4,8 +4,8 @@ extends RefCounted
 
 const HEAP: Array = [[[0, 4, 92]], [[-34, 16, 80], [32, 18, 80], [0, -16, 88]], [[-62, 18, 74], [62, 18, 74], [-30, -14, 82], [30, -14, 82], [0, 22, 96]]]
 ## What a pack is good for, reckoned with the real prices.
-const WORTH: Dictionary = {"gems_1": "۲۶ روز درمان فوری", "gems_2": "دو ساختمان تا سطح آخر، بی‌انتظار", "gems_3": "همه‌ی ساختمان‌ها و ورزشگاه، بی‌انتظار", "gems_4": "۱۴۰ کاروان تازه‌ی گلادیاتور", "gems_5": "۴۰۰ تمرین فشرده، بی‌انتظار"}
-const STEPS: Array[int] = [10, 50, 100, 500]
+const WORTH: Dictionary = {"gems_1": "۱۶ روز درمان فوری", "gems_2": "یک ساختمان از صفر تا آخر، بی‌انتظار", "gems_3": "سه ساختمان از صفر تا آخر، بی‌انتظار", "gems_4": "همه‌ی ساختمان‌ها و ورزشگاه، بی‌انتظار", "gems_5": "۲۲۵ تمرین فشرده، بی‌انتظار"}
+const STEPS: Array[int] = [10, 25, 50, 100]
 
 
 static func open(m: Main, why: String = "", tab: int = 0) -> void:

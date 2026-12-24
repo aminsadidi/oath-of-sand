@@ -9,6 +9,16 @@ const SELL: int = 10                 ## coins (lowest league) he pays for a diam
 const BUY: int = 12                  ## and what he asks for one
 
 
+const THING: int = 13                ## coins a diamond is worth when it buys a thing directly ...
+const MAN: Array[int] = [23, 2]      ## ... or a man (11.5: men can be sold again, a circle must not pay)
+
+
+## Price in diamonds of something that costs so many coins.
+static func direct(g: Game, coins: int, man: bool = false) -> int:
+	var m: int = Game.MONEY[Game.LAST - int(g.s["league"])]
+	return maxi(1, ceili(coins * 100.0 * MAN[1] / (MAN[0] * m)) if man else ceili(coins * 100.0 / (THING * m)))
+
+
 static func _leagues(g: Game) -> Array:
 	var a: int = Game.MONEY[Game.LAST - int(g.s["league"])]
 	var b: int = Game.MONEY[Game.LAST - int(g.s.get("lg_was", g.s["league"]))]

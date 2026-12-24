@@ -1,1 +1,1 @@
-10 800 5 60 use0,use100,use250,use600,use1400,swap250,swap600,swap1400,purse250,purse600,turn0
+10 780 5 60 use0,use50,use150,use350,use800,swap150,swap350,purse150,purse350,turn0
