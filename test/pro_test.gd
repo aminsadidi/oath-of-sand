@@ -1,0 +1,149 @@
+extends GdUnitTestSuite
+## Tactics, paths, form, the account book, the road of honour, the coach.
+
+
+func test_ring_is_a_circle() -> void:
+	for t: String in Tactic.RING:
+		assert_int(Tactic.versus(t, Tactic.beats(t))).is_equal(1)
+		assert_int(Tactic.versus(Tactic.beats(t), t)).is_equal(-1)
+		assert_int(Tactic.versus(t, t)).is_equal(0)
+		assert_str(Tactic.beats(Tactic.beaten_by(t))).is_equal(t)
+
+
+## The page says: each tactic beats the next. The arena must agree.
+func test_ring_holds_on_the_sand() -> void:
+	for t: String in Tactic.RING:
+		var rng: Pcg32 = Pcg32.new(8)
+		var won: int = 0
+		for f: int in 60:
+			var a: Array = [Glad.make(rng, 1, 2, 2), Glad.make(rng, 2, 2, 2)]
+			var z: Array = a.duplicate(true)
+			z[0]["id"] = 3
+			z[1]["id"] = 4
+			var o: Array = [Game.DEFAULT_ORDER, Game.DEFAULT_ORDER]
+			var b: Battle = Battle.new({"id": 1, "name": "", "glads": a, "orders": o, "bonds": {}, "tac": t}, {"id": 1, "name": "", "glads": z, "orders": o, "bonds": {}, "tac": Tactic.beats(t)}, f)
+			b.run_all()
+			won += int(b.winner == 0)
+		assert_int(won).override_failure_message("%s beats %s only %d of 60" % [t, Tactic.beats(t), won]).is_greater(31)
+
+
+func test_past_is_stable_and_grows() -> void:
+	var g: Game = Game.start("الف", 0, 0, 4)
+	var pair: Array = g.my_pair()
+	var id: int = int(g.party(pair[1 - pair.find(0)])["id"])
+	var was: Array = Tactic.past(g, id)
+	assert_int(was.size()).is_equal(Tactic.KEEP)
+	assert_array(Tactic.past(g, id)).is_equal(was)
+	g.play_pair(pair)
+	assert_int((g.s["tacs"][str(id)] as Array).size()).is_equal(1)
+	assert_int(Tactic.past(g, Game.ME).size()).is_equal(1)
+	assert_int(int(g.s["tac_xp"][g.s["tac"]])).is_equal(1)
+
+
+func test_tactic_can_change_once() -> void:
+	var g: Game = Game.start("الف", 0, 0, 4)
+	var b: Battle = g.make_battle(g.my_pair())
+	var me: int = g.my_pair().find(0)
+	b.open()
+	assert_bool(b.order(me, "tactic", 0)).is_false()          # it is the one we have
+	assert_bool(b.order(me, "tactic", 2)).is_true()
+	assert_str(b.tac[me]).is_equal("wall")
+	assert_str(b.tac_first[me]).is_equal("rush")
+	assert_bool(b.order(me, "tactic", 3)).is_false()
+	b.run_all()
+	assert_bool(b.winner in [0, 1]).is_true()
+
+
+func test_path_changes_numbers_for_good() -> void:
+	for cls: String in Path.ALL:
+		for step: int in 3:
+			for k: int in 2:
+				var x: Dictionary = Glad.make(Pcg32.new(3), 1, 3, 2)
+				x["cls"] = cls
+				x["gear"] = {}
+				x["wins"] = 60
+				x["str"] = 95
+				var was: Dictionary = Glad.derive(x)
+				x["path"] = [0, 0, 0].slice(0, step)
+				was = Glad.derive(x)
+				assert_bool(Path.due(x)).is_true()
+				assert_str(Path.learn(x, k)).is_empty()
+				assert_bool(Glad.derive(x) != was).override_failure_message("%s %d %d gives nothing" % [cls, step, k]).is_true()
+	var y: Dictionary = Glad.make(Pcg32.new(3), 1, 1, 0)
+	assert_str(Path.learn(y, 0)).is_not_empty()
+
+
+func test_form_peaks_for_one_day() -> void:
+	var x: Dictionary = Glad.make(Pcg32.new(3), 1, 1, 0)
+	for i: int in 5:
+		Form.night(x, true)
+	assert_int(Form.promise(x)).is_greater(3)
+	Form.night(x, false)
+	assert_int(Form.peak(x)).is_greater(3)
+	Form.night(x, true)
+	assert_int(Form.peak(x)).is_equal(0)
+
+
+func test_books_add_up() -> void:
+	var g: Game = Game.start("الف", 0, 0, 12)
+	var first: int = int(g.s["coins"])
+	for d: int in Game.DAYS - 1:
+		g.end_day()
+	var sum: int = 0
+	for k: String in g.s["books"]["now"]:
+		assert_bool(Books.KINDS.has(k)).is_true()
+		sum += int(g.s["books"]["now"][k])
+	Books.note(g, "other")
+	sum = 0
+	for k: String in g.s["books"]["now"]:
+		sum += int(g.s["books"]["now"][k])
+	assert_int(first + sum).is_equal(int(g.s["coins"]))
+	g.end_day()
+	assert_bool(g.s["season_end"].has("aim")).is_true()
+	assert_bool(g.s["aim"].is_empty()).is_false()
+
+
+func test_road_pays_once_and_nothing_is_lost() -> void:
+	var g: Game = Game.start("الف", 0, 0, 12)
+	Road.walk(g, Road.STEP * 4)
+	assert_int(Road.at(g)).is_equal(4)
+	assert_array(Road.take(g, 1, 0)).is_empty()
+	assert_array(Road.take(g, 0, 3)).is_equal(["scroll", 1])
+	assert_array(Road.take(g, 0, 3)).is_empty()
+	assert_bool(Coach.open(g)).is_true()
+	assert_bool(Coach.open(g)).is_false()
+	assert_bool(Store.deliver(g, "road")).is_true()
+	assert_bool(Store.can(g, "road")).is_false()
+	var n: int = Road.waiting(g)
+	assert_int(n).is_equal(7)
+	g.s["day"] = int(g.s["day"]) + Road.DAYS
+	Road.morning(g)
+	assert_int(Road.waiting(g)).is_equal(0)
+	assert_int(int(g.s["bag"]["scroll"])).is_equal(3)
+	assert_bool(g.s["road"]["gold"]).is_false()
+
+
+func test_coach_names_the_result() -> void:
+	var g: Game = Game.start("الف", 0, 0, 5)
+	var pair: Array = g.my_pair()
+	var me: int = pair.find(0)
+	var b: Battle = g.make_battle(pair)
+	var k: Dictionary = Coach.keep(b)
+	b.run_all()
+	g.apply_battle(pair, b, [])
+	var l: Array = Coach.reasons(k, b, me)
+	assert_bool(l[0]["good"]).is_equal(b.winner == me)
+	var before: String = var_to_str(k)
+	for i: int in 3:
+		Coach.again(k, me, "wall", i)
+	assert_str(var_to_str(k)).is_equal(before)
+	assert_str(Coach.advice(k, b, me, {"rush": 50})).is_not_empty()
+
+
+func test_edicts() -> void:
+	var g: Game = Game.start("الف", 0, 0, 5)
+	assert_str(Edict.now(g)).is_empty()
+	g.s["edict"] = "wood"
+	assert_int(Edict.risk(g, 40)).is_equal(0)
+	g.s["edict"] = "blood"
+	assert_int(Edict.risk(g, 20)).is_equal(30)

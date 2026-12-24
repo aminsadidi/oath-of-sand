@@ -230,20 +230,3 @@ func test_wooden_swords_kill_nobody() -> void:
 		var b: Battle = Bout.battle(g, Bout.list()[0], [l[0]], [l[1]], true)
 		b.run_all()
 		assert_array(g.verdict(b)).is_empty()
-
-
-## The guide on the orders page says: reckless > balanced > careful > reckless. Keep it true.
-func test_styles_answer_each_other() -> void:
-	for pair: Array in [["aggr", "bal"], ["bal", "def"], ["def", "aggr"]]:
-		var rng: Pcg32 = Pcg32.new(8)
-		var won: int = 0
-		for f: int in 40:
-			var a: Array = [Glad.make(rng, 1, 2, 2), Glad.make(rng, 2, 2, 2)]
-			var z: Array = a.duplicate(true)
-			z[0]["id"] = 3
-			z[1]["id"] = 4
-			var o: Array = pair.map(func(st: String) -> Dictionary: return {"target": "near", "style": st, "yield": 15, "row": "front"})
-			var b: Battle = Battle.new({"id": 1, "name": "", "glads": a, "orders": [o[0], o[0]], "bonds": {}}, {"id": 2, "name": "", "glads": z, "orders": [o[1], o[1]], "bonds": {}}, f)
-			b.run_all()
-			won += int(b.winner == 0)
-		assert_int(won).override_failure_message("%s beats %s only %d of 40" % [pair[0], pair[1], won]).is_greater(21)

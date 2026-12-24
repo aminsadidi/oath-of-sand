@@ -4,11 +4,12 @@ extends RefCounted
 
 
 static func build(m: Main, box: VBoxContainer) -> void:
-	match m.tabs("school", [["ورزشگاه", "league"], ["ساختمان‌ها", "hammer"], ["کادر", "medicine"], ["یادبود", "trophy"]], box):
+	match m.tabs("school", [["ورزشگاه", "league"], ["ساختمان‌ها", "hammer"], ["کادر", "medicine"], ["یادبود", "trophy"], ["دفتر", "books"]], box):
 		0: _arena(m, box)
 		1: _buildings(m, box)
 		2: _staff(m, box)
 		3: _hall(m, box)
+		4: BooksPage.build(m, box)
 
 
 static func _pic(level: int) -> String:

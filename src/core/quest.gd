@@ -117,7 +117,10 @@ static func claim(g: Game, n: int) -> Dictionary:
 	var l: Array = open(g)
 	for i: int in l.size():
 		if l[i]["n"] == n and l[i]["ready"]:
+			Books.note(g, "other")
 			g.s["coins"] = int(g.s["coins"]) + int(l[i]["coins"])
+			Books.note(g, "mission")
+			Road.walk(g, Road.MISSION)
 			g.s["gems"] = int(g.s["gems"]) + int(l[i]["gems"])
 			g.s["quest"]["claimed"] = int(g.s["quest"]["claimed"]) + 1
 			g.s["quest"]["on"][i] = _hand(g)

@@ -29,7 +29,7 @@ static func hire(g: Game, i: int) -> String:
 	var same: bool = not now(g).is_empty() and int(g.s["doctor"]["grade"]) == i
 	if same and left(g) > DAYS:
 		return "قراردادش هنوز خیلی وقت دارد."
-	if not g.pay(cost(g, i)):
+	if not g.pay(cost(g, i), "staff"):
 		return "سکه کافی نیست."
 	g.s["doctor"] = {"grade": i, "until": int(g.s["day"]) + DAYS + (left(g) if same else 0)}
 	return ""

@@ -193,8 +193,8 @@ def dummy():                       # the training post of the yard
 def fist():
     k = mat('skin', (.62, .33, .19), 0, .5, .15, 14); b = mat('lea', (.30, .12, .05), 0, .55, .4, 20); a = [box((.95, .62, .8), (0, 0, .15), k, .22)] + [ball(.165, (-.33 + i * .22, -.34, .38 - .02 * abs(i - 1.5)), k, (1, 1.1, 1.5)) for i in range(4)] + [tube([(.5, -.1, -.05), (.42, -.42, .05), (.08, -.46, .02)], .13, k), cyl(.34, .75, (0, 0, -.62), k, r2=.4)] + [ring(.40, .07, (0, 0, -.32 - i * .15), b, sc=(1, .92, 1)) for i in range(4)] + [ring(.46, .06, (0, -.02, .12), b, (.2, 0, 0), (1.12, .82, 1))]; spin(a, (0, 0, 26), (0, 0, .15))
 
-def hand(m, turn, size, deep):     # ready-made drawing: game-icons.net, Delapouite, CC BY 3.0; raised out of the metal
-    was = set(bpy.data.objects); bpy.ops.preferences.addon_enable(module='io_curve_svg'); bpy.ops.import_curve.svg(filepath=f'{ROOT}/tools/factory/ready/thumb-up.svg')
+def hand(m, turn, size, deep, art='thumb-up'):     # ready-made drawing: game-icons.net, Delapouite, CC BY 3.0; raised out of the metal
+    was = set(bpy.data.objects); bpy.ops.preferences.addon_enable(module='io_curve_svg'); bpy.ops.import_curve.svg(filepath=f'{ROOT}/tools/factory/ready/{art}.svg')
     new = [o for o in bpy.data.objects if o not in was and o.type == 'CURVE']; pts = [o.matrix_world @ p.co for o in new for sp in o.data.splines for p in sp.bezier_points]
     lo = V((min(p.x for p in pts), min(p.y for p in pts), 0)); hi = V((max(p.x for p in pts), max(p.y for p in pts), 0)); mid = (lo + hi) / 2; k = size / max((hi - lo).x, (hi - lo).y)
     for o in new:
@@ -207,6 +207,14 @@ def fate(up):                      # the two faces of the coin of fate
     q = (math.pi / 2, 0, 0); cyl(1.12, .22, (0, 0, 0), m, q, bev=.05, n=96); cyl(.93, .05, (0, -.105, 0), f, q, n=96); ring(1.04, .06, (0, -.10, 0), m, q); ring(.90, .025, (0, -.13, 0), m, q)
     for i in range(36): a = 2 * math.pi * i / 36; ball(.028, (.97 * math.cos(a), -.13, .97 * math.sin(a)), m)
     hand(h, 0 if up else math.pi, 1.28, .05)
+
+def token(art, col, size=1.22):     # drawings by Lorc and Delapouite (game-icons.net, CC BY 3.0) raised on an enamelled coin
+    def make():
+        m = gold(); f = mat('field', col, .55, .42, .4, 14); h = mat('hand', (1, .72, .28), .75, .33, .1, 9, .22); q = (math.pi / 2, 0, 0)
+        cyl(1.12, .22, (0, 0, 0), m, q, bev=.05, n=96); cyl(.95, .05, (0, -.105, 0), f, q, n=96); ring(1.04, .06, (0, -.10, 0), m, q); ring(.92, .02, (0, -.13, 0), m, q); hand(h, 0, size, .05, 'coin/' + art)
+    return make
+TOKENS = dict(t_rush=token('sprint', (.42, .03, .015)), t_wall=token('roman-shield', (.02, .10, .34)), t_counter=token('shield-reflect', (.20, .04, .34)), t_around=token('encirclement', (.02, .22, .07)), t_wear=token('hourglass', (.30, .13, .015)),
+    vial=token('potion-ball', (.01, .24, .26)), scroll=token('scroll-unfurled', (.16, .07, .03), 1.12), books=token('abacus', (.05, .06, .09), 1.12))
 
 def beast(kind):
     bpy.ops.import_scene.gltf(filepath=f'{ROOT}/assets/arena/{kind}.glb'); r = next(o for o in S.objects if o.type == 'ARMATURE'); r.animation_data_clear() if 0 else None
@@ -247,12 +255,13 @@ def water():
     tube([(.62 * math.cos(t) + .12, -.1, .05 + .85 * math.sin(t)) for t in [math.radians(-10 + 115 * i / 16) for i in range(17)]], .05, r)
     w = mat('drop', (.05, .35, .95), .1, .15, 0, 9, .15, coat=1); ball(.2, (-.62, -.5, -.62), w); cyl(.18, .34, (-.62, -.5, -.38), w, r2=.01)
 ICONS = dict(water=water, sun=sun, rain=rain, dust=dust, coin=coin, coins=coins, gem=gem, bolt=bolt, heart=heart, star=star, skull=skull, trophy=trophy, clock=clock, eye=eye, lock=lock, plus=plus, hammer=hammer, shout=shout, flag=flag, food=food, home=temple, league=arena, shop=shop, news=news, target=target, anvil=anvil, laurel=laurel, smile=mask, chest=chest, moon=moon, bed=bed, medicine=medicine, fist=fist, dummy=dummy, mercy=lambda: fate(True), death=lambda: fate(False))
+ICONS.update(TOKENS)
 if WHAT == 'icons':
     for n in ICONS:
         if ONLY and n not in ONLY: continue
         fresh(200)
         ICONS[n]()
-        camera((.0, -6.6, .25)) if n in ('mercy', 'death') else camera(); shoot(f'{OUT}/{n}.webp', 256 if n in ('mercy', 'death') else 128, 86)
+        camera((.0, -6.6, .25)) if (n in ('mercy', 'death') or n in TOKENS) else camera(); shoot(f'{OUT}/{n}.webp', 256 if n in ('mercy', 'death') else 160 if n in TOKENS else 128, 86)
 else:
     for n in ('wolf', 'bear', 'lion'):
         if ONLY and n not in ONLY: continue

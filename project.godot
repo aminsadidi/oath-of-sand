@@ -4,7 +4,7 @@ config_version=5
 
 config/name="Oath of Sand"
 config/description="مدیریت مدرسه‌ی گلادیاتوری"
-config/version="0.7.1"
+config/version="0.8.0"
 run/main_scene="res://src/ui/main.tscn"
 config/quit_on_go_back=false
 run/max_fps=60

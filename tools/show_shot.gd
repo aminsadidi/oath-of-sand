@@ -38,7 +38,7 @@ func _run() -> void:
 	await _shot("event", 0.6)
 	g.s["event"] = {}
 	m.close_all()
-	HomePage._tactics(m, pair)
+	TacticPage.open(m, pair)
 	await _shot("scout", 0.6)
 	m.close_all()
 	m.go("school")

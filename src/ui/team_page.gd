@@ -112,6 +112,8 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 		ic.append("flag")
 	if g.promise_due(x):
 		ic.append("laurel")
+	if Path.due(x):
+		ic.append("star")
 	for id: String in ic:
 		marks.add_child(UI.icon(id, 46))
 	return c
@@ -178,6 +180,8 @@ static func open(m: Main, x: Dictionary, foreign: bool = false) -> void:
 		room.fighter.wear(x["gear"])
 		UI.clear(body)
 		if not foreign:
+			if Path.due(x):
+				_choice(m, body, x, draw[0])
 			_gear(m, body, x, draw[0])
 		_numbers(body, x)
 		_soul(body, x, foreign)
@@ -235,6 +239,57 @@ static func _gear(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 	box.add_child(gr)
 
 
+## Two roads, one of them for good.
+static func _choice(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
+	var p: PanelContainer = UI.plate("panel_gold", 14)
+	var c: VBoxContainer = UI.col(10)
+	c.add_child(UI.bright("سطح %d: یک تخصص، برای همیشه" % Path.AT[Path.taken(x).size()], 26, UI.GOLD, UI.TITLE))
+	var r: HBoxContainer = UI.row(10)
+	var l: Array = Path.choices(x)
+	for k: int in 2:
+		var q: PanelContainer = UI.plate("panel", 12)
+		(q.get_theme_stylebox("panel") as Plate).wash = [Card.WINE, Card.BLUE][k]
+		var v: VBoxContainer = UI.col(6)
+		var h: Label = UI.bright(l[k][0], 25, Color.WHITE, UI.TITLE)
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(h)
+		var t: Label = UI.wrap(l[k][1], 20, Color("eadbc0"))
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(t)
+		v.add_child(UI.button("این", func() -> void: m.ask(l[k][0], "%s\n«%s» برای %s بسته می‌شود و راه برگشت نیست." % [l[k][1], l[1 - k][0], x["name"]], "انتخاب می‌کنم", func() -> void:
+			if Path.learn(x, k) == "":
+				App.sfx("power_up", -4.0)
+				App.save()
+				m.toast("%s: %s" % [x["name"], l[k][0]])
+				redraw.call()), "gold", 23))
+		q.add_child(v)
+		r.add_child(UI.grow(q))
+	c.add_child(r)
+	p.add_child(c)
+	box.add_child(p)
+
+
+## Readiness: training fills it, one night of rest turns it into a peak for the next day.
+static func _form(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
+	var g: Game = App.game
+	var p: PanelContainer = UI.plate("panel", 12)
+	var c: VBoxContainer = UI.col(8)
+	var h: HBoxContainer = UI.row(10)
+	h.add_child(UI.label("آمادگی", 22, UI.SAND, UI.BOLD))
+	h.add_child(UI.grow(UI.bar(Form.fit(x) / 100.0, Color("c28c28") if Form.promise(x) > 0 else Color("6b5a48"), 16)))
+	h.add_child(UI.label("امروز در اوج: +%d٪" % Form.peak(x) if Form.peak(x) > 0 else "%d از ۱۰۰" % Form.fit(x), 20, UI.GOLD if Form.peak(x) > 0 else UI.MUTED, UI.BOLD))
+	c.add_child(h)
+	c.add_child(UI.wrap("اگر امشب استراحت کند، فردا %d٪ بهتر می‌جنگد." % Form.promise(x) if Form.promise(x) > 0 else "تمرین پرش می‌کند. از %d که بگذرد، یک شب استراحت او را برای یک روز به اوج می‌رساند." % Form.NEED, 19, UI.MUTED))
+	var on: bool = x.get("taper", false)
+	var d: int = Form.to_cup(g)
+	c.add_child(UI.button("شب قبل از جام خودش استراحت می‌کند" if on else "برای جام به اوج برسان%s" % (" (%d روز دیگر)" % d if d > 0 else ""), func() -> void:
+		x["taper"] = not on
+		redraw.call(), "gold" if on else "dark", 21, "trophy"))
+	p.add_child(c)
+	box.add_child(p)
+
+
 static func _choose(m: Main, x: Dictionary, slot: String, redraw: Callable) -> void:
 	var g: Game = App.game
 	var b: VBoxContainer = m.pop("%s برای %s" % [DB.c()["slots"][slot], x["name"]], redraw)
@@ -276,9 +331,11 @@ static func _numbers(box: VBoxContainer, x: Dictionary) -> void:
 		c.add_child(r)
 	var d: Dictionary = Glad.derive(x, int(App.game.s["build"]["smithy"]))
 	var f: HFlowContainer = UI.flow(8)
-	for k: Array in [["قدرت کل", Glad.power(x)], ["جان", d["hp"]], ["ضربه", d["dmg"]], ["زره", d["armor"]], ["دفاع", "%d٪" % d["block"]], ["جاخالی", "%d٪" % d["dodge"]], ["ضربه‌ی سنگین", "%d٪" % d["crit"]]]:
-		f.add_child(UI.chip("%s %s" % [k[0], k[1]], UI.PANEL, UI.SAND, 18))
+	var tip: Label = UI.wrap("روی هر عدد بزن تا بگویم یعنی چه.", 18, UI.MUTED)
+	for k: Array in [["قدرت کل", Glad.power(x), "همه‌ی عددهای دیگر در یک عدد؛ برای مقایسه‌ی دو نفر."], ["جان", d["hp"], "به صفر که برسد زمین می‌خورد. از بنیه می‌آید."], ["ضربه", d["dmg"], "آسیب هر ضربه، پیش از زره حریف. از زور و سلاح می‌آید."], ["زره", d["armor"], "هر %d زره، ضربه‌ها را نصف می‌کند." % 300], ["دفاع", "%d٪" % d["block"], "شانس این‌که ضربه را با سپر یا سلاح کامل بگیرد."], ["جاخالی", "%d٪" % d["dodge"], "شانس این‌که ضربه اصلاً نخورد. بار سنگین کمش می‌کند."], ["ضربه‌ی سنگین", "%d٪" % d["crit"], "شانس ضربه‌ای که ۷۵٪ محکم‌تر است."], ["نفس", d["stamina"], "هر ضربه نفس می‌خواهد. تمام که شود، فقط نگاه می‌کند."], ["سرعت", d["speed"], "هرچه بیشتر، ضربه‌ها پشت سر هم‌تر."]]:
+		f.add_child(UI.tap(UI.chip("%s %s" % [k[0], k[1]], UI.PANEL, UI.SAND, 21), func() -> void: tip.text = Fa.digits("%s: %s" % [k[0], k[2]])))
 	c.add_child(f)
+	c.add_child(tip)
 	p.add_child(c)
 	box.add_child(p)
 
@@ -293,6 +350,10 @@ static func _soul(box: VBoxContainer, x: Dictionary, foreign: bool) -> void:
 			_note(box, "یک راز", "هنوز نمی‌دانی چه جور آدمی است. بعد از دو نبرد معلوم می‌شود.", UI.MUTED)
 	for id: String in x["abil"]:
 		_note(box, "فن: " + str(c["abilities"][id]["name"]), c["abilities"][id]["desc"], UI.BLUE)
+	for n: Array in Path.names(x):
+		_note(box, "تخصص: " + str(n[0]), n[1], UI.GOLD)
+	if not foreign and not Path.due(x) and Path.taken(x).size() < Path.AT.size():
+		_note(box, "تخصص بعدی", "در سطح %d. حالا سطح %d است." % [Path.AT[Path.taken(x).size()], Renown.of(x)], UI.MUTED)
 	for id: String in x.get("marks", []):
 		_note(box, "نشان شکار: " + str(c["marks"][id]["name"]), c["marks"][id]["desc"], UI.GOLD)
 	if foreign:
@@ -326,6 +387,8 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 			redraw.call()
 	if not x["injury"].is_empty():
 		box.add_child(UI.button("درمان فوری: %d الماس" % g.heal_cost(x), func() -> void: act.call(g.heal_now(x), "دیگر دردی ندارد."), "gold", 24, "gem"))
+	if int(g.s["bag"]["vial"]) > 0 and int(x["energy"]) < 95 and int(x.get("drank", 0)) != int(g.s["day"]):
+		box.add_child(UI.button("شیشه‌ی نیرو: +%d انرژی (%d داری)" % [Road.DRINK, g.s["bag"]["vial"]], func() -> void: act.call(Road.drink(g, x), "%s جان گرفت." % x["name"]), "green", 23, "vial"))
 	if int(x["camp"]) > 0:
 		box.add_child(UI.wrap("در تمرین فشرده است. %d روز مانده." % x["camp"], 23, UI.GOLD, UI.BOLD))
 		box.add_child(UI.button("همین حالا تمام شود: %d الماس" % Game.COST["camp"], func() -> void: act.call(g.finish_camp(x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
@@ -341,6 +404,7 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 			b.custom_minimum_size.y = 62
 			r.add_child(UI.grow(b))
 		box.add_child(r)
+		_form(m, box, x, redraw)
 		box.add_child(UI.label("تمرین فشرده", 25, UI.GOLD, UI.TITLE))
 		box.add_child(UI.wrap("دو روز، سه برابر رشد، %d سکه. خطر مصدومیت %d٪ است." % [g.money(20), g.camp_risk(x)], 20, UI.MUTED))
 		var r2: HBoxContainer = UI.row(6)

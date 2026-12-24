@@ -207,6 +207,15 @@ static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
 				d["hp"] = int(d["hp"]) * (100 + by) / 100
 			else:
 				d[v] += by
+	if g.has("path"):                                  # what he chose on his way up
+		for n: Array in Path.names(g):
+			for v: String in n[2]:
+				if v == "dmg":
+					mult += n[2][v]
+				elif v == "hp":
+					d["hp"] = int(d["hp"]) * (100 + int(n[2][v])) / 100
+				else:
+					d[v] += n[2][v]
 	for t: Array in [["oath", 8], ["rebel", 10], ["blood", 10]]:
 		if has(g, t[0]):
 			mult += t[1]

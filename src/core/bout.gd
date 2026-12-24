@@ -14,7 +14,7 @@ static func open(g: Game, d: Dictionary) -> bool:
 
 ## Sand, guards, animals: every bout has its price.
 static func cost(g: Game, d: Dictionary) -> int:
-	return g.money(int(d["cost"]))
+	return g.money(int(d["cost"])) / (2 if Edict.is_on(g, "hunt") else 1)
 
 
 static func done_today(g: Game) -> bool:
@@ -50,7 +50,7 @@ static func battle(g: Game, d: Dictionary, who: Array, against: Array = [], wood
 	var ord: Array = []
 	for i: int in who.size():
 		ord.append(g.s["orders"][i])
-	var a: Dictionary = {"id": Game.ME, "name": g.s["school"], "glads": who, "orders": ord, "smithy": g.s["build"]["smithy"], "bonds": g.s["bonds"]}
+	var a: Dictionary = {"id": Game.ME, "name": g.s["school"], "glads": who, "orders": ord, "smithy": g.s["build"]["smithy"], "bonds": g.s["bonds"], "tac": g.s["tac"], "know": Tactic.level(g, g.s["tac"])}
 	var sd: int = int(g.s["season"]) * 50021 + int(g.s["day"]) * 733 + int(d["fame"])
 	if d["id"] == "own":
 		var o: Array = against.map(func(_x: Dictionary) -> Dictionary: return Game.DEFAULT_ORDER.duplicate())
@@ -68,13 +68,19 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 	if done_today(g):
 		return {}
 	g.s["bout_day"] = g.s["day"]
+	Books.note(g, "other")
 	g.s["coins"] = maxi(0, int(g.s["coins"]) - cost(g, d))
 	var own: bool = d["id"] == "own"
 	var total: int = maxi(1, (d["waves"] as Array).size())
 	var got: int = 1 if own else b.cleared
 	var full: bool = not own and got >= total
-	var out: Dictionary = {"win": b.winner == 0, "coins": g.money(int(d["coins"])) * got, "notes": ["خرج نبرد: -%d سکه" % cost(g, d)], "cleared": got, "total": total}
+	var out: Dictionary = {"win": b.winner == 0, "coins": g.money(int(d["coins"])) * got * (160 if Edict.is_on(g, "hunt") else 100) / 100, "notes": ["خرج نبرد: -%d سکه" % cost(g, d)], "cleared": got, "total": total}
 	g.s["coins"] = int(g.s["coins"]) + int(out["coins"])
+	Books.note(g, "fight")
+	Road.walk(g, Road.BOUT)
+	var better: String = "" if own else Tactic.drill(g, b.tac_first[0])
+	if better != "":
+		out["notes"].append(better)
 	var best: Battle.Unit = null
 	var here: Array = []
 	for u: Battle.Unit in b.units:

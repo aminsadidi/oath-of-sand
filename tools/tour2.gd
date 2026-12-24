@@ -28,7 +28,7 @@ func _run() -> void:
 	add_child(_m)
 	_m.enter()
 	await _shot("1_home5")
-	HomePage._tactics(_m, g.my_pair())
+	TacticPage.open(_m, g.my_pair())
 	g.place(2, 0)
 	await _shot("2_tactics5")
 	_m.close()

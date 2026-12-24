@@ -331,21 +331,18 @@ static func lineup(g: Game, t: Dictionary, size: int, against_me: bool) -> Dicti
 	var l: Array = t["glads"].duplicate()
 	l.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return worth[int(a["id"])] > worth[int(c["id"])] if worth[int(a["id"])] != worth[int(c["id"])] else int(a["id"]) < int(c["id"]))
 	l = l.slice(0, size)
-	var mine: String = str(g.s.get("my_style", ""))
-	var beats: Dictionary = {"bal": "aggr", "def": "bal", "aggr": "def"}
 	var out: Array = []
 	for i: int in l.size():
 		var far: bool = l[i]["cls"] in ["retiarius", "hoplomachus"]
 		var style: String = ["bal", "aggr", "def"][(int(t["id"]) / 3 + i) % 3]
-		if against_me and mine != "" and d.range_int(1, 100) <= w / 2:
-			style = beats[mine]
-		elif d.range_int(1, 100) > w:
+		if d.range_int(1, 100) > w:
 			style = Items.pick(d, ["aggr", "aggr", "bal", "def"])
 		var smart: bool = d.range_int(1, 100) <= w + 15
 		out.append({"target": "near" if smart else Items.pick(d, ["near", "weak", "strong"]), "style": style, "yield": 15 if smart else Items.pick(d, [0, 15]), "row": ("back" if far else "front") if smart else Items.pick(d, ["front", "back"])})
 	if not out.is_empty() and out.all(func(o: Dictionary) -> bool: return o["row"] == "back"):
 		out[0]["row"] = "front"
-	return {"glads": l, "orders": out}
+	var tac: String = Tactic.choose(g, int(t["id"]), w, against_me)
+	return {"glads": l, "orders": out, "tac": tac, "know": Tactic.skill(g, int(t["id"]), int(b.get("lg", g.s["league"])), tac)}
 
 
 ## After an official fight: prize money and what he remembers.
@@ -374,6 +371,7 @@ static func night(g: Game) -> void:
 static func _train(g: Game, t: Dictionary, b: Dictionary, w: int) -> void:
 	var cap: int = maxi(mid(g, int(b["lg"])) - 2, int(b["lv"])) + 2
 	for x: Dictionary in t["glads"]:
+		Path.auto(x)
 		var tired: bool = int(x["energy"]) < 55
 		if not x["injury"].is_empty() or (tired and g.pct(w + 20)):
 			g.change(x, "energy", 32)

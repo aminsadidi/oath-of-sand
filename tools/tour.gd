@@ -46,7 +46,7 @@ func _run(sd: int, days: int) -> void:
 	await _shot("5_glad_more")
 	_m.close()
 	_m.go("home")
-	HomePage._tactics(_m, g.my_pair())
+	TacticPage.open(_m, g.my_pair())
 	await _shot("6_tactics")
 	_m.close()
 	HomePage._open(_m, g.my_pair(), false)

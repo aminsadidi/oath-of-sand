@@ -81,7 +81,9 @@ static func sales(g: Game) -> void:
 		var net: int = price * (100 - FEE) / 100
 		note(g, x, price)
 		g._remove(x, "sold")
+		Books.note(g, "other")
 		g.s["coins"] = int(g.s["coins"]) + net
+		Books.note(g, "sale")
 		if who.is_empty():
 			x.erase("sale")
 			g.log_day("coin", "بازرگانی از شهر دیگر %s را خرید: %d سکه (بعد از %d٪ کارمزد)." % [x["name"], net, FEE])

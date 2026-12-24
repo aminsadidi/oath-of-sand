@@ -15,6 +15,7 @@ static func draw(g: Game) -> void:
 	for i: int in 6:
 		var x: Dictionary = Glad.make(g.rng, g._id(), g.tier(), 0 if first else 1 + i % 2, g.half())
 		g._own_name(x)
+		g._own_face(x, g.s["glads"] + lone.map(func(o: Dictionary) -> Dictionary: return o["glads"][0]))
 		if first:
 			for st: String in Glad.STATS:
 				x[st] = maxi(6, int(x[st]) - 5)
@@ -81,8 +82,10 @@ static func advance(g: Game) -> void:
 static func _prize(g: Game) -> void:
 	var place: int = (g.s["cup"]["line"] as Array).find(0) + 1
 	g.s["cup"]["place"] = place
-	var coins: int = g.money(COINS[place - 1])
+	var coins: int = g.money(COINS[place - 1]) * (2 if Edict.is_on(g, "emperor") else 1)
+	Books.note(g, "other")
 	g.s["coins"] = int(g.s["coins"]) + coins
+	Books.note(g, "fight")
 	g.s["gems"] = int(g.s["gems"]) + GEMS[place - 1]
 	g.log_day("trophy", "جام تمام شد؛ جایگاه تو: %d از ۱۶. جایزه: %d سکه%s" % [place, coins, " و %d الماس" % GEMS[place - 1] if GEMS[place - 1] > 0 else ""])
 	g.news("جام «%s» به «%s» رسید." % [DB.c()["leagues"][int(g.s["league"]) - 1]["place"], g.party(g.s["cup"]["line"][0])["name"]])

@@ -40,7 +40,7 @@ func test_ring_grades() -> void:
 ## Finds a fight in which one of ours falls, lets him die, and follows the killer.
 func test_grudge_follows_and_ends() -> void:
 	var g: Game = null
-	for sd: int in 30:
+	for sd: int in 150:
 		g = Game.start("الف", 0, 0, 40 + sd)
 		var b: Battle = g.make_battle(g.my_pair())
 		b.run_all()

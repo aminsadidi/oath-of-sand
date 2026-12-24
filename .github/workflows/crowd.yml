@@ -1,0 +1,57 @@
+name: تست سنگین
+
+# Hundreds of schools play for years on twenty machines; every day of every save is checked. Starts by hand or when crowd.txt changes.
+on:
+  push:
+    branches: ["claude/friendly-turing-cetejx"]
+    paths: [".github/crowd.txt"]
+  workflow_dispatch:
+
+concurrency:
+  group: crowd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: گروه ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    container: { image: "barichello/godot-ci:4.8" }
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - run: godot --headless --import > /dev/null 2>&1 || true
+      - name: Play
+        shell: bash
+        run: |
+          mkdir -p out
+          read SEASONS SECONDS LONG LONGSEC < .github/crowd.txt
+          for k in 0 1 2 3; do
+            if [ ${{ matrix.n }} -ge 18 ]; then      # two machines: eight owners who never stop
+              S=$(( 900000 + (${{ matrix.n }} - 18) * 4 + k )); A="$S 1 $LONG $LONGSEC"
+            else
+              S=$(( ${{ matrix.n }} * 4000 + k * 1000 + ${{ matrix.n }} + k )); A="$S 999 $SEASONS $SECONDS"
+            fi
+            godot --headless --path . -s res://tools/crowd_sim.gd -- $A > out/${{ matrix.n }}_$k.txt 2>&1 &
+          done
+          wait
+          grep -hc "^S" out/*.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: "crowd-${{ matrix.n }}", path: out }
+
+  report:
+    name: گزارش
+    needs: play
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all, pattern: "crowd-*", merge-multiple: true }
+      - run: python3 tools/crowd_report.py all | tee report.txt
+      - run: (echo '```'; cat report.txt; echo '```') >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with: { name: report, path: report.txt }

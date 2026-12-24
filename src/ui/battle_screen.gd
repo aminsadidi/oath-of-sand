@@ -185,6 +185,12 @@ func _bottom() -> void:
 		_water = UI.button("آب", _pour, "dark", 22, "water")
 		_dock.add_child(UI.grow(_water))
 		_label_water()
+	var cm: Button = UI.button("", func() -> void: pass, "dark", 24, "eye")
+	cm.pressed.connect(func() -> void:
+		arena.far = not arena.far
+		cm.modulate = Color(0.7, 0.66, 0.64) if arena.far else Color.WHITE)
+	cm.custom_minimum_size.x = 76
+	_dock.add_child(cm)
 	_dock.add_child(UI.grow(UI.button("برو آخرش", arena.skip, "dark", 24)))
 	c.add_child(_dock)
 	var m: MarginContainer = UI.margin(c, 16, 24)
@@ -343,7 +349,7 @@ func _intro() -> void:
 		pl.add_child(pv)
 		o.add_child(pl)
 		pl.size.x = w - 150.0
-		pl.position = Vector2(75.0, mid - 452.0)
+		pl.position = Vector2(75.0, mid - 520.0)
 		pl.modulate.a = 0.0
 		tw.tween_property(pl, "modulate:a", 1.0, 0.4)
 	for k: int in 2:
@@ -373,10 +379,18 @@ func _intro() -> void:
 			rr.add_child(rv)
 			rr.add_child(ta)
 			c.add_child(rr)
+		if b.tac[side] != "":                    # the secret is out
+			var tr: HBoxContainer = UI.row(10)
+			tr.alignment = BoxContainer.ALIGNMENT_CENTER
+			tr.layout_direction = LAYOUT_DIRECTION_RTL
+			tr.add_child(UI.icon(Tactic.icon(b.tac[side]), 64))
+			var v2: int = Tactic.versus(b.tac[side], b.tac[1 - side])
+			tr.add_child(UI.bright(Tactic.name(b.tac[side]) + ("، دست بالا" if v2 > 0 else ""), 29, Color("b9ea86") if v2 > 0 else UI.SAND, UI.TITLE))
+			c.add_child(tr)
 		p.add_child(c)
 		o.add_child(p)
 		p.size.x = w - 30.0
-		p.position = Vector2(w if k == 0 else -w, mid + (46.0 if k == 0 else -330.0))
+		p.position = Vector2(w if k == 0 else -w, mid + (56.0 if k == 0 else -404.0))
 		tw.tween_property(p, "position:x", 15.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var v: Control = Main.medal("sword", 128, Callable())
 	v.mouse_filter = MOUSE_FILTER_IGNORE
@@ -387,7 +401,7 @@ func _intro() -> void:
 	tw.tween_property(v, "scale", Vector2.ONE, 0.35).set_delay(0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	App.sfx("match_found", -4.0)
 	var out: Tween = create_tween()
-	out.tween_interval(1.7)
+	out.tween_interval(2.2)
 	out.tween_property(o, "modulate:a", 0.0, 0.25)
 	out.tween_callback(func() -> void:
 		o.queue_free()
@@ -428,6 +442,30 @@ func _orders() -> void:
 	if not won and not b.used_orders[me].has("focus"):
 		c.add_child(UI.label("همه به یک نفر حمله کنند", 24, UI.SAND, UI.BOLD))
 		c.add_child(_who(1 - me, "focus"))
+	if not won and b.tac[me] != "" and b.tac[1 - me] != "" and not b.used_orders[me].has("tactic"):
+		c.add_child(UI.label("نقشه را عوض کن؛ آن‌ها «%s» هستند" % Tactic.name(b.tac[1 - me]), 24, UI.SAND, UI.BOLD))
+		var tr: HBoxContainer = UI.row(8)
+		for i: int in Tactic.RING.size():
+			var id: String = Tactic.RING[i]
+			var vs: int = Tactic.versus(id, b.tac[1 - me])
+			var tp: PanelContainer = UI.plate("panel_gold" if vs > 0 else "panel_red" if vs < 0 else "panel", 6)
+			var tv: VBoxContainer = UI.col(0)
+			var ti: TextureRect = UI.icon(Tactic.icon(id), 64)
+			ti.size_flags_horizontal = SIZE_SHRINK_CENTER
+			tv.add_child(ti)
+			var tl: Label = UI.label("حالا" if id == b.tac[me] else Tactic.name(id), 17, UI.SAND, UI.BOLD)
+			tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tv.add_child(tl)
+			tp.add_child(tv)
+			if id == b.tac[me]:
+				tp.modulate = Color(0.6, 0.56, 0.54)
+				tr.add_child(UI.grow(tp))
+			else:
+				tr.add_child(UI.grow(UI.tap(tp, func() -> void:
+					if b.order(me, "tactic", i):
+						_say("نقشه عوض شد: %s" % Tactic.name(id))
+					_next())))
+		c.add_child(tr)
 	var r: HBoxContainer = UI.row(12)
 	r.add_child(UI.grow(UI.button("دروازه را باز کنید!" if won else "ادامه بدهند", _next, "gold")))
 	r.add_child(UI.grow(UI.button("بس است؛ برگردید" if won else "تسلیم؛ جانشان مهم‌تر است", func() -> void:

@@ -31,6 +31,12 @@ var _mood: String = "clear"
 var _spot: int = 0
 var _slow: float = 0.0               ## seconds left of slow motion
 var _star: Actor                     ## who the camera is on meanwhile
+var far: bool = false                ## the wide picture all the time
+var _duel: Array = []                ## the two the camera follows closely for a moment
+var _duel_t: float = 0.0
+var _next_cut: float = 5.0
+var _stop: float = 0.0               ## the picture stands still for a blink when a heavy blow lands
+var _stains: Array[MeshInstance3D] = []
 var _hold: Actor                     ## the camera stays on this one (the vote of the crowd)
 var tones: Array[Color] = [Color.TRANSPARENT, Color.TRANSPARENT]   ## colour of each side's clothes
 var _joy: float = 0.0
@@ -124,7 +130,9 @@ func _process(delta: float) -> void:
 	if not b:
 		return
 	_slow = maxf(0.0, _slow - delta)
-	var d: float = delta * speed * (0.22 if _slow > 0.0 else 1.0)
+	_stop = maxf(0.0, _stop - delta)
+	var d: float = delta * speed * (0.22 if _slow > 0.0 else 1.0) * (0.04 if _stop > 0.0 else 1.0)
+	_direct(delta)
 	_time += d
 	_joy = maxf(0.0, _joy - delta * 0.6)
 	_wave_crowd()
@@ -199,7 +207,7 @@ func _after(t: float, c: Callable) -> void:
 
 func _move(a: Actor, d: float) -> void:
 	a.busy -= d
-	a.f.anim.speed_scale = speed * (0.22 if _slow > 0.0 else 1.0)
+	a.f.anim.speed_scale = speed * (0.22 if _slow > 0.0 else 1.0) * (0.04 if _stop > 0.0 else 1.0)
 	if a.out:
 		return
 	var goal: Vector3 = _where(a.u)
@@ -287,6 +295,9 @@ func _event(e: Dictionary) -> void:
 				_puff(t.pos + Vector3(0, 1.1, 0), crit)
 				App.any("hit", 4, -4.0 if crit else -9.0)
 				if crit:
+					_stop = 0.07
+					_stain(t.pos, 0.55)
+					_cut(a, t, 1.6)
 					App.any("clash" if not a.f.unarmed and not (a.f is Beast) else "shield", 3, -9.0)
 					App.sfx("cheer", -10.0, randf_range(0.95, 1.08))
 					App.buzz(35)
@@ -316,6 +327,8 @@ func _event(e: Dictionary) -> void:
 				a.out = true
 				a.ring.visible = false
 				_puff(a.pos, true)
+				if how == "down" and not a.f is Beast:
+					_stain(a.pos, 1.15)
 				_joy = 1.0
 				if how == "yield":
 					_after(0.9, func() -> void: a.f.anim.pause())
@@ -375,7 +388,7 @@ func _event(e: Dictionary) -> void:
 			_puff(a.pos, true)
 		"net_trap", "net_fail":
 			_once(a, "throw", 0.8)
-		"war_cry", "last_breath", "second_wind", "shout":
+		"war_cry", "last_breath", "second_wind", "shout", "tactic":
 			_once(a, "proud", 0.9)
 			_joy = 1.0
 			App.sfx("power_up", -8.0, 0.8)
@@ -452,6 +465,50 @@ func skip() -> void:
 
 # ------------------------------------------------------------------ camera, effects, place
 
+## Every few seconds the picture goes close to the hottest pair, like on television, and back again.
+func _direct(delta: float) -> void:
+	_duel_t = maxf(0.0, _duel_t - delta)
+	if _duel_t <= 0.0:
+		_duel = []
+		_next_cut -= delta
+	if far or paused or _next_cut > 0.0 or b.winner >= 0:
+		return
+	_next_cut = randf_range(3.5, 6.0)
+	var best: Actor = null
+	var low: float = 9.0
+	for a: Actor in actors:
+		if a.out or a.u.target < 0 or actors[a.u.target].out or a.pos.distance_to(actors[a.u.target].pos) > 2.6:
+			continue
+		var v: float = a.u.hp / a.u.max_hp + actors[a.u.target].u.hp / actors[a.u.target].u.max_hp
+		if v < low:
+			low = v
+			best = a
+	if best:
+		_cut(best, actors[best.u.target], 2.6)
+
+
+func _cut(a: Actor, t: Actor, sec: float) -> void:
+	if not far and a and t and _duel_t < sec:
+		_duel = [a, t]
+		_duel_t = sec
+
+
+## Dark marks that stay on the sand until the end.
+func _stain(at: Vector3, r: float) -> void:
+	var m: MeshInstance3D
+	if _stains.size() < 14:
+		var q: PlaneMesh = PlaneMesh.new()
+		q.size = Vector2(1, 1)
+		m = _add(q, _shader("shader_type spatial; render_mode unshaded, blend_mix, depth_draw_never; instance uniform float seed = 0.0; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1)) + seed) * 43758.5); } float n(vec2 p) { vec2 i = floor(p); vec2 f = smoothstep(0.0, 1.0, fract(p)); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); } void fragment() { vec2 q = UV - 0.5; float a = atan(q.y, q.x); float d = length(q) * 2.0 + n(vec2(a * 3.0, seed)) * 0.35 + n(UV * 14.0) * 0.18; ALBEDO = vec3(0.16, 0.035, 0.02); ALPHA = smoothstep(0.95, 0.55, d) * 0.55; }"))
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		m = _stains.pop_front()
+	_stains.append(m)
+	m.position = Vector3(at.x + randf_range(-0.3, 0.3), 0.012 + 0.0008 * (_stains.size() % 14), at.z + randf_range(-0.3, 0.3))
+	m.rotation.y = randf() * TAU
+	m.scale = Vector3(r, 1, r) * randf_range(0.8, 1.2)
+
+
 func _aim(k: float) -> void:
 	var lo: Vector3 = Vector3(99, 0, 99)
 	var hi: Vector3 = -lo
@@ -460,14 +517,17 @@ func _aim(k: float) -> void:
 			lo = lo.min(a.pos)
 			hi = hi.max(a.pos)
 	var mid: Vector3 = (lo + hi) / 2.0
-	var want: float = 3.9 if _slow > 0.0 else clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 5.4, 7.4, 17.5)
+	var want: float = 3.9 if _slow > 0.0 else clampf(maxf((hi.x - lo.x) * 1.55, (hi.z - lo.z) * 0.85) + 4.4, 6.2, 17.5)
 	if _slow <= 0.0:                    # nobody may stand outside the picture, the near row least of all
 		var view: Vector2 = cam.get_viewport().get_visible_rect().size
 		var side: float = tan(deg_to_rad(cam.fov / 2.0)) * (view.x / maxf(1.0, view.y) if cam.keep_aspect == Camera3D.KEEP_HEIGHT else 1.0)
 		for a: Actor in actors:
 			if a.u.out == "" or b.winner >= 0:
 				var r: Vector3 = a.pos - mid
-				want = clampf(maxf(want, (absf(r.x) + 0.75) / side + r.z * 0.78), 7.4, 21.0)
+				want = clampf(maxf(want, (absf(r.x) + 0.55) / side + r.z * 0.78), 6.2, 21.0)
+		if not _duel.is_empty():
+			mid = ((_duel[0] as Actor).pos + (_duel[1] as Actor).pos) / 2.0
+			want = 5.0 + (_duel[0] as Actor).pos.distance_to((_duel[1] as Actor).pos) * 0.5
 	if _hold:                           # a little lower, the sheet covers the bottom of the screen
 		mid = _hold.pos + Vector3(0, -0.5, 1.15)
 		want = 6.3

@@ -30,7 +30,7 @@ func _run() -> void:
 	await _shot("d2_bet")
 	m.close_all()
 	Patron.now(g)["on"] = true
-	HomePage._tactics(m, g.my_pair())
+	TacticPage.open(m, g.my_pair())
 	await _shot("d3_team")
 	m.close_all()
 	Shady.ask(g, 0)

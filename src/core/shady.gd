@@ -41,7 +41,7 @@ static func ask_cost(g: Game) -> int:
 
 ## The smith looks at it. "word" is his opinion: true = he takes it for false. He is wrong three times in ten.
 static func ask(g: Game, i: int) -> String:
-	if not g.pay(ask_cost(g)):
+	if not g.pay(ask_cost(g), "buy"):
 		return "سکه کافی نیست."
 	now(g)["l"][i]["asked"] = true
 	return ""
@@ -53,7 +53,7 @@ static func buy(g: Game, i: int) -> String:
 		return "دیگر این‌جا نیست."
 	if int(m["n"]) >= LIMIT:
 		return "«بس است. زیاد بخری، نگهبان‌ها بو می‌برند.»"
-	if not g.pay(int(m["l"][i]["price"])):
+	if not g.pay(int(m["l"][i]["price"]), "buy"):
 		return "سکه کافی نیست."
 	m["l"][i]["sold"] = true
 	m["n"] = int(m["n"]) + 1

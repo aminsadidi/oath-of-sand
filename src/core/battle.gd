@@ -8,9 +8,6 @@ const H: float = 96.0
 const ROUND_TICKS: int = 260
 const CROWDED: float = 0.22            ## how much each comrade already hitting the same man gets in the way
 const BEHIND: float = 1.15             ## a blow at somebody who is busy with another man
-## Orders answer each other: reckless overruns balanced, balanced outwaits careful, careful tires out reckless.
-const ANSWERS: Dictionary = {"aggr": "bal", "bal": "def", "def": "aggr"}
-const ANSWER: float = 1.03
 const ROUNDS: int = 3
 const MAX_CROWD: int = 10
 ## Spectators may throw apples, for either side: a gift, or a trick to make a fighter turn away.
@@ -20,7 +17,7 @@ const APPLE_EAT: int = 12            ## ticks of eating: no guard, no dodging
 const APPLE_HEAL: float = 0.24
 const APPLE_OPEN: float = 1.7         ## blows are this much heavier on someone who turned away for an apple
 const APPLE_PRICE: Array[int] = [2, 3, 5, 8, 12]      ## gems; each one in the same fight costs more
-const ORDER_KINDS: Array[String] = ["shout", "focus", "yield"]
+const ORDER_KINDS: Array[String] = ["shout", "focus", "tactic", "yield"]
 
 
 class Unit:
@@ -59,6 +56,8 @@ class Unit:
 	var eat: int = 0         ## ticks left of eating an apple
 	var flair: int = 0       ## how well the showpiece came off
 	var turned: bool = false ## on the way to an apple, back to the enemy
+	var t: Dictionary = {}   ## what the tactic of the side gives: dmg, speed, cost, block, dodge, back, drain, reply
+	var edge: float = 1.0    ## the tactic against the other tactic
 
 
 var rng: Pcg32
@@ -86,6 +85,13 @@ var _ev: Array = []
 var _hour: int = 19
 var waters: int = 0
 var _late: Array = []
+var tac: Array[String] = ["", ""]    ## tactic of each side now, see Tactic
+var tac_first: Array[String] = ["", ""]
+var know: Array[int] = [0, 0]        ## how well each side knows its tactics, 0..5
+var flow: Array[float] = []          ## who was ahead, every second: 1 = only side 0 has strength left, -1 = only side 1
+var tally: Array = [{}, {}]          ## hits, blocks, dodges... of each side, for the talk afterwards
+var opts: Dictionary
+var fallen: Array = []               ## [[tick, unit]] in the order they left
 var sky: String = "clear"            ## weather, see Fate.SKY
 var crits: Array[int] = [0, 0]
 var showed: Array[bool] = [false, false]
@@ -94,8 +100,9 @@ const SHOW_CHEER: float = 32.0       ## the crowd must be at least this loud
 const SHOW: Dictionary = {"murmillo": "دیوار آهنین", "thraex": "داس ماه", "hoplomachus": "نیزه‌ی آفتاب", "secutor": "شکار سایه", "retiarius": "توفان نپتون"}
 
 
-## team: {id, name, glads:[1..5], orders:[same], smithy, bonds:{}, shame}. opts: hour, size, waves:[[glads]], wooden
-func _init(a: Dictionary, b: Dictionary, seed_value: int, opts: Dictionary = {}) -> void:
+## team: {id, name, glads:[1..5], orders:[same], smithy, bonds:{}, shame, tac, know}. opts: hour, size, waves:[[glads]], wooden
+func _init(a: Dictionary, b: Dictionary, seed_value: int, o: Dictionary = {}) -> void:
+	opts = o
 	rng = Pcg32.new(seed_value)
 	teams = [a, b]
 	wooden = opts.get("wooden", false)
@@ -115,6 +122,34 @@ func _init(a: Dictionary, b: Dictionary, seed_value: int, opts: Dictionary = {})
 		cheer[side] = maxf(0.0, minf(45.0, 10.0 + pop * 3.0 / maxi(3, size) / 6.0) - float(teams[side].get("shame", 0)) + float(teams[side].get("roar", 0)))
 	for u: Unit in units:
 		_team_mods(u)
+	for side: int in 2:
+		tac[side] = teams[side].get("tac", "")
+		know[side] = int(teams[side].get("know", 0))
+	tac_first = tac.duplicate()
+	_plan()
+
+
+## What the two tactics mean for everybody on the sand. A school that knows its tactic gets more out of it.
+func _plan() -> void:
+	for u: Unit in units:
+		u.t = Tactic.ALL.get(tac[u.side], {})
+		var v: int = Tactic.versus(tac[u.side], tac[1 - u.side])
+		u.edge = (1.0 + know[u.side] * 0.006 if tac[u.side] != "" else 1.0) * (Tactic.EDGE if v > 0 else 1.0 / Tactic.EDGE if v < 0 else 1.0)
+
+
+func _count(side: int, what: String, v: float = 1.0) -> void:
+	tally[side][what] = float(tally[side].get(what, 0.0)) + v
+
+
+## Share of its strength a side still has on the sand.
+func strength(side: int) -> float:
+	var have: float = 0.0
+	var all: float = 0.0
+	for u: Unit in units:
+		if u.side == side:
+			all += u.max_hp
+			have += u.hp if u.out == "" else 0.0
+	return have / maxf(1.0, all)
 
 
 func _unit(side: int, slot: int, count: int, g: Dictionary, ord: Dictionary) -> Unit:
@@ -150,6 +185,7 @@ func _unit(side: int, slot: int, count: int, g: Dictionary, ord: Dictionary) -> 
 		u.mult += 0.12 if _hour >= 19 else -0.08
 	if Glad.has(g, "omen"):
 		u.mult += 0.10 * int(g["omen"])
+	u.mult += float(g.get("peak", 0)) / 100.0
 	if g.get("weak", false):
 		u.mult -= 0.45
 	return u
@@ -252,6 +288,7 @@ func next_round() -> void:
 			units.append(n)
 			_up[n.side] = [] as Array[Unit]
 			_team_mods(n)
+			n.t = Tactic.ALL.get(tac[1], {})
 			_ev.append({"k": tick, "t": "enter", "a": n.i, "b": -1, "v": wave})
 	for u: Unit in units:
 		if u.out == "":
@@ -279,6 +316,13 @@ func order(side: int, kind: String, arg: int = -1) -> bool:
 			if units[arg].side == side or units[arg].out != "":
 				return false
 			focus[side] = arg
+		"tactic":
+			if arg < 0 or arg >= Tactic.RING.size() or tac[side] == "" or tac[side] == Tactic.RING[arg]:
+				return false
+			tac[side] = Tactic.RING[arg]
+			know[side] = int(teams[side].get("knows", {}).get(tac[side], maxi(0, know[side] - 1)))
+			_plan()
+			_e("tactic", alive(side)[0].i, -1, arg)
 		"yield":
 			for u: Unit in alive(side):
 				if not _never_yields(u):
@@ -433,6 +477,8 @@ func step() -> Array:
 	if round_over or winner >= 0:
 		return _ev
 	tick += 1
+	if tick % 10 == 0:
+		flow.append(strength(0) - strength(1))
 	_ev.append_array(_late)      # what happened between two steps
 	_late.clear()
 	for s: int in 2:
@@ -498,14 +544,16 @@ func _act(u: Unit) -> void:
 		return
 	if dist > float(u.d["reach"]):
 		if u.net == 0:
-			var sp: float = (0.75 + float(u.g["agi"]) / 130.0) * (0.7 if u.st < 12.0 else 1.0)
+			var sp: float = (0.75 + float(u.g["agi"]) / 130.0) * (0.7 if u.st < 12.0 else 1.0) * float(u.t.get("speed", 1.0))
 			if u.ord.get("style", "bal") == "def" and tick < 90:
 				sp *= 0.7
 			_move(u, t.x, t.y, minf(sp, dist - float(u.d["reach"]) + 0.5))
 	elif u.cd <= 0.0 and u.disarm == 0:
 		var style: String = u.ord.get("style", "bal")
 		var cost: float = 7.0 + float(u.d["cd"]) * 0.25 + (2.0 if Glad.has(u.g, "showman") else 0.0) + (1.5 if style == "aggr" else 0.0)
+		cost *= float(u.t.get("cost", 1.0))
 		if u.st < cost:
+			_count(u.side, "winded")
 			return
 		u.st -= cost
 		u.cd = float(u.d["cd"]) * (1.06 if style == "def" else 1.0)
@@ -592,15 +640,17 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 				m.saves += 1
 				t = m
 				break
-		var dodge: float = float(t.d["dodge"]) - float(u.d["precise"])
+		var dodge: float = float(t.d["dodge"]) - float(u.d["precise"]) + float(t.t.get("dodge", 0.0))
 		if t.net > 0 or t.stun > 0 or t.eat > 0 or t.turned:
 			dodge = 0.0
 		if rng.range_int(1, 1000) <= int(clampf(dodge, 0.0, 45.0) * 10.0):
 			_e("dodge", t.i, u.i)
+			_count(t.side, "dodge")
+			_reply(t, u)
 			return
-		var block: float = float(t.d["block"]) + t.block_add + (25.0 if t.wall > 0 else 0.0)
+		var block: float = float(t.d["block"]) + float(t.t.get("block", 0.0)) + t.block_add + (25.0 if t.wall > 0 else 0.0)
 		match str(t.ord.get("style", "bal")):
-			"def": block += 4.0 if u.ord.get("style", "bal") == "bal" else 9.0      # the patient one finds the gap
+			"def": block += 6.0
 			"aggr": block -= 3.0
 		if Glad.has(t.g, "calm") and t.hp < t.max_hp * 0.3:
 			block += 15.0
@@ -609,9 +659,12 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 		if rng.range_int(1, 1000) <= int(clampf(block, 0.0, 70.0) * 10.0):
 			t.st = maxf(0.0, t.st - 2.0)
 			_e("block", t.i, u.i)
+			_count(t.side, "block")
 			if t.ab.has("riposte") and rng.range_int(1, 100) <= 40 and _dist(t, u) <= float(t.d["reach"]) + 6.0:
 				_e("riposte", t.i, u.i)
 				_strike(t, u, 0.7, true)
+			else:
+				_reply(t, u)
 			return
 	var dmg: float = float(u.d["dmg"]) * power * u.mult * float(rng.range_int(82, 118)) / 100.0
 	var classes: Dictionary = DB.c()["classes"]
@@ -624,13 +677,7 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	match str(u.ord.get("style", "bal")):
 		"aggr": dmg *= 1.09
 		"def": dmg *= 0.95
-	if not u.g.has("beast") and not t.g.has("beast"):
-		var mine: String = u.ord.get("style", "bal")
-		var his: String = t.ord.get("style", "bal")
-		if ANSWERS[mine] == his:
-			dmg *= ANSWER
-		elif ANSWERS[his] == mine:
-			dmg /= ANSWER
+	dmg *= u.edge * float(u.t.get("dmg", 1.0))
 	var others: int = 0
 	for m: Unit in alive(u.side):
 		if m != u and m.target == t.i and m.fake == 0 and _dist(m, t) <= float(m.d["reach"]) + 2.0:
@@ -638,7 +685,7 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	if others > 0:
 		dmg /= 1.0 + CROWDED * others
 	elif t.target != u.i and t.target >= 0:
-		dmg *= BEHIND
+		dmg *= BEHIND * float(u.t.get("back", 1.0))
 	if Glad.has(u.g, "loner") and alive(u.side).size() == 1 and size > 1 and not short[u.side]:
 		dmg *= 1.3
 	if Glad.has(t.g, "muscle"):
@@ -662,6 +709,8 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 		t.stun = maxi(t.stun, 12)
 		_e("stun", u.i, t.i)
 	u.dealt += minf(dmg, t.hp)
+	_count(u.side, "crit" if crit else "hit")
+	t.st = maxf(0.0, t.st - float(u.t.get("drain", 0.0)))
 	_e("crit" if crit else "hit", u.i, t.i, int(maxf(1.0, dmg)))
 	if t.eat > 0 and rng.range_int(1, 100) <= (100 if crit else 60):
 		t.eat = 0
@@ -669,6 +718,14 @@ func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	if crit:
 		add_cheer(u.side, 3.0)
 	_hurt(t, dmg, u)
+
+
+## Those who fight for the counter answer at once, now and then.
+func _reply(u: Unit, t: Unit) -> void:
+	var c: int = int(u.t.get("reply", 0))
+	if c > 0 and u.stun == 0 and u.disarm == 0 and u.fake == 0 and rng.range_int(1, 100) <= c and _dist(u, t) <= float(u.d["reach"]) + 6.0:
+		_e("riposte", u.i, t.i)
+		_strike(u, t, 0.6, true)
 
 
 func _hurt(t: Unit, dmg: float, by: Unit) -> void:
@@ -704,6 +761,7 @@ func _leave(u: Unit, how: String, by: int) -> void:
 	u.out = how
 	_up[u.side] = [] as Array[Unit]
 	u.by = by
+	fallen.append([tick, u.i])
 	_e(how, u.i, by)
 	_check_end()
 
@@ -815,6 +873,8 @@ func run_all() -> void:
 
 
 func auto_orders(s: int) -> void:
+	if int(teams[s].get("id", 0)) != Game.ME and tac[s] != "" and Tactic.versus(tac[s], tac[1 - s]) < 0 and rng.range_int(1, 100) <= 15 + know[s] * 12:
+		order(s, "tactic", Tactic.RING.find(Tactic.beaten_by(tac[1 - s])))
 	var tired: Unit = null
 	for u: Unit in alive(s):
 		if not tired or u.st < tired.st:
