@@ -9,7 +9,7 @@ const SELL: int = 8                 ## coins (lowest league) he pays for a diamo
 const BUY: int = 10                  ## and what he asks for one
 
 
-const THING: int = 11                ## coins a diamond is worth when it buys a thing directly ...
+const THING: int = 13                ## coins a diamond is worth when it buys a thing directly ...
 const MAN: Array[int] = [19, 2]      ## ... or a man (9.5: men can be sold again, a circle must not pay)
 
 
