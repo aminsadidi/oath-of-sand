@@ -16,9 +16,11 @@ def phones(many, first):
     for i in range(first, first + many):
         name, size, density = SCREEN[i % len(SCREEN)]
         api, image = ANDROID[i % len(ANDROID)].split(";")
+        if api == "37.0" and i >= 80:        # its emulator cannot draw on GitHub yet and falls by itself; two are enough to see when it can
+            api = "36"
         yield {"id": f"{i:03d}-a{api}{'-16k' if '16k' in image else ''}-{name}{'' if i < 60 else '-' + STORY[i % len(STORY)]}", "image": f"system-images;android-{api};{image};x86_64", "size": size, "density": density,
                "ram": max(RAM[i % len(RAM)], 2048 if float(api) >= 31 else 0, 3072 if float(api) >= 35 else 0),
-               "build": "debug" if i % 3 else "release", "seed": i, "locale": LOCALE[(i // 2) % 4], "font": [1.0, 1.3, 1.0, 0.85, 1.5][i % 5], "dark": i % 2, "nav": ["gestural", "threebutton"][(i // 3) % 2],
+               "build": "debug" if i % 3 else "release", "seed": i, "locale": LOCALE[(i // 2) % 4], "font": [1.0, 1.3, 1.0, 0.85, 1.5][i % 5], "dark": i % 2, "gpu": "swiftshader_indirect" if api == "37.0" else "swangle_indirect", "nav": ["gestural", "threebutton"][(i // 3) % 2],
                "story": "days" if i < 60 else STORY[i % len(STORY)]}
 
 

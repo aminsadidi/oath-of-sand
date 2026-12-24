@@ -109,6 +109,9 @@ def check(when, pid):
     if now and now == pid:
         print("ok   " + when)
         return now
+    if pid and re.search(rf"\(pid {pid}\) has died: (prev|cch|cac|cem|svc|bak|home|prcp)", sh("logcat -d -s ActivityManager:I")):
+        print(f"ok   {when} (the phone needed its memory while the game was in the back)")
+        return start()
     fault(f"CRASH {when} ({pid} -> {now})")
     return start()
 
@@ -138,7 +141,7 @@ def clock(day, hour, minute):
 # ------------------------------------------------------------------ the phone as people have it
 adb("root"); time.sleep(3); adb("wait-for-device", t=120)
 for c in ["settings put global auto_time 0", "settings put global hide_error_dialogs 1", "settings put secure immersive_mode_confirmations confirmed", f"settings put system font_scale {FONT}",
-          "setprop persist.sys.timezone Asia/Tehran", f"cmd uimode night {'yes' if DARK == '1' else 'no'}", f"cmd overlay enable com.android.internal.systemui.navbar.{NAV}"]:
+          "setprop persist.sys.timezone Asia/Tehran", f"cmd uimode night {'yes' if DARK == '1' else 'no'}", *([] if sh("getprop ro.build.version.sdk") in ("29", "30") else [f"cmd overlay enable com.android.internal.systemui.navbar.{NAV}"])]:
     sh(c)
 time.sleep(5)
 SDK = int(sh("getprop ro.build.version.sdk") or 0)
@@ -291,7 +294,7 @@ if last > max(450, first * 3):
     fault(f"BAD memory grew from {first} to {last} MB")
 
 log = adb("logcat", "-d", t=120).decode(errors="replace").splitlines()
-mine = [l for l in log if "godot" in l.lower() or PKG in l]
+mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l]
 bad = [l for l in mine if re.search(r"SCRIPT ERROR|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l)]
 bad += [l for l in log if "F DEBUG" in l and "libgodot" in l and l not in bad][:6]
 open(f"{OUT}/fell.txt", "w").write("\n".join(l for l in log if "F DEBUG" in l))

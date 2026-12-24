@@ -18,7 +18,8 @@
 
 // OATH OF SAND: the file of Godot 4.8 with one repair, marked "OATH". A slow phone could miss that its surface was taken
 // away and given back while a picture was being drawn: the swap failed, mSurfaceIsBad stayed true and the game was black
-// until it was left and opened again. Now every loss of the surface is remembered until the drawing thread has seen it.
+// until it was left and opened again. Now every loss of the surface is remembered until the drawing thread has seen it,
+// and a surface that fails is made again.
 // tools/finish_apk.sh puts this class before the one of the engine. Look whether it is still needed when Godot changes.
 
 package org.godotengine.godot.gl;
@@ -1541,6 +1542,19 @@ public class GLSurfaceView extends SurfaceView implements SurfaceHolder.Callback
 										+ " mHeight: " + mHeight
 										+ " mRequestRender: " + mRequestRender
 										+ " mRenderMode: " + mRenderMode);
+							}
+							// OATH: a surface that failed is made again after a moment instead of never
+							if (mSurfaceIsBad && mHasSurface && !mPaused) {
+								sGLThreadManager.wait(250);
+								if (mSurfaceIsBad && mHasSurface) {
+									Log.w("GLThread", "the surface was bad, making it again");
+									if (mHaveEglSurface) {
+										stopEglSurfaceLocked();
+									}
+									mSurfaceIsBad = false;
+									mRequestRender = true;
+								}
+								continue;
 							}
 							sGLThreadManager.wait();
 						}
