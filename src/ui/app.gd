@@ -14,6 +14,7 @@ var _cache: Dictionary = {}
 
 
 func _ready() -> void:
+	get_tree().node_added.connect(UI.loosen)
 	for i: int in 12:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(p)

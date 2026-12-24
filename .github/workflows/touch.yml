@@ -1,0 +1,42 @@
+name: بازیکن لمسی
+
+# Twenty phones of three shapes are played with real touches: new schools, old schools, rich schools.
+on:
+  push:
+    branches: ["claude/friendly-turing-cetejx"]
+    paths: [".github/touch.txt"]
+  workflow_dispatch:
+
+concurrency:
+  group: touch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: گوشی ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: { image: "barichello/godot-ci:4.8" }
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - run: godot --headless --import > /dev/null 2>&1 || true
+      - name: Play
+        shell: bash
+        run: |
+          mkdir -p out
+          read SECS SALT < .github/touch.txt
+          SIZES=(720x1280 720x1600 960x1280)
+          for k in 0 1 2; do
+            S=$(( SALT + ${{ matrix.n }} * 10 + k ))
+            OLD=$(( (${{ matrix.n }} % 4) * (${{ matrix.n }} * 9 + k * 5) ))
+            XDG_DATA_HOME=$PWD/out/d$k timeout $(( SECS + 90 )) godot --headless --path . res://tools/touch_player.tscn -- $S $SECS "" ${SIZES[$k]} $OLD > out/${S}_${SIZES[$k]}_$OLD.txt 2>&1 &
+          done
+          wait
+          rm -rf out/d*
+          tail -qn 3 out/*.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: "touch-${{ matrix.n }}", path: out }

@@ -151,12 +151,12 @@ static func editor(pick: Dictionary, big: int = 230) -> VBoxContainer:
 		for o: Array in [[ca, "a", "رنگ اول"], [cb, "b", "رنگ دوم"]]:
 			o[0].alignment = BoxContainer.ALIGNMENT_CENTER
 			var t: Label = UI.label(o[2], 20, UI.MUTED)
-			t.custom_minimum_size.x = 86
+			t.custom_minimum_size.x = 80
 			o[0].add_child(t)
 			for i: int in Main.COLORS.size():
 				var on: bool = i == int(pick[o[1]])
 				var k: PanelContainer = PanelContainer.new()
-				k.custom_minimum_size = Vector2(43, 52)
+				k.custom_minimum_size = Vector2(47, 62)
 				k.add_theme_stylebox_override("panel", Plate.of("fill", 0, UI.SAND if on else Color("4a3626"), Main.COLORS[i] * 1.45))
 				o[0].add_child(UI.tap(k, func() -> void:
 					pick[o[1]] = i

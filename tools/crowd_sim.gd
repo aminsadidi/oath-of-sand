@@ -2,6 +2,7 @@ extends SceneTree
 ## The heavy test: many schools with owners of six kinds play for years; every day the whole save is checked.
 ## -- <first seed> <players> <seasons> <seconds at most>     prints "S {json}" for every season and "BAD ..." for every broken rule
 
+const RULES: GDScript = preload("res://tools/rules.gd")
 const KINDS: Array[String] = ["clever", "routine", "lazy", "reckless", "payer", "chaos"]
 var _bad: Dictionary = {}
 var _rich: bool = false              ## spends diamonds on things and men too
@@ -288,59 +289,5 @@ func _chaos(g: Game, r: Pcg32) -> void:
 # ------------------------------------------------------------------ rules that must hold every single day
 
 func _check(g: Game, sd: int) -> void:
-	var s: Dictionary = g.s
-	var ids: Dictionary = {}
-	for k: String in ["coins", "gems", "fame"]:
-		if int(s[k]) < 0:
-			_say(k + " below zero", sd, g)
-	for k: String in ["scroll", "vial"]:
-		if int(s["bag"][k]) < 0:
-			_say(k + " below zero", sd, g)
-	if s["glads"].size() > g.capacity() + 1:
-		_say("too many people", sd, g)
-	for x: Dictionary in s["glads"]:
-		if ids.has(x["id"]):
-			_say("same id twice", sd, g)
-		ids[x["id"]] = true
-		for k: String in ["energy", "morale", "loyalty", "pop"] + Glad.STATS:
-			if int(x[k]) < 0 or int(x[k]) > 100:
-				_say(k + " out of 0..100", sd, g)
-		for slot: String in x["gear"]:
-			var it: Dictionary = x["gear"][slot]
-			if Items.slot(it) != slot:
-				_say("thing in the wrong slot", sd, g)
-			if int(it["id"]) != 0 and ids.has("i%s" % it["id"]):
-				_say("thing exists twice", sd, g)
-			ids["i%s" % it["id"]] = true
-		var d: Dictionary = Glad.derive(x)
-		if int(d["hp"]) <= 0 or int(d["dmg"]) <= 0 or int(d["speed"]) <= 0 or int(d["dodge"]) > 70:
-			_say("strange numbers", sd, g)
-		if Gift.used(x) > Gift.places(x) or Gift.places(x) > 7:
-			_say("too many abilities", sd, g)
-	for it: Dictionary in s["items"]:
-		if ids.has("i%s" % it["id"]):
-			_say("thing exists twice", sd, g)
-		ids["i%s" % it["id"]] = true
-	for id: int in s["lineup"]:
-		if id != 0 and g.glad(id).is_empty():
-			_say("ghost in the line-up", sd, g)
-	if s["teams"].size() != 10:
-		_say("not ten teams", sd, g)
-	for t: Dictionary in s["teams"].slice(1):
-		if t["glads"].size() < 5:
-			_say("rival with less than five people", sd, g)
-	if g.my_pair().is_empty():
-		_say("no fight today", sd, g)
-	if Quest.open(g).size() != 3:
-		_say("not three missions", sd, g)
-	if int(s["league"]) < 1 or int(s["league"]) > Game.LAST:
-		_say("league out of range", sd, g)
-	for k: String in s["bonds"]:
-		if absi(int(s["bonds"][k])) > 100:
-			_say("bond out of range", sd, g)
-	var sum: int = 0
-	Books.note(g, "other")
-	for k: String in s["books"]["now"]:
-		sum += int(s["books"]["now"][k])
-		if not Books.KINDS.has(k):
-			_say("unknown kind in the books", sd, g)
+	for w: String in RULES.broken(g):
+		_say(w, sd, g)

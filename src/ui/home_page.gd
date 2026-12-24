@@ -18,17 +18,20 @@ static func build(m: Main, hub: Control) -> void:
 	top.offset_right = -14
 	top.offset_top = 6
 	_missions(m, top)
-	var cols: Array = [UI.col(12), UI.col(12)]          # medals on both edges, the yard between them stays free
+	var cols: Array = [VFlowContainer.new(), VFlowContainer.new()]          # medals on both edges, the yard between them stays free
 	for i: int in 2:
 		hub.add_child(cols[i])
 		cols[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cols[i].set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if i == 1 else Control.PRESET_TOP_RIGHT)
+		cols[i].set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		cols[i].offset_top = 188
-		cols[i].offset_left = 16 if i == 1 else -98
-		cols[i].offset_right = 98 if i == 1 else -16
-	var right: VBoxContainer = cols[0]
-	var left: VBoxContainer = cols[1]
-	var side: Callable = func(to: VBoxContainer, icon: String, call: Callable, note: String, badge: String = "") -> void: to.add_child(Main.medal(icon, 76, call, note, badge))
+		cols[i].layout_direction = Control.LAYOUT_DIRECTION_LTR if i == 0 else Control.LAYOUT_DIRECTION_RTL
+		cols[i].add_theme_constant_override("v_separation", 12)
+		cols[i].add_theme_constant_override("h_separation", 14)
+		cols[i].offset_left = 16                       # counted from its own side
+		cols[i].offset_right = 210
+	var right: Container = cols[0]
+	var left: Container = cols[1]
+	var side: Callable = func(to: Container, icon: String, call: Callable, note: String, badge: String = "") -> void: to.add_child(Main.medal(icon, 76, call, note, badge))
 	if not g.s["event"].is_empty():
 		side.call(right, "news", func() -> void: _event(m), "نامه", "!")
 	side.call(right, "laurel", func() -> void: RoadPage.open(m), "راه افتخار", str(Road.waiting(g)) if Road.waiting(g) > 0 else "")
@@ -49,6 +52,25 @@ static func build(m: Main, hub: Control) -> void:
 	board.offset_bottom = -14
 	board.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_fight(m, board)
+	var room: Callable = func() -> void:                # what has no room above the board starts a second column
+		for c: Control in cols:
+			c.offset_bottom = maxf(188.0 + 104.0, board.position.y - 6.0)
+	board.item_rect_changed.connect(room)
+	room.call()
+	_fold(m, board)
+
+
+## A short phone on a day with much to say: names and numbers are enough, the faces make room for the medals.
+static func _fold(m: Main, board: Control) -> void:
+	await m.get_tree().process_frame
+	await m.get_tree().process_frame
+	if not is_instance_valid(board) or not board.has_meta("faces") or board.position.y >= 188.0 + 116.0:
+		return
+	for f: Control in board.get_meta("faces"):
+		f.visible = false
+	await m.get_tree().process_frame
+	if is_instance_valid(board):
+		board.offset_top = board.offset_bottom          # it grows upwards again, as far as it must
 
 
 static func surprise(m: Main) -> void:
@@ -280,7 +302,8 @@ static func beat(m: Main) -> void:
 		return
 	match Clock.phase(g):
 		"wait":
-			if Clock.left(g, g.my_pair()) == 60:
+			if Clock.left(g, g.my_pair()) <= 60 and int(m.get_meta("called", 0)) != int(g.s["day"]):
+				m.set_meta("called", int(g.s["day"]))
 				m.toast("یک دقیقه تا نبرد! همین‌جا بمان.")
 		"open":
 			m.close_all()
@@ -530,9 +553,11 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 		return
 	if Fate.is_rival(g, pair[1 - pair.find(0)]):
 		c.add_child(UI.bright("رقیب قسم‌خورده‌ات، %s، تماشا می‌کند" % Fate.rival(g)["owner"], 22, Color("ff8a68")))
+	var where: Control = _venue(g, pair)
 	if Edict.now(g) != "":
-		c.add_child(UI.bright(Edict.ALL[Edict.now(g)]["name"], 22, Color("ffb46a")))
-	c.add_child(_venue(g, pair))
+		where.add_child(UI.bright(Edict.ALL[Edict.now(g)]["name"], 21, Color("ffb46a")))
+		where.move_child(where.get_child(-1), 2)
+	c.add_child(where)
 	if Fate.sky(g) != "clear" or g.hour_of(pair) >= 21:
 		c.add_child(_sky(g))
 	var killer: Dictionary = Grudge.among(g, g.side_team(pair[1 - pair.find(0)]))
@@ -546,6 +571,8 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	r.add_child(vs)
 	r.add_child(_side(g.side_team(pair[1 - pair.find(0)]), "" if g.is_cup() else "جایگاه %d" % g.rank_of(int(foe["id"])), false))
 	c.add_child(r)
+	p.set_meta("faces", [r.get_child(0).get_meta("faces"), r.get_child(2).get_meta("faces")])
+	var last: HBoxContainer = UI.row(10)
 	if g.can_field():
 		var free: bool = Clock.is_free(g)
 		if free:
@@ -558,14 +585,13 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 		if int(g.s.get("deal", {}).get("day", 0)) == int(g.s["day"]):
 			c.add_child(UI.wrap("قرار گذاشته‌ای که امروز ببازی. اگر ببری، دو برابر پس می‌گیرند.", 21, UI.RED.lightened(0.45), UI.BOLD))
 		go.custom_minimum_size.y = 96
-		c.add_child(go)
+		last.add_child(UI.grow(go))
 	else:
 		c.add_child(UI.wrap("هیچ‌کس سرپا نیست که بجنگد.", 23, UI.RED.lightened(0.3)))
-	var b: HBoxContainer = UI.row(10)
-	for x: Button in [UI.button("انصراف", func() -> void: _quit(m), "dark", 21, "flag")]:
-		x.custom_minimum_size.y = 62
-		b.add_child(UI.grow(x))
-	c.add_child(b)
+	var out: Button = UI.button("انصراف", func() -> void: _quit(m), "dark", 21)
+	out.custom_minimum_size = Vector2(128, 96 if g.can_field() else 62)
+	last.add_child(out if g.can_field() else UI.grow(out))
+	c.add_child(last)
 
 
 ## He who killed one of ours stands against us today.
@@ -633,6 +659,7 @@ static func _side(t: Dictionary, note: String, mine: bool) -> Control:
 		f.add_child(UI.portrait(g, 168 if n2 == 1 else 124 if n2 == 2 else 86 if n2 == 3 else 66 if n2 == 4 else 52, UI.GOLD if mine else Color("c4452f")))
 		pw += Glad.power(g)
 	c.add_child(f)
+	c.set_meta("faces", f)
 	var l: Label = UI.bright(("%s   قدرت %d" % [note, pw / maxi(1, n2)]).strip_edges(), 19, Color("d3b78e"), UI.BOLD)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)

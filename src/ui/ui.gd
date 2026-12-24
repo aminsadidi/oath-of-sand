@@ -342,6 +342,26 @@ static func bright(t: String, size: int = 24, c: Color = SAND, font: Font = BOLD
 	return l
 
 
+static var taken: int = -1           ## frame in which something inside was already pressed
+
+
+## Inside a list nothing may swallow the finger: a drag that starts on a button or a picture has to move the list,
+## and a touch on a picture has to reach the card it lies on.
+static func loosen(n: Node) -> void:
+	if not (n is Control) or n is ScrollContainer or n is LineEdit or n is Range:
+		return
+	if n is BaseButton:
+		n.pressed.connect(func() -> void: taken = Engine.get_process_frames())
+	if (n as Control).mouse_filter != Control.MOUSE_FILTER_STOP:
+		return
+	var p: Node = n.get_parent()
+	while p is Control:
+		if p is ScrollContainer or p.has_meta("tap"):
+			(n as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+			return
+		p = p.get_parent()
+
+
 ## A panel that works as one big button.
 static func tap(p: Control, call: Callable) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -352,7 +372,8 @@ static func tap(p: Control, call: Callable) -> Control:
 			Fx.spring(p, e.pressed)
 			if e.pressed:
 				at[0] = e.global_position
-			elif e.global_position.distance_to(at[0]) < 16.0:
+			elif e.global_position.distance_to(at[0]) < 24.0 and taken != Engine.get_process_frames():
+				taken = Engine.get_process_frames()
 				App.sfx("tab", -8.0)
 				call.call())
 	return p
