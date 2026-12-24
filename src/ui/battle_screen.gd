@@ -17,12 +17,12 @@ var _cheer: Array[ProgressBar] = []
 var _sheet: Control
 var _dock: HBoxContainer
 var _cheer_cd: float = 0.0
-var _apple: Button
-var _water: Button
+var _apple: Knob
+var _water: Knob
 var _thirst: int = 0                 ## cheers since the last skin of water
 var _aiming: bool = false
 var _armed: bool = false             ## the showpiece is wanted; it comes as soon as somebody stands right
-var _show: Button                     ## the showpiece, once a fight
+var _show: Knob                     ## the showpiece, once a fight
 var _stranger: int = -1              ## tick at which somebody else in the stands throws an apple
 
 
@@ -165,33 +165,36 @@ func _bottom() -> void:
 		_cheer.append(p)
 	c.add_child(cr)
 	c.add_child(get_meta("mine"))
-	_dock = UI.row(12)
-	var sp: Button = UI.button("سرعت ×1", func() -> void: pass, "dark", 24)
+	_dock = UI.row(0)
+	var sp: Knob = Knob.make("", "سرعت", func() -> void: pass)
+	sp.big = "×1"
 	sp.pressed.connect(func() -> void:
 		arena.speed = 2.0 if arena.speed < 2.0 else 1.0
-		sp.text = Fa.digits("سرعت ×%d" % int(arena.speed)))
-	var ch: Button = UI.button("تشویق!", _cheer_now, "gold", 28, "shout")
+		sp.big = "×%d" % int(arena.speed))
+	var ch: Knob = Knob.make("shout", "تشویق!", _cheer_now, "gold", 116)
 	ch.set_meta("cheer", true)
-	_dock.add_child(UI.grow(sp))
-	_dock.add_child(UI.grow(ch))
-	if not watch and not b.units.any(func(u: Battle.Unit) -> bool: return u.side == me and u.g.has("beast")):
-		_show = UI.button("نمایش", func() -> void: _armed = true, "red", 24, "star")
-		_show.disabled = true
-		_dock.add_child(UI.grow(_show))
-	if watch:
-		_apple = UI.button("", _aim_apple, "red", 22, "gem")
-		_dock.add_child(UI.grow(_apple))
-		_label_apple()
-		_water = UI.button("آب", _pour, "dark", 22, "water")
-		_dock.add_child(UI.grow(_water))
-		_label_water()
-	var cm: Button = UI.button("", func() -> void: pass, "dark", 24, "eye")
+	var cm: Knob = Knob.make("eye", "دوربین", func() -> void: pass)
 	cm.pressed.connect(func() -> void:
 		arena.far = not arena.far
-		cm.modulate = Color(0.7, 0.66, 0.64) if arena.far else Color.WHITE)
-	cm.custom_minimum_size.x = 76
-	_dock.add_child(cm)
-	_dock.add_child(UI.grow(UI.button("برو آخرش", arena.skip, "dark", 24)))
+		cm.say = "دور" if arena.far else "نزدیک")
+	var row: Array = [sp, cm]
+	if watch:
+		_water = Knob.make("water", "آب", _pour, "blue")
+		_label_water()
+		row = [sp, _water]
+	row.append(ch)
+	if not watch and not b.units.any(func(u: Battle.Unit) -> bool: return u.side == me and u.g.has("beast")):
+		_show = Knob.make("star", "نمایش", func() -> void: _armed = true, "red")
+		_show.disabled = true
+		row.append(_show)
+	if watch:
+		_apple = Knob.make("gem", "", _aim_apple, "red")
+		_label_apple()
+		row.append(_apple)
+	row.append(Knob.make("clock", "برو آخرش", arena.skip))
+	for k: Control in row:
+		_dock.add_child(UI.grow(k))
+		k.size_flags_vertical = SIZE_SHRINK_END
 	c.add_child(_dock)
 	var m: MarginContainer = UI.margin(c, 16, 24)
 	add_child(m)
@@ -220,7 +223,7 @@ const SKIN: int = 10
 
 func _label_water() -> void:
 	_water.disabled = b.waters >= 2 or _thirst < SKIN
-	_water.text = "تمام" if b.waters >= 2 else "آب!" if _thirst >= SKIN else Fa.digits("%d/%d" % [_thirst, SKIN])
+	_water.say = "تمام" if b.waters >= 2 else "آب!" if _thirst >= SKIN else Fa.digits("%d/%d" % [_thirst, SKIN])
 
 
 func _pour() -> void:
@@ -256,7 +259,7 @@ func _showpiece() -> void:
 
 func _label_apple() -> void:
 	var c: int = b.apple_price()
-	_apple.text = "سیب تمام" if c < 0 else Fa.digits("سیب: %d" % c)
+	_apple.say = "سیب تمام" if c < 0 else Fa.digits("سیب: %d" % c)
 	_apple.disabled = c < 0
 
 
@@ -307,7 +310,7 @@ func _process(delta: float) -> void:
 				_say("مردم سرپا ایستاده‌اند! حالا دکمه‌ی «نمایش» را بزن.")
 		_show.disabled = not can
 		if b.showed[me]:
-			_show.text = "تمام شد"
+			_show.say = "تمام شد"
 	var left: int = maxi(0, b._until - b.tick) / 10
 	_clock.text = Fa.digits(("دسته‌ی %d   %d ثانیه" % [b.wave, left]) if b.last_round > Battle.ROUNDS else ("راند %d   %d ثانیه" % [b.round_no, left]))
 	for i: int in 2:
@@ -349,13 +352,17 @@ func _intro() -> void:
 		pl.add_child(pv)
 		o.add_child(pl)
 		pl.size.x = w - 150.0
-		pl.position = Vector2(75.0, mid - 520.0)
+		pl.position = Vector2(75.0, mid + 470.0)
 		pl.modulate.a = 0.0
 		tw.tween_property(pl, "modulate:a", 1.0, 0.4)
 	for k: int in 2:
 		var side: int = me if k == 0 else 1 - me
 		var p: PanelContainer = UI.plate("panel_gold" if k == 0 else "panel_red", 22)
 		var c: VBoxContainer = UI.col(10)
+		var gap: Control = Control.new()          # room for the sword in the middle
+		gap.custom_minimum_size.y = 34
+		if k == 0:
+			c.add_child(gap)
 		var id: int = int(b.teams[side]["id"])
 		var hr: HBoxContainer = UI.row(14)
 		hr.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -387,10 +394,19 @@ func _intro() -> void:
 			var v2: int = Tactic.versus(b.tac[side], b.tac[1 - side])
 			tr.add_child(UI.bright(Tactic.name(b.tac[side]) + ("، دست بالا" if v2 > 0 else ""), 29, Color("b9ea86") if v2 > 0 else UI.SAND, UI.TITLE))
 			c.add_child(tr)
+		if k == 1:
+			c.add_child(gap)
 		p.add_child(c)
 		o.add_child(p)
 		p.size.x = w - 30.0
-		p.position = Vector2(w if k == 0 else -w, mid + (56.0 if k == 0 else -404.0))
+		p.position = Vector2(w if k == 0 else -w, mid + 8.0)
+		var place: Callable = func() -> void:
+			if k == 1:                          # the rival's board grows upward from the middle
+				p.position.y = mid - 8.0 - p.size.y
+			elif get_meta("place").has("name"):
+				o.get_child(0).position.y = minf(mid + p.size.y + 20.0, mid * 2.0 - 120.0)
+		p.resized.connect(place)
+		place.call()
 		tw.tween_property(p, "position:x", 15.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var v: Control = Main.medal("sword", 128, Callable())
 	v.mouse_filter = MOUSE_FILTER_IGNORE

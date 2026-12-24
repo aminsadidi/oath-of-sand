@@ -8,6 +8,7 @@ const KIT: Texture2D = preload("res://assets/ui/kit.webp")
 const GRAIN: Texture2D = preload("res://assets/ui/grain.webp")
 const GRAINY: Dictionary = {"panel": 0.2, "panel_gold": 0.2, "panel_red": 0.24, "panel_dim": 0.2, "sheet": 0.22, "strip": 0.18, "tile": 0.15, "gold": 0.14, "dark": 0.15, "red": 0.15}
 
+static var mood: Color = Color.TRANSPARENT    ## the part of the game we are in colours its panels a little
 static var _meta: Dictionary = {}
 
 var id: String
@@ -47,8 +48,8 @@ func _draw(ci: RID, rect: Rect2) -> void:
 		var q: Rect2 = rect.grow_individual(-5, -5, -5, -7)
 		var k: float = 11.0
 		var pts: PackedVector2Array = [q.position + Vector2(k, 0), Vector2(q.end.x - k, q.position.y), Vector2(q.end.x, q.position.y + k), Vector2(q.end.x, q.end.y - k), q.end - Vector2(k, 0), Vector2(q.position.x + k, q.end.y), Vector2(q.position.x, q.end.y - k), q.position + Vector2(0, k)]
-		var up: Color = Color(wash.lightened(0.06), 0.92)
-		var low: Color = Color(wash.darkened(0.62), 0.92)
+		var up: Color = Color(wash.lightened(0.06), wash.a * 0.92)
+		var low: Color = Color(wash.darkened(0.62), wash.a * 0.92)
 		RenderingServer.canvas_item_add_polygon(ci, pts, [up, up, up, low, low, low, low, up])
 	if rim.a > 0.0:
 		_piece(ci, rect, "tile_rim", rim)

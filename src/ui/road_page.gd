@@ -60,14 +60,43 @@ static func open(m: Main) -> void:
 		for i: int in Road.FREE.size():
 			var r: HBoxContainer = UI.row(8)
 			r.add_child(UI.grow(_tile(m, g, 0, i, draw[0])))
-			var n: PanelContainer = UI.chip(str(i + 1), UI.GOLD if i < now else UI.PANEL_2, Color("2a1607") if i < now else UI.MUTED, 24)
-			n.custom_minimum_size.x = 60
-			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			(n.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			r.add_child(n)
+			r.add_child(_step(i, now, float(pts % Road.STEP) / Road.STEP))
 			r.add_child(UI.grow(_tile(m, g, 1, i, draw[0])))
 			box.add_child(r)
+			if i == mini(now, Road.FREE.size() - 1) and i > 2 and Road.waiting(g) == 0:
+				LeaguePage._show(r)
 	draw[0].call()
+
+
+## The number of a step on the road that runs through all of them; gold as far as you have come.
+static func _step(i: int, now: int, part: float) -> Control:
+	var c: Control = Control.new()
+	c.custom_minimum_size.x = 64
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		var x: float = c.size.x / 2.0
+		var top: float = -7.0 if i > 0 else c.size.y / 2.0
+		var end: float = c.size.y + 7.0 if i < Road.FREE.size() - 1 else c.size.y / 2.0
+		c.draw_line(Vector2(x, top), Vector2(x, end), Color("150b06"), 14.0)
+		c.draw_line(Vector2(x, top), Vector2(x, end), Color("4a3320"), 8.0)
+		var mid: float = c.size.y / 2.0
+		if i < now:
+			c.draw_line(Vector2(x, top), Vector2(x, mid if i == now - 1 and part < 0.5 else end if i < now - 1 else mid), UI.GOLD, 8.0)
+		if i == now - 1:
+			c.draw_line(Vector2(x, mid), Vector2(x, lerpf(mid, end, minf(1.0, part * 2.0))), UI.GOLD, 8.0)
+		if i == now:
+			c.draw_line(Vector2(x, top), Vector2(x, lerpf(top, mid, maxf(0.0, part * 2.0 - 1.0))), UI.GOLD, 8.0))
+	var k: Control = Card.level(i + 1, 64 if i == now else 54)
+	if i > now:
+		k.modulate = Color(0.55, 0.5, 0.48)
+	c.add_child(k)
+	k.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	var h: float = 32.0 if i == now else 27.0
+	k.offset_left = -h
+	k.offset_right = h
+	k.offset_top = -h
+	k.offset_bottom = h
+	return c
 
 
 static func _tile(m: Main, g: Game, lane: int, i: int, redraw: Callable) -> Control:

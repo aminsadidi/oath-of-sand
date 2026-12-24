@@ -18,28 +18,27 @@ static func build(m: Main, hub: Control) -> void:
 	top.offset_right = -14
 	top.offset_top = 6
 	_missions(m, top)
-	var y: float = 200.0
-	var line: HBoxContainer = UI.row(0)          # one row of medals under the missions, at most seven
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override("separation", 18 if g.s["event"].is_empty() or Shady.now(g).is_empty() else 12)
-	hub.add_child(line)
-	line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	line.offset_top = y
-	var right: HBoxContainer = line
-	var left: HBoxContainer = line
+	var cols: Array = [UI.col(12), UI.col(12)]          # medals on both edges, the yard between them stays free
+	for i: int in 2:
+		hub.add_child(cols[i])
+		cols[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cols[i].set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if i == 1 else Control.PRESET_TOP_RIGHT)
+		cols[i].offset_top = 188
+		cols[i].offset_left = 16 if i == 1 else -98
+		cols[i].offset_right = 98 if i == 1 else -16
+	var right: VBoxContainer = cols[0]
+	var left: VBoxContainer = cols[1]
+	var side: Callable = func(to: VBoxContainer, icon: String, call: Callable, note: String, badge: String = "") -> void: to.add_child(Main.medal(icon, 76, call, note, badge))
 	if not g.s["event"].is_empty():
-		right.add_child(Main.medal("news", 82, func() -> void: _event(m), "نامه", "!"))
-	right.add_child(Main.medal("laurel", 82, func() -> void: RoadPage.open(m), "راه افتخار", str(Road.waiting(g)) if Road.waiting(g) > 0 else ""))
-	right.add_child(Main.medal("flag", 82, func() -> void: _paper(m), "روزنامه"))
-	if not _rest(g).is_empty():
-		right.add_child(Main.medal("eye", 82, func() -> void: _others(m), "تماشا"))
-	left.add_child(Main.medal("target", 82, func() -> void: _bouts(m), "تمرینی", "" if Bout.done_today(g) or Bout.ready(g).is_empty() or not Bout.list().any(func(d: Dictionary) -> bool: return Bout.open(g, d) and Bout.cost(g, d) <= int(g.s["coins"])) else "۱"))
+		side.call(right, "news", func() -> void: _event(m), "نامه", "!")
+	side.call(right, "laurel", func() -> void: RoadPage.open(m), "راه افتخار", str(Road.waiting(g)) if Road.waiting(g) > 0 else "")
+	side.call(right, "target", func() -> void: _bouts(m), "تمرینی", "" if Bout.done_today(g) or Bout.ready(g).is_empty() or not Bout.list().any(func(d: Dictionary) -> bool: return Bout.open(g, d) and Bout.cost(g, d) <= int(g.s["coins"])) else "۱")
 	var bet: Dictionary = Patron.now(g)
 	if not bet.is_empty() and not g.is_played(g.my_pair()):
-		left.add_child(Main.medal("coins", 82, func() -> void: DealPage.patron(m), "حامی", "" if bet["on"] else "!"))
+		side.call(left, "coins", func() -> void: DealPage.patron(m), "حامی", "" if bet["on"] else "!")
 	if not Shady.now(g).is_empty():
-		left.add_child(Main.medal("moon", 82, func() -> void: DealPage.shady(m), "بازار سیاه", "!"))
+		side.call(left, "moon", func() -> void: DealPage.shady(m), "بازار سیاه", "!")
+	side.call(left, "eye", func() -> void: _city(m), "شهر")
 	var board: PanelContainer = UI.plate("sheet", 24)
 	hub.add_child(board)
 	board.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -273,8 +272,27 @@ static func _finish_day(m: Main) -> void:
 		_end(m)
 
 
-static func _paper(m: Main) -> void:
-	var box: VBoxContainer = m.pop("روزنامه‌ی میدان")
+## The town: what is fought today and what people talk about.
+static func _city(m: Main) -> void:
+	if _rest(App.game).is_empty():
+		_paper(m, m.pop("شهر"))
+		return
+	var box: VBoxContainer = m.pop("شهر")
+	var body: VBoxContainer = UI.col(12)
+	var draw: Array = [Callable()]
+	draw[0] = func(on: int) -> void:
+		UI.clear(box)
+		box.add_child(Main.segments([["نبردهای امروز", "eye"], ["روزنامه", "flag"]], on, func(i: int) -> void: draw[0].call(i)))
+		body = UI.col(12)
+		box.add_child(body)
+		if on == 0:
+			_others(m, body)
+		else:
+			_paper(m, body)
+	draw[0].call(0)
+
+
+static func _paper(_m: Main, box: VBoxContainer) -> void:
 	var h: HBoxContainer = UI.row(14)
 	h.add_child(UI.portrait({"face": "@announcer", "name": "ج"}, 120, UI.GOLD))
 	var hi: Array = ["«بشنوید و به همسایه بگویید!»", "«همه‌اش راست است. تقریباً.»", "«امروز خون کم بود، حرف زیاد!»", "«گوش تیز کنید، دو بار نمی‌گویم!»"]
@@ -561,9 +579,8 @@ static func _rest(g: Game) -> Array:
 	return g.today().filter(func(p: Array) -> bool: return not (0 in p))
 
 
-static func _others(m: Main) -> void:
+static func _others(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
-	var box: VBoxContainer = m.pop("نبردهای دیگر امروز")
 	for p: Array in _rest(g):
 		var pn: PanelContainer = UI.panel(UI.PANEL, 14)
 		var c: VBoxContainer = UI.col(8)
@@ -892,6 +909,8 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 		if out.has("gems"):
 			mr.add_child(UI.money(int(out["gems"]), "gem", 34))
 		box.add_child(mr)
+	if not own and not out.has("cleared"):
+		box.add_child(_score(b, me))
 	if not kept.is_empty():
 		var tr: HBoxContainer = UI.row(12)
 		tr.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -928,9 +947,55 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 		r.add_child(UI.label("ضربه %d" % int(u.dealt), 21, UI.GOLD, UI.BOLD))
 		p.add_child(r)
 		box.add_child(p)
-	for n: String in out["notes"]:
-		box.add_child(UI.wrap("• " + n, 21, UI.SAND))
+	if not out["notes"].is_empty():
+		var np: PanelContainer = UI.plate("panel", 14)
+		var nc: VBoxContainer = UI.col(8)
+		for n: String in out["notes"]:
+			nc.add_child(UI.wrap(n, 21, UI.SAND))
+			if n != out["notes"].back():
+				nc.add_child(_line())
+		np.add_child(nc)
+		box.add_child(np)
 	box.add_child(UI.button("برگشت به مدرسه", m.close, "gold"))
+
+
+static func _line() -> Control:
+	var c: ColorRect = ColorRect.new()
+	c.color = Color(1.0, 0.85, 0.6, 0.10)
+	c.custom_minimum_size.y = 2
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## Both schools and how many of each were still standing.
+static func _score(b: Battle, me: int) -> Control:
+	var r: HBoxContainer = UI.row(10)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	var up: Array[int] = [0, 0]
+	for u: Battle.Unit in b.units:
+		up[u.side] += int(u.out == "")
+	for side: int in [me, 1 - me]:
+		var c: VBoxContainer = UI.grow(UI.col(2))
+		var id: int = int(b.teams[side]["id"])
+		var cr: Control = Crest.make(Crest.mine() if side == me else Crest.of(str(b.teams[side]["name"])), 84)
+		cr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(cr)
+		var n: Label = UI.bright(b.teams[side]["name"], 21, UI.GOLD if id == Game.ME else UI.SAND)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.clip_text = true
+		c.add_child(n)
+		r.add_child(c)
+		if side == me:
+			var s: HBoxContainer = UI.row(14)
+			for q: Array in [[str(up[me]), 58, UI.GOLD if up[me] > up[1 - me] else UI.SAND], [":", 44, UI.MUTED], [str(up[1 - me]), 58, UI.GOLD if up[me] < up[1 - me] else UI.SAND]]:
+				s.add_child(UI.bright(q[0], q[1], q[2], UI.TITLE))
+			var v: VBoxContainer = UI.col(-8)
+			v.add_child(s)
+			var l: Label = UI.label("سرپا", 18, UI.MUTED)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+			r.add_child(v)
+	return r
 
 
 static func _end(m: Main) -> void:
@@ -963,23 +1028,72 @@ static func _end(m: Main) -> void:
 		var then: Callable = after
 		after = func() -> void: _cup_won(m, w, then)
 	var box: VBoxContainer = m.pop("شب روز %d" % (int(g.s["day"]) - 1), after)
-	box.add_child(UI.icon("moon", 110))
-	for people: bool in [false, true]:
-		for r: Dictionary in g.s["report"]:
-			var x: Dictionary = g.glad(int(r.get("who", 0)))
-			if x.is_empty() == people:
-				continue
-			var h: HBoxContainer = UI.row(12)
-			h.add_child(UI.portrait(x, 58) if people else UI.icon(r["i"], 40))
-			var l: Label = UI.wrap(r["t"], 22)
-			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(l)
-			if people:
-				h.add_child(UI.icon(r["i"], 34))
-			box.add_child(h)
+	_night(g, box)
 	if g.s["season_end"].is_empty() and int(g.s["sday"]) > 1:
 		box.add_child(_tomorrow(g))
 	box.add_child(UI.button("صبح شد", m.close, "gold"))
+
+
+## The day in three heaps: the purse, the people (one card each), the school.
+static func _night(g: Game, box: VBoxContainer) -> void:
+	var days: Array = g.s["books"]["days"]
+	var by: int = int(days.back()[1]) - int(days[-2][1]) if days.size() > 1 else 0
+	var purse: Array = []
+	var school: Array = []
+	var people: Dictionary = {}
+	for r: Dictionary in g.s["report"]:
+		var x: Dictionary = g.glad(int(r.get("who", 0)))
+		if not x.is_empty():
+			people[int(x["id"])] = people.get(int(x["id"]), []) + [r]
+		elif r["i"] == "coin":
+			purse.append(r)
+		else:
+			school.append(r)
+	var p: PanelContainer = UI.plate("panel_gold", 16)
+	var c: VBoxContainer = UI.col(6)
+	var h: HBoxContainer = UI.row(12)
+	h.add_child(UI.icon("moon", 76))
+	var v: VBoxContainer = UI.grow(UI.col(-4))
+	v.add_child(UI.label("خزانه، نسبت به دیشب", 20, Color("d3b78e")))
+	v.add_child(UI.bright("%s%d سکه" % ["+" if by > 0 else "−" if by < 0 else "", absi(by)], 36, Color("a8dc78") if by >= 0 else Color("ff9a80"), UI.TITLE))
+	h.add_child(v)
+	c.add_child(h)
+	for r: Dictionary in purse:
+		c.add_child(UI.wrap(r["t"], 20, Color("e8d3a8")))
+	p.add_child(c)
+	box.add_child(p)
+	if not school.is_empty():
+		box.add_child(Main.title("مدرسه"))
+		var sp: PanelContainer = UI.plate("panel", 14)
+		var sc: VBoxContainer = UI.col(8)
+		for r: Dictionary in school:
+			var q: HBoxContainer = UI.row(12)
+			q.add_child(UI.icon(r["i"], 40))
+			var l: Label = UI.wrap(r["t"], 21)
+			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			q.add_child(l)
+			sc.add_child(q)
+			if r != school.back():
+				sc.add_child(_line())
+		sp.add_child(sc)
+		box.add_child(sp)
+	if not people.is_empty():
+		box.add_child(Main.title("آدم‌ها"))
+	for id: int in people:
+		var bad: bool = people[id].any(func(r: Dictionary) -> bool: return r["i"] == "skull")
+		var pp: PanelContainer = UI.plate("panel", 10, Color("c4452f") if bad else Color.TRANSPARENT)
+		var q: HBoxContainer = UI.row(12)
+		q.add_child(UI.portrait(g.glad(id), 74))
+		var l: VBoxContainer = UI.grow(UI.col(2))
+		l.alignment = BoxContainer.ALIGNMENT_CENTER
+		for r: Dictionary in people[id]:
+			var w: HBoxContainer = UI.row(8)
+			w.add_child(UI.wrap(r["t"], 21))
+			w.add_child(UI.icon(r["i"], 30))
+			l.add_child(w)
+		q.add_child(l)
+		pp.add_child(q)
+		box.add_child(pp)
 
 
 ## What waits in the morning: the rival, the sky, and who is in no shape for it.

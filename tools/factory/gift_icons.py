@@ -11,5 +11,5 @@ for i, n in enumerate(names):
     soft = m.filter(ImageFilter.GaussianBlur(1.6))
     up = ImageChops.subtract(soft, ImageChops.offset(soft, 2, 2), 1, 128); g = up.point(lambda v: max(110, min(255, int(205 + (v - 128) * 1.1))))
     sheet.paste(Image.merge('RGBA', (g, g, g, m)), (i % 8 * N, i // 8 * N))
-sheet.save(here + '/../../assets/ui/gifts.webp', quality=82, method=6)
+sheet.save(here + '/../../assets/ui/gifts.webp', quality=60, method=6)
 print(len(names), sheet.size, os.path.getsize(here + '/../../assets/ui/gifts.webp'))

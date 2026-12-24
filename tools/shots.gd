@@ -13,6 +13,7 @@ func _ready() -> void:
 
 
 func _shot(n: String, wait: float = 0.7) -> void:
+	App.game.s.erase("gifted") if App.game else null
 	await get_tree().create_timer(wait).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, n])
@@ -101,7 +102,10 @@ func _run(k: int) -> void:
 			HomePage._prepare(_m, Bout.list()[1])
 			await _shot("05_prepare")
 			_m.close_all()
-			HomePage._paper(_m)
+			_m.settings()
+			await _shot("09_settings")
+			_m.close_all()
+			HomePage._city(_m)
 			await _shot("06_paper")
 			_m.close_all()
 			_m._levels()

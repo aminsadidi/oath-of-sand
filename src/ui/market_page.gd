@@ -83,12 +83,35 @@ static func _ware(m: Main, it: Dictionary) -> Control:
 	var l: Label = UI.label(facts(it), 19, UI.MUTED)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)
+	c.add_child(_helps(it))
 	var b: Button = UI.button(str(cost), func() -> void: _buy(m, it), "green", 26, "coin")
 	b.custom_minimum_size.y = 66
 	b.disabled = cost > int(g.s["coins"])
 	c.add_child(b)
 	p.add_child(c)
 	return p
+
+
+## The one of your people who gains most from it.
+static func _helps(it: Dictionary) -> Control:
+	var best: Dictionary = {}
+	var by: int = 0
+	for x: Dictionary in App.game.s["glads"]:
+		var now: Dictionary = x["gear"].get(Items.slot(it), {})
+		var d: int = Items.power(it) * (100 if now.is_empty() else 1) - (0 if now.is_empty() else Items.power(now))
+		if d > by:
+			by = d
+			best = x
+	var r: HBoxContainer = UI.row(8)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.custom_minimum_size.y = 40
+	if best.is_empty():
+		r.add_child(UI.label("بهترش را داری", 18, UI.MUTED))
+		return r
+	r.add_child(UI.portrait(best, 38))
+	var bare: bool = not best["gear"].has(Items.slot(it))
+	r.add_child(UI.label("ندارد" if bare else "+%d قدرت" % by, 19, Color("a8dc78"), UI.BOLD))
+	return r
 
 
 static func _buy(m: Main, it: Dictionary) -> bool:

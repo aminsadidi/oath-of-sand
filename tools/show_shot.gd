@@ -27,7 +27,7 @@ func _run() -> void:
 	var m: Main = Main.new()
 	add_child(m)
 	await _shot("grudge", 0.8)
-	HomePage._paper(m)
+	HomePage._city(m)
 	await _shot("paper", 0.6)
 	m.close_all()
 	HomePage._letter(m, {"text": Fate.TAUNT[1], "mood": "taunt"})

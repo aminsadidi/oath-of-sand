@@ -99,32 +99,16 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 		box.add_child(Card.asset({"pic": "res://assets/art/buildings/%s.webp" % id, "wash": WASH[id], "tag": d["name"], "state": "%d روز مانده" % w["days"] if here else "" if lv >= 5 else "%d روز" % g.build_days(id), "state_on": here,
 			"head": "سطح %d" % lv, "note": d["desc"], "bar": [lv, 5], "stats": l, "button": _raise(m, id)}))
 	box.add_child(UI.wrap("خرج غذای هر شب: %d سکه" % g.food_cost(), 21, UI.MUTED))
-	var sb: Button = UI.button("صدا: روشن" if App.sound else "صدا: خاموش", func() -> void:
-		App.sound = not App.sound
-		m.refresh(), "dark", 23)
-	var mb: Button = UI.button("موسیقی: روشن" if App.tunes else "موسیقی: خاموش", func() -> void:
-		App.tunes = not App.tunes
-		App.music("home")
-		m.refresh(), "dark", 23)
-	var au: HBoxContainer = UI.row(12)
-	au.add_child(UI.grow(sb))
-	au.add_child(UI.grow(mb))
-	box.add_child(au)
-	box.add_child(UI.button("سازندگان و سپاس", func() -> void:
-		var c: VBoxContainer = m.pop("سازندگان")
-		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Signs on the flags and abilities: Lorc, Delapouite, Skoll, sbed, Cathelineau and others, game-icons.net, CC BY 3.0 (raised in gold)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
-			var l: Label = UI.wrap("", 20)
-			l.text = t
-			l.text_direction = Control.TEXT_DIRECTION_LTR
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			c.add_child(l), "dark", 21))
-	box.add_child(UI.button("شروع دوباره", func() -> void: m.ask("مدرسه‌ی تازه", "همه چیز پاک می‌شود و دیگر برنمی‌گردد. مطمئنی؟", "پاک کن و از نو بساز", func() -> void:
-		App.game = null
-		App.wipe()
-		m.tab = "home"
-		m.sub.clear()
-		m.close_all()
-		Intro.build(m), "red"), "dark", 21))
+
+
+static func thanks(m: Main) -> void:
+	var c: VBoxContainer = m.pop("سازندگان")
+	for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Signs on the flags and abilities: Lorc, Delapouite, Skoll, sbed, Cathelineau and others, game-icons.net, CC BY 3.0 (raised in gold)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
+		var l: Label = UI.wrap("", 20)
+		l.text = t
+		l.text_direction = Control.TEXT_DIRECTION_LTR
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
 
 
 ## The physician works on a contract; trainers are old fighters of the house.

@@ -55,3 +55,4 @@ guard lorc cracked-shield
 lazy delapouite night-sleep
 unlucky lorc raven
 glass lorc broken-bone
+cog lorc cog

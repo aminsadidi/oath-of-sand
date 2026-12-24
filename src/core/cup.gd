@@ -73,6 +73,7 @@ static func advance(g: Game) -> void:
 			up.append(pair[w])
 			down.append(pair[1 - w])
 		next.append_array(up + down)
+	c.get_or_add("log", []).append(l)
 	c["line"] = next
 	c["round"] = int(c["round"]) + 1
 	if int(c["round"]) == 4:

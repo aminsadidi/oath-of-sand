@@ -49,7 +49,10 @@ static func panel(c: Color = PANEL, pad: int = 16, border: Color = LINE) -> Pane
 
 static func plate(id: String, pad: float = 16.0, rim: Color = Color.TRANSPARENT) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Plate.of(id, pad, rim))
+	var st: Plate = Plate.of(id, pad, rim)
+	if id == "panel" and rim.a == 0.0:
+		st.wash = Plate.mood
+	p.add_theme_stylebox_override("panel", st)
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
 

@@ -31,31 +31,75 @@ static func build(m: Main, box: VBoxContainer) -> void:
 			_plan(m, box)
 		return
 	var t: Array = g.table()
+	var up: bool = int(s["league"]) > 1
+	var down: bool = int(s["league"]) < Game.LAST
 	for i: int in t.size():
-		var x: Dictionary = t[i]
-		var mine: bool = int(x["id"]) == Game.ME
-		var edge: Color = UI.GREEN if i < 2 and int(s["league"]) > 1 else UI.RED if i > 7 and int(s["league"]) < Game.LAST else UI.LINE
-		var p: PanelContainer = UI.panel(Color("3d2f14") if mine else UI.PANEL, 12, edge)
-		var r: HBoxContainer = UI.row(12)
-		var n: Label = UI.bright(str(i + 1), 30, UI.GOLD if i == 0 else edge.lightened(0.35), UI.TITLE)
-		n.custom_minimum_size.x = 34
-		r.add_child(n)
-		r.add_child(badge(x, 68))
-		if Fate.is_rival(g, g.s["teams"].find(x)):
-			r.add_child(UI.icon("skull", 30))
-		var nm: VBoxContainer = UI.col(0)
-		UI.grow(nm)
-		nm.add_child(UI.wrap(x["name"], 24, UI.GOLD if mine else UI.SAND, UI.BOLD))
-		if not mine:
-			nm.add_child(UI.label(str(Bots.find(g, int(x["id"])).get("owner", "")), 18, UI.MUTED))
-		r.add_child(nm)
-		r.add_child(UI.label("%d برد  %d باخت" % [x["w"], x["l"]], 19, UI.MUTED))
-		var pt: Label = UI.bright(str(x["pts"]), 32, UI.GOLD, UI.TITLE)
-		pt.custom_minimum_size.x = 48
-		r.add_child(pt)
-		p.add_child(r)
-		box.add_child(UI.tap(p, func() -> void: _team(m, x)))
-	box.add_child(UI.wrap("دو تیم اول بالا می‌روند و دو تیم آخر پایین. روی هر تیم بزن تا گلادیاتورهایش را ببینی.", 20, UI.MUTED))
+		if i == 0 and up:
+			box.add_child(_zone("صعود به %s" % DB.c()["leagues"][int(s["league"]) - 2]["name"], Color("7fc65a")))
+		elif i == 2 and up:
+			box.add_child(_zone("ماندن در لیگ", Color("c9a777")))
+		elif i == 8 and down:
+			box.add_child(_zone("سقوط به %s" % DB.c()["leagues"][int(s["league"])]["name"], Color("ff7a5c")))
+		box.add_child(_place(m, t[i], i, Color("7fc65a") if i < 2 and up else Color("ff7a5c") if i > 7 and down else Color("c9a777")))
+	box.add_child(UI.wrap("نقطه‌ها پنج نبرد آخر هر تیم است، تازه‌ترین سمت راست: سبز برد، سرخ باخت. روی هر تیم بزن تا گلادیاتورهایش را ببینی.", 20, UI.MUTED))
+
+
+static func _zone(text: String, c: Color) -> Control:
+	var r: HBoxContainer = UI.row(10)
+	r.add_child(UI.label(text, 19, c, UI.BOLD))
+	var l: ColorRect = ColorRect.new()
+	l.color = Color(c, 0.45)
+	l.custom_minimum_size.y = 2
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(UI.grow(l))
+	return r
+
+
+## One line of the table: place, crest, name, last fights, points.
+static func _place(m: Main, x: Dictionary, i: int, edge: Color) -> Control:
+	var g: Game = App.game
+	var mine: bool = int(x["id"]) == Game.ME
+	var p: PanelContainer = UI.plate("panel_gold" if mine else "panel", 7)
+	var r: HBoxContainer = UI.row(10)
+	var band: Panel = Panel.new()
+	band.custom_minimum_size = Vector2(7, 0)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_theme_stylebox_override("panel", UI.box(edge, 3, Color.TRANSPARENT, 0))
+	r.add_child(band)
+	var n: Label = UI.bright(str(i + 1), 30, UI.GOLD if i == 0 else edge.lightened(0.3), UI.TITLE)
+	n.custom_minimum_size.x = 34
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r.add_child(n)
+	r.add_child(badge(x, 60))
+	var v: VBoxContainer = UI.grow(UI.col(-4))
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var nm: Label = UI.label(x["name"], 24, UI.GOLD if mine else UI.SAND, UI.BOLD)
+	nm.clip_text = true
+	v.add_child(nm)
+	v.add_child(UI.label("مدرسه‌ی تو" if mine else str(Bots.find(g, int(x["id"])).get("owner", "")), 18, UI.MUTED))
+	r.add_child(v)
+	if Fate.is_rival(g, g.s["teams"].find(x)):
+		r.add_child(UI.icon("skull", 32))
+	var f: HBoxContainer = UI.row(4)
+	for k: int in 5:
+		var form: Array = x.get("form", [])
+		var dot: Panel = Panel.new()
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0.35) if k >= form.size() else Color("74b84c") if form[k] else Color("c8402c"), 8, Color(1, 1, 1, 0.22), 0, 1))
+		f.add_child(dot)
+	r.add_child(f)
+	var w: Label = UI.label("%d–%d" % [x["w"], x["l"]], 20, UI.MUTED, UI.BOLD)
+	w.custom_minimum_size.x = 50
+	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r.add_child(w)
+	var pt: Label = UI.bright(str(x["pts"]), 32, UI.GOLD, UI.TITLE)
+	pt.custom_minimum_size.x = 46
+	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r.add_child(pt)
+	p.add_child(r)
+	return UI.tap(p, func() -> void: _team(m, x))
 
 
 ## All ten leagues, Rome on top, and how far the school has come.
@@ -98,7 +142,28 @@ static func _road(m: Main, box: VBoxContainer) -> void:
 		all.add_child(r)
 		p.add_child(all)
 		box.add_child(UI.tap(p, func() -> void: _elsewhere(m, i)))
+		if here:
+			_show(p)
 	box.add_child(UI.wrap("در هر لیگ دو تیم اول یک پله بالا می‌روند. سلاح‌ها، جایزه‌ها و حریف‌ها هم با هر پله بهتر می‌شوند. روی هر لیگ بزن تا جدولش را ببینی.", 20, UI.MUTED))
+
+
+## Rolls the page until this card stands in the middle.
+static func _show(p: Control) -> void:
+	var go: Callable = func() -> void:
+		await p.get_tree().process_frame
+		await p.get_tree().process_frame
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			return
+		var c: Node = p
+		while c and not c is ScrollContainer:
+			c = c.get_parent()
+		if c:
+			var s: ScrollContainer = c
+			s.scroll_vertical += int(p.global_position.y + p.size.y / 2.0 - s.global_position.y - s.size.y / 2.0)
+	if p.is_inside_tree():
+		go.call()
+	else:
+		p.tree_entered.connect(go, CONNECT_ONE_SHOT)
 
 
 ## The road of a cup: today's pairs, own place, prizes.
@@ -116,6 +181,7 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 	hr.add_child(h)
 	p.add_child(hr)
 	box.add_child(p)
+	box.add_child(Bracket.make(func(idx: int) -> void: _team(m, g.party(idx))))
 	if over:
 		for i: int in 16:
 			var idx: int = c["line"][i]
@@ -146,34 +212,58 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 		box.add_child(pn if l[i] == [0] else UI.tap(pn, func() -> void: _team(m, g.party(l[i][0] if l[i][0] != 0 else l[i][1]))))
 
 
+## The season as a calendar: thirteen tiles, what was won, who comes next.
 static func _plan(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
-	var at_home: Array = []
-	for d: int in range(1, Game.DAYS + 1):
-		if not g.is_cup(d) and g.s["fixtures"][g.round_of(d)].any(func(p: Array) -> bool: return int(p[0]) == 0):
-			at_home.append(d)
+	var tale: Dictionary = g.s.get("tale", {})
+	var gr: GridContainer = GridContainer.new()
+	gr.columns = 3
+	gr.add_theme_constant_override("h_separation", 10)
+	gr.add_theme_constant_override("v_separation", 10)
 	for d: int in range(1, Game.DAYS + 1):
 		var now: bool = d == int(g.s["sday"])
 		var past: bool = d < int(g.s["sday"])
-		var who: String = "جام حذفی"
-		var note: String = "تک‌به‌تک"
+		var cup: bool = g.is_cup(d)
 		var foe: Dictionary = {}
-		if not g.is_cup(d):
-			for p: Array in g.s["fixtures"][g.round_of(d)]:
-				if 0 in p:
-					foe = g.s["teams"][p[1 - p.find(0)]]
-					who = foe["name"]
-			note = HomePage.versus(g.size_of(d))
-		var home: bool = d in at_home
-		var pn: PanelContainer = UI.panel(Color("3d2f14") if now else UI.PANEL.darkened(0.3) if past else UI.PANEL, 12)
-		var r: HBoxContainer = UI.row(12)
-		r.add_child(UI.label("روز %d" % d, 23, UI.GOLD if now else UI.MUTED, UI.BOLD))
-		r.add_child(UI.cup(int(g.s["league"]), 50) if foe.is_empty() else badge(foe, 50))
-		r.add_child(UI.wrap(who, 24, UI.MUTED if past else UI.GOLD if g.is_cup(d) else UI.SAND, UI.BOLD))
-		r.add_child(UI.label(note, 21, UI.MUTED))
-		r.add_child(UI.chip("مرکزی" if foe.is_empty() else "خانه" if home else "مهمان", UI.GOLD if home and not past else UI.PANEL_2, Color("2a1607") if home and not past else UI.MUTED, 18))
-		pn.add_child(r)
-		box.add_child(pn if foe.is_empty() else UI.tap(pn, func() -> void: _team(m, foe)))
+		var home: bool = false
+		if not cup:
+			for q: Array in g.s["fixtures"][g.round_of(d)]:
+				if 0 in q:
+					foe = g.s["teams"][q[1 - q.find(0)]]
+					home = int(q[0]) == 0
+		var p: PanelContainer = UI.plate("panel_gold" if now else "panel_dim" if past else "panel", 10)
+		if cup and not now:
+			(p.get_theme_stylebox("panel") as Plate).wash = Color("6b4a12", 0.8)
+		var c: VBoxContainer = UI.col(3)
+		var h: HBoxContainer = UI.row(4)
+		h.add_child(UI.grow(UI.label("امروز" if now else "روز %d" % d, 20, UI.GOLD if now else UI.MUTED, UI.BOLD)))
+		if not cup:
+			h.add_child(UI.icon("home" if home else "flag", 28))
+		c.add_child(h)
+		var pic: Control = UI.cup(int(g.s["league"]), 78) if cup else badge(foe, 78)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(pic)
+		var n: Label = UI.label("جام" if cup else str(foe["name"]), 20, UI.GOLD if cup else UI.SAND, UI.BOLD)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.clip_text = true
+		c.add_child(n)
+		var end: Label
+		if tale.has(d):
+			end = UI.bright("برد" if tale[d] else "باخت", 21, Color("a8dc78") if tale[d] else Color("ff8a70"))
+		else:
+			end = UI.label("تک‌به‌تک" if cup else HomePage.versus(g.size_of(d)), 19, UI.MUTED)
+		end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(end)
+		p.add_child(c)
+		var q: Control = UI.grow(p)
+		q.custom_minimum_size.x = 100
+		gr.add_child(q if cup else UI.tap(q, func() -> void: _team(m, foe)))
+	box.add_child(gr)
+	var k: HBoxContainer = UI.row(8)
+	for q: Array in [["home", "در ورزشگاه تو، بلیتش مال توست"], ["flag", "مهمان"]]:
+		k.add_child(UI.icon(q[0], 30))
+		k.add_child(UI.label(q[1], 19, UI.MUTED))
+	box.add_child(k)
 
 
 static func _flag(m: Main) -> void:

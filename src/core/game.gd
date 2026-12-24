@@ -797,6 +797,7 @@ func _new_season() -> void:
 	if int(s["season"]) > 1:
 		rng.shuffle(s["sizes"])
 	s["quits"] = 0
+	s["tale"] = {}                     # day of the season -> own fight won
 	s["fixtures"] = []
 	var ring: Array = range(1, 10)
 	for d: int in 9:
@@ -982,6 +983,7 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 		if not is_cup():
 			t["w" if won else "l"] += 1
 			t["pts"] += 3 if won else 0
+			t["form"] = ([won] + t.get("form", [])).slice(0, 5)
 			if pair[side] != 0:
 				Bots.fought(self, t, won, party(pair[1 - side])["name"])
 		for u: Battle.Unit in b.units:
@@ -1007,6 +1009,7 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 	if 0 in pair:
 		var me: int = pair.find(0)
 		out["win"] = b.winner == me
+		s.get_or_add("tale", {})[int(s["sday"])] = out["win"]
 		_my_result(pair, b, me, out)
 		Books.note(self, "fight")
 		Road.walk(self, Road.FIGHT + (Road.WIN if out["win"] else 0))

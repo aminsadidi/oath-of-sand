@@ -4,6 +4,7 @@ extends Control
 
 const TABS: Array = [["home", "خانه", "home"], ["team", "تیم", "team"], ["market", "بازار", "shop"], ["league", "لیگ", "league"], ["school", "مدرسه", "dummy"]]
 const COLORS: Array[Color] = [Color("a3261c"), Color("d29a2e"), Color("2f6f8f"), Color("4f7a35"), Color("6d3f8c"), Color("d8cbb2"), Color("2a2426"), Color("6b1a2e"), Color("1f6b62"), Color("b5602a")]
+const MOOD: Dictionary = {"home": Color(0.36, 0.20, 0.10, 0.55), "team": Color(0.44, 0.13, 0.12, 0.62), "market": Color(0.12, 0.30, 0.42, 0.66), "league": Color(0.34, 0.25, 0.07, 0.62), "school": Color(0.10, 0.32, 0.27, 0.62)}
 const PLACE: Dictionary = {"team": "places/barracks", "market": "places/market", "league": "places/arena_1", "school": "places/smithy"}
 
 var tab: String = "home"
@@ -113,6 +114,7 @@ func refresh() -> void:
 	for t: Array in TABS:
 		_nav.add_child(_tab_button(t))
 	var home: bool = tab == "home"
+	Plate.mood = MOOD[tab]
 	yard.guests.clear()
 	yard.visible = home
 	hub.visible = home
@@ -247,9 +249,51 @@ func _top() -> void:
 				Fx.roll(l, was, now)
 				Fx.spring.call_deferred(b, false)
 				b.scale = Vector2(1.2, 1.2))
+	var cog: Control = Main.medal("", 58, settings)
+	cog.size_flags_vertical = SIZE_SHRINK_CENTER
+	var w: TextureRect = GiftView.mark("cog")
+	w.modulate = Color("ffd98a")
+	cog.add_child(UI.full(w))
+	w.offset_left = 13
+	w.offset_top = 13
+	w.offset_right = -13
+	w.offset_bottom = -13
+	r.add_child(cog)
 	p.add_child(r)
 	UI.grow(p)
 	_bar.add_child(p)
+
+
+## Sound, music, thanks, new start.
+func settings() -> void:
+	if not _pops.is_empty():
+		return
+	var box: VBoxContainer = pop("تنظیمات")
+	for q: Array in [["shout", "صدای میدان", "sound"], ["smile", "موسیقی", "tunes"]]:
+		var p: PanelContainer = UI.plate("panel", 14)
+		var r: HBoxContainer = UI.row(14)
+		r.add_child(UI.icon(q[0], 50))
+		r.add_child(UI.grow(UI.label(q[1], 26, UI.SAND, UI.BOLD)))
+		var b: Button = UI.button("روشن" if App.get(q[2]) else "خاموش", func() -> void: pass, "green" if App.get(q[2]) else "dark", 24)
+		b.custom_minimum_size.x = 170
+		b.pressed.connect(func() -> void:
+			App.set(q[2], not App.get(q[2]))
+			App.music("home")
+			App.save()
+			close()
+			settings())
+		r.add_child(b)
+		p.add_child(r)
+		box.add_child(p)
+	box.add_child(UI.button("سازندگان و سپاس", func() -> void: SchoolPage.thanks(self), "dark", 24, "scroll"))
+	box.add_child(UI.button("شروع دوباره", func() -> void: ask("مدرسه‌ی تازه", "همه چیز پاک می‌شود و دیگر برنمی‌گردد. مطمئنی؟", "پاک کن و از نو بساز", func() -> void:
+		App.game = null
+		App.wipe()
+		tab = "home"
+		sub.clear()
+		close_all()
+		Intro.build(self), "red"), "dark", 24))
+	box.add_child(UI.label("سوگند شن، نسخه‌ی %s" % ProjectSettings.get_setting("application/config/version", ""), 18, UI.MUTED))
 
 
 ## The road of fame: what every level of the school opens.
