@@ -19,28 +19,30 @@ static func build(m: Main, hub: Control) -> void:
 	top.offset_top = 6
 	_missions(m, top)
 	var y: float = 200.0
-	var right: VBoxContainer = UI.col(5)
-	var left: VBoxContainer = UI.col(5)
-	for c: VBoxContainer in [right, left]:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hub.add_child(c)
-	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	right.offset_left = -102
-	right.offset_right = -20
-	right.offset_top = y
-	left.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	left.offset_left = 20
-	left.offset_right = 102
-	left.offset_top = y
+	var line: HBoxContainer = UI.row(0)          # one row of medals under the missions, at most six
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 30)
+	hub.add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	line.offset_top = y
+	var right: HBoxContainer = line
+	var left: HBoxContainer = line
 	if not g.s["event"].is_empty():
 		right.add_child(Main.medal("news", 82, func() -> void: _event(m), "نامه", "!"))
 	right.add_child(Main.medal("flag", 82, func() -> void: _paper(m), "روزنامه"))
 	if not _rest(g).is_empty():
 		right.add_child(Main.medal("eye", 82, func() -> void: _others(m), "تماشا"))
 	left.add_child(Main.medal("target", 82, func() -> void: _bouts(m), "تمرینی", "" if Bout.done_today(g) or Bout.ready(g).is_empty() or not Bout.list().any(func(d: Dictionary) -> bool: return Bout.open(g, d) and Bout.cost(g, d) <= int(g.s["coins"])) else "۱"))
-	left.add_child(Main.medal("trophy", 82, func() -> void:
-		m.sub["league"] = 1
-		m.go("league"), "جام"))
+	var bet: Dictionary = Patron.now(g)
+	if not bet.is_empty() and not g.is_played(g.my_pair()):
+		left.add_child(Main.medal("laurel", 82, func() -> void: DealPage.patron(m), "حامی", "" if bet["on"] else "!"))
+	else:
+		left.add_child(Main.medal("trophy", 82, func() -> void:
+			m.sub["league"] = 1
+			m.go("league"), "جام"))
+	if not Shady.now(g).is_empty():
+		left.add_child(Main.medal("moon", 82, func() -> void: DealPage.shady(m), "بازار سیاه", "!"))
 	var board: PanelContainer = UI.plate("sheet", 24)
 	hub.add_child(board)
 	board.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -574,6 +576,9 @@ static func _tactics(m: Main, pair: Array) -> void:
 			box.add_child(_sky(g))
 		if few > 0:
 			box.add_child(UI.wrap("%d نفر کمتر می‌فرستی. حریف کامل می‌آید و هیچ امتیازی هم به تو نمی‌دهند." % few, 21, UI.RED.lightened(0.3)))
+		var bet: Control = DealPage.reminder(draw[0])
+		if bet:
+			box.add_child(bet)
 		box.add_child(_scouted(g, pair))
 		if g.sent().size() > 2:
 			var ap: PanelContainer = UI.plate("panel_gold", 12)

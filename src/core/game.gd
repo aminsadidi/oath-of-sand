@@ -601,6 +601,10 @@ func sell_price(it: Dictionary) -> int:
 func _wear(g: Dictionary, notes: Array) -> void:
 	for slot: String in g["gear"].keys():
 		var it: Dictionary = g["gear"][slot]
+		var bad: String = Shady.reveal(it, g["name"])
+		if bad != "":
+			notes.append(bad)
+			continue
 		var pit: bool = Items.is_pit(it)
 		it["dur"] = maxi(0, Items.dur(it) - rng.range_int(5, 9) - (6 if pit else 0))
 		if pit and int(it["dur"]) == 0:
@@ -909,6 +913,9 @@ func give_up() -> void:
 	s["quits"] = int(s.get("quits", 0)) + 1
 	_ran(false)
 	_settle(false)
+	var bet: String = Patron.settle(self, false)
+	if bet != "":
+		news(bet)
 	for g: Dictionary in s["glads"]:
 		change(g, "morale", -14)
 		change(g, "loyalty", -7)
@@ -943,6 +950,8 @@ func apply_battle(pair: Array, b: Battle, dead: Array) -> Dictionary:
 		return {}
 	var out: Dictionary = {"win": false, "coins": 0, "notes": []}
 	var res: Dictionary = b.result()
+	if 0 in pair:
+		Patron.judge(self, b, pair.find(0))
 	for side: int in 2:
 		var t: Dictionary = party(pair[side])
 		var won: bool = b.winner == side
@@ -1060,6 +1069,10 @@ func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
 		out["notes"].push_front(word)
 		news(word)
 	out["coins"] = c
+	var bet: String = Patron.settle(self, win)
+	if bet != "":
+		out["notes"].push_front(bet)
+		news(bet)
 	Fate.fought(self, b, me, true)
 	if not is_cup() and Fate.is_rival(self, pair[1 - me]):
 		var extra: int = Fate.rival_result(self, win)
@@ -1098,15 +1111,14 @@ func play_pair(pair: Array) -> Dictionary:
 	return apply_battle(pair, b, verdict(b))
 
 
-# ---------------------------------------------------------------- first steps
-
-## The guide on the home page: [text, page to open]. Empty when it is finished.
 # ---------------------------------------------------------------- the day
 
 func _morning() -> void:
 	stock_shop()
 	stock_market()
 	s["event"] = {}
+	Patron.morning(self)
+	Shady.morning(self)
 	for g: Dictionary in s["glads"]:
 		g["omen"] = (1 if pct(50) else -1) if Glad.has(g, "omen") else 0
 	if int(s["day"]) > 1 and s["glads"].size() >= 2:

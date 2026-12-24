@@ -2,6 +2,8 @@ extends SceneTree
 ## A simple free player (never spends gems) plays seasons. -- <players> <seasons> <seed>
 
 static var BOUTS: Dictionary = {}
+static var BETS: Dictionary = {}          ## condition: [taken, won]
+static var LAST: Array = []
 static var PAID: Dictionary = {}          ## coins from missions, by season
 
 
@@ -35,13 +37,16 @@ func _init() -> void:
 		print("season %d: rank %.1f league %.1f -> %.1f coins %d team %.1f" % [z + 1, per[z][0] / float(n), per[z][1] / float(n), per[z][4] / float(n), per[z][2] / n, per[z][3] / float(n)])
 	print("level ", per[seasons - 1][5] / float(n), " arena ", per[seasons - 1][6] / float(n))
 	print("first real weapon, day: ", real)
-	print("missions paid ", PAID)
+	print("missions paid ", PAID, "  bets ", BETS)
 	print("cups won ", cups, "  bouts ", BOUTS)
 	print("deaths/season %.2f  broke days %d  %.1fs" % [deaths / float(n * seasons), broke, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit()
 
 
 static func play(g: Game) -> void:
+	if not LAST.is_empty():
+		BETS[LAST[0]][1] += int(g.s.get("stat", {}).get("patron", 0)) - int(LAST[1])
+		LAST = []
 	for k: int in 6:
 		for x: Dictionary in Quest.open(g):
 			if not Quest.claim(g, x["n"]).is_empty():
@@ -89,6 +94,17 @@ static func play(g: Game) -> void:
 		x["train"] = Glad.STATS[(i + int(g.s["day"])) % 4] if int(x["energy"]) > 45 else "rest"
 		i += 1
 	g.auto_lineup()
+	var bet: Dictionary = Patron.now(g)
+	if not bet.is_empty() and OS.get_environment("BET") != "no":
+		bet["on"] = true
+		if bet["id"] == "young":
+			g.place(g.s["lineup"].size() - 1, int(bet["who"]))
+		elif bet["id"] == "few":
+			g.place(g.s["lineup"].size() - 1, 0)
+		Patron.lay_down(g)
+		BETS[bet["id"]] = BETS.get(bet["id"], [0, 0])
+		BETS[bet["id"]][0] += 1
+		LAST = [bet["id"], int(g.s.get("stat", {}).get("patron", 0))]
 	bout(g)
 
 
