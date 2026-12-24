@@ -4,10 +4,13 @@ extends SceneTree
 
 const KINDS: Array[String] = ["clever", "routine", "lazy", "reckless", "payer", "chaos"]
 var _bad: Dictionary = {}
+var _kinds: Array = KINDS
 
 
 func _init() -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()
+	if a.size() > 4:                       # e.g. "use0,use600,swap600,purse600": how diamonds are spent and how many a season
+		_kinds = a[4].split(",")
 	var end: int = Time.get_ticks_msec() + int(a[3]) * 1000
 	for p: int in int(a[1]):
 		if Time.get_ticks_msec() > end:
@@ -18,7 +21,7 @@ func _init() -> void:
 
 
 func _life(seed_value: int, seasons: int, end: int) -> void:
-	var kind: String = KINDS[seed_value % KINDS.size()]
+	var kind: String = _kinds[seed_value % _kinds.size()]
 	var g: Game = Game.start("مدرسه %d" % seed_value, seed_value % 5, seed_value % 7, seed_value * 7907)
 	var r: Pcg32 = Pcg32.new(seed_value * 31 + 5)
 	for z: int in seasons:
@@ -27,6 +30,13 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 			return
 		var row: Dictionary = {"seed": seed_value, "kind": kind, "season": z + 1, "lg": g.s["league"], "edict": Edict.now(g), "wins": 0, "fights": 0, "vs": [[0, 0], [0, 0], [0, 0]], "broke": 0, "missions": 0, "bouts": 0, "tac": {}, "gap": 0.0}
 		var hall: int = g.s["hall"].size()
+		if kind.begins_with("swap"):
+			g.s["gems"] = int(g.s["gems"]) + int(kind)
+			Exchange.to_coins(g, int(kind))
+		elif kind.begins_with("purse"):       # the same money spent on coins at once
+			g.s["coins"] = int(g.s["coins"]) + g.money(int(kind) * 275 / 10)
+		elif kind.begins_with("use"):
+			g.s["gems"] = int(g.s["gems"]) + int(kind)
 		for d: int in Game.DAYS:
 			_day(g, kind, r, row)
 			var pair: Array = g.my_pair()
@@ -92,6 +102,10 @@ func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
 		g.auto_lineup()
 		return
 	_shop(g)
+	if kind.begins_with("use") or kind.begins_with("swap") or kind.begins_with("purse") or kind.begins_with("turn"):
+		_use(g)
+	if kind.begins_with("turn") and int(g.s["coins"]) > g.money(900):       # spare coins become diamonds
+		Exchange.to_gems(g, Exchange.most(g) / 4)
 	var tired: int = 20 if kind == "reckless" else 45
 	var n: int = 0
 	for x: Dictionary in g.s["glads"]:
@@ -111,7 +125,7 @@ func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
 				g.heal_now(x)
 	g.auto_lineup()
 	var pair: Array = g.my_pair()
-	if kind in ["clever", "payer"]:              # answers the habit of the rival, as the scout advises
+	if kind in ["clever", "payer"] or kind.right(1).is_valid_int():              # answers the habit of the rival, as the scout advises
 		g.s["tac"] = Tactic.beaten_by(Tactic.usual(Tactic.past(g, int(g.party(pair[1 - pair.find(0)])["id"]))))
 	elif kind == "routine":
 		g.s["tac"] = "wall"
@@ -130,6 +144,28 @@ func _hire(g: Game) -> void:
 				best = i
 		if best < 0 or g.buy_glad(best) != "":
 			return
+
+
+## Diamonds for what they are meant for: healing, building, camps, fresh goods and people.
+func _use(g: Game) -> void:
+	var keep: int = 40
+	for x: Dictionary in g.s["glads"]:
+		if not x["injury"].is_empty() and g.heal_cost(x) + keep < int(g.s["gems"]):
+			g.heal_now(x)
+	if not g.s["work"].is_empty() and int(g.s["work"]["days"]) * int(Game.COST["build"]) + keep < int(g.s["gems"]):
+		g.finish_build()
+	for x: Dictionary in g.s["glads"]:
+		if Gift.room(x) > 0 and g.vow_cost(x) + keep < int(g.s["gems"]):
+			g.vow(x)
+	var n: int = 0
+	while n < 6 and int(g.s["gems"]) > keep + 60 and int(g.s["coins"]) > g.money(300):
+		n += 1
+		if n % 3 == 0:
+			g.refresh_market()
+			_hire(g)
+		else:
+			g.refresh_shop()
+			_shop(g)
 
 
 func _shop(g: Game) -> void:

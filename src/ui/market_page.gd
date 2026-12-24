@@ -238,6 +238,7 @@ static func _people(m: Main, box: VBoxContainer) -> void:
 	box.add_child(Card.stats([[str(maxi(0, g.capacity() - g.s["glads"].size())), "تخت خالی"], [str(Trade.cap(g)), "سقف قدرت پایه"], [str(mine.size()), "فروشی از تیم تو"], ["%d٪" % Trade.FEE, "کارمزد فروش"]]))
 	for i: int in g.s["market"].size():
 		box.add_child(_offer(m, i))
+	box.add_child(UI.button("آدم‌های تازه: %d" % Game.COST["people"], func() -> void: m.did(g.refresh_market(), "کاروان تازه رسید."), "dark", 25, "gem"))
 	box.add_child(UI.wrap("مدرسه‌های دیگر هم از همین بازار می‌خرند؛ هر پیشنهاد چند روز بیشتر نمی‌ماند. هرکس را بخری دست‌خالی می‌آید. نظر بازار از روی معامله‌های اخیر حساب می‌شود.", 20, UI.MUTED))
 
 

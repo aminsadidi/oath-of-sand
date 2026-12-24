@@ -28,12 +28,12 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          read SEASONS SECONDS LONG LONGSEC < .github/crowd.txt
+          read SEASONS TIME LONG LONGSEC KINDS < .github/crowd.txt
           for k in 0 1 2 3; do
             if [ ${{ matrix.n }} -ge 18 ]; then      # two machines: eight owners who never stop
               S=$(( 900000 + (${{ matrix.n }} - 18) * 4 + k )); A="$S 1 $LONG $LONGSEC"
             else
-              S=$(( ${{ matrix.n }} * 4000 + k * 1000 + ${{ matrix.n }} + k )); A="$S 999 $SEASONS $SECONDS"
+              S=$(( ${{ matrix.n }} * 4000 + k * 1000 + ${{ matrix.n }} + k )); A="$S 999 $SEASONS $TIME $KINDS"
             fi
             godot --headless --path . -s res://tools/crowd_sim.gd -- $A > out/${{ matrix.n }}_$k.txt 2>&1 &
           done

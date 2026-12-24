@@ -1,1 +1,1 @@
-20 780 60 780
+10 1000 5 60 use0,use100,use600,use1400,swap600,swap1400,purse600,purse1400,turn0
