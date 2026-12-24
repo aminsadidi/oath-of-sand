@@ -10,7 +10,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		2: _people(m, box)
 
 
-static func item_card(it: Dictionary, side: Control = null) -> PanelContainer:
+static func item_card(it: Dictionary, side: Control = null, gain: String = "", good: bool = true) -> PanelContainer:
 	var d: Dictionary = DB.item_def(it["type"])
 	var p: PanelContainer = UI.panel(UI.PANEL, 12)
 	var r: HBoxContainer = UI.row(12)
@@ -30,6 +30,8 @@ static func item_card(it: Dictionary, side: Control = null) -> PanelContainer:
 		c.add_child(UI.wrap("%s: %s" % [DB.c()["perks"][k]["name"], DB.c()["perks"][k]["desc"]], 18, UI.GOLD))
 	if Items.dur(it) < 100:
 		c.add_child(UI.label("سلامت %d٪" % Items.dur(it), 18, UI.RED.lightened(0.3) if Items.dur(it) < 40 else UI.MUTED))
+	if gain != "":
+		c.add_child(UI.label(gain, 20, Color("a8dc78") if good else Color("ff9a80"), UI.BOLD))
 	r.add_child(c)
 	if side:
 		side.custom_minimum_size = Vector2(142, 66)

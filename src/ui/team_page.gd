@@ -295,14 +295,16 @@ static func _choose(m: Main, x: Dictionary, slot: String, redraw: Callable) -> v
 			m.close(), "dark", 21)))
 	var l: Array = g.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot)
 	l.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return Items.power(a) > Items.power(c))
+	var worn: int = Items.power(x["gear"][slot]) if x["gear"].has(slot) else 0
 	for it: Dictionary in l:
+		var by: int = Items.power(it) - worn
 		b.add_child(MarketPage.item_card(it, UI.button("بپوشد" if slot != "weapon" and slot != "off" else "بگیرد", func() -> void:
 			var no: String = g.equip(x, it["id"])
 			if no != "":
 				m.toast(no, true)
 				return
 			App.sfx("power_up", -8.0)
-			m.close(), "gold", 21)))
+			m.close(), "gold" if by > 0 else "dark", 21), "%s%d قدرت" % ["+" if by > 0 else "−" if by < 0 else "", absi(by)] if worn > 0 else "", by > 0))
 	if l.is_empty():
 		b.add_child(UI.wrap("در انبار چیزی برای این جا نداری.", 23, UI.MUTED))
 		b.add_child(UI.button("برو به بازار", func() -> void:
