@@ -51,6 +51,7 @@ func _ready() -> void:
 
 func _process(d: float) -> void:
 	t += d
+	(s.get_child(0) as Control).position = Vector2.ZERO    # right-to-left parents push it aside
 	if not stills.is_empty() and t >= stills[0]:
 		var n: float = stills.pop_front()
 		await RenderingServer.frame_post_draw
