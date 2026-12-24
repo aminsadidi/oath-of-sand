@@ -186,7 +186,7 @@ static func _buy(m: Main, id: String, done: Callable = Callable()) -> void:
 			App.sfx("purchase")
 			if done.is_valid():
 				done.call()
-				m.reward("gem")
+				m.reward("coin" if id in Store.PURSES else "gem")
 			else:
 				m.close()
 			m.toast("%s رسید." % Store.PRODUCTS[id]["name"]))

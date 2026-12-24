@@ -297,3 +297,31 @@ func test_diamond_packs() -> void:
 		var per: float = float(Store.PRODUCTS[id]["toman"]) / int(Store.PRODUCTS[id]["gems"])
 		assert_bool(per < last).is_true()
 		last = per
+
+
+func test_the_changer_always_lives_from_it() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	for lg: int in range(10, 0, -1):
+		for was: int in [mini(10, lg + 1), lg, maxi(1, lg - 1)]:
+			g.s["league"] = lg
+			g.s["lg_was"] = was
+			for n: int in [1, 7, 50, 333]:
+				assert_int(Exchange.coins_for(g, n)).is_less(Exchange.price_of(g, n))
+	g.s["lg_was"] = 10                            # buying before a promotion and selling after it
+	g.s["league"] = 10
+	var cost: int = Exchange.price_of(g, 100)
+	g.s["league"] = 9
+	assert_int(Exchange.coins_for(g, 100)).is_less(cost)
+	g.s["league"] = 10
+	for i: int in 3:                              # the thing itself is always the better buy
+		var gems: int = Store.PRODUCTS[Store.PACKS[i]]["gems"]
+		var coins: int = Store.PRODUCTS[Store.PURSES[i]]["coins"]
+		assert_int(Store.PRODUCTS[Store.PACKS[i]]["toman"]).is_equal(Store.PRODUCTS[Store.PURSES[i]]["toman"])
+		assert_int(Exchange.coins_for(g, gems)).is_less(coins)
+		assert_int(Exchange.price_of(g, gems)).is_greater(coins)
+	g.s["gems"] = 100
+	g.s["coins"] = 5000
+	assert_str(Exchange.to_coins(g, 100)).is_equal("")
+	assert_str(Exchange.to_gems(g, Exchange.most(g))).is_equal("")
+	assert_int(int(g.s["coins"])).is_between(0, 29)
+	assert_str(Exchange.to_coins(g, 99999)).is_equal(Game.POOR)

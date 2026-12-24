@@ -248,11 +248,10 @@ func _top() -> void:
 		q.add_child(l)
 		q.add_child(UI.icon(k[1], 34))
 		b.add_child(q)
-		if k[0] == "gems":
-			var plus: Label = UI.bright("+", 28, Color("a8dc78"), UI.TITLE)
-			q.add_child(plus)
-			q.move_child(plus, 0)
-			UI.tap(b, func() -> void: GemPage.open(self))
+		var plus: Label = UI.bright("+", 28, Color("a8dc78"), UI.TITLE)
+		q.add_child(plus)
+		q.move_child(plus, 0)
+		UI.tap(b, func() -> void: GemPage.open(self, "", 0 if k[0] == "gems" else 1))
 		r.add_child(b)
 		_money[k[0]] = b
 		var now: int = int(s[k[0]])

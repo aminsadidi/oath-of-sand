@@ -377,7 +377,7 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 			App.save()
 			redraw.call()
 	if not x["injury"].is_empty():
-		box.add_child(UI.button("درمان فوری: %d الماس" % g.heal_cost(x), func() -> void: act.call(g.heal_now(x), "دیگر دردی ندارد."), "gold", 24, "gem"))
+		box.add_child(UI.button("درمان فوری، %d روز زودتر: %d" % [x["injury"]["days"], g.heal_cost(x)], func() -> void: act.call(g.heal_now(x), "دیگر دردی ندارد."), "gold", 24, "gem"))
 	if int(g.s["bag"]["vial"]) > 0 and int(x["energy"]) < 95 and int(x.get("drank", 0)) != int(g.s["day"]):
 		box.add_child(UI.button("شیشه‌ی نیرو: +%d انرژی (%d داری)" % [Road.DRINK, g.s["bag"]["vial"]], func() -> void: act.call(Road.drink(g, x), "%s جان گرفت." % x["name"]), "green", 23, "vial"))
 	if int(x["camp"]) > 0:

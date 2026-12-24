@@ -2,7 +2,7 @@ class_name Store
 extends RefCounted
 ## Everything that costs real money, in one place. The shop of the platform (Myket) is not connected yet:
 ## while LIVE is false a purchase takes no money and the screen says so. Set LIVE only together with the real payment.
-## Diamonds buy time and luck, never weapons, wins or a place in the league.
+## Diamonds buy time and luck; coins buy what stands on the stall of the own league today, nothing better.
 
 const LIVE: bool = false
 const CARD_DAYS: int = 30
