@@ -5,8 +5,8 @@ extends RefCounted
 ## or diamonds gets more by buying that very thing. Prices grow with the league; after a change of league the worse
 ## of the two leagues counts for a season, so that nobody waits with full pockets for the promotion.
 
-const SELL: int = 24                 ## coins (lowest league) he pays for a diamond
-const BUY: int = 30                  ## and what he asks for one
+const SELL: int = 10                 ## coins (lowest league) he pays for a diamond
+const BUY: int = 12                  ## and what he asks for one
 
 
 static func _leagues(g: Game) -> Array:

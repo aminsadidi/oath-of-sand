@@ -323,5 +323,5 @@ func test_the_changer_always_lives_from_it() -> void:
 	g.s["coins"] = 5000
 	assert_str(Exchange.to_coins(g, 100)).is_equal("")
 	assert_str(Exchange.to_gems(g, Exchange.most(g))).is_equal("")
-	assert_int(int(g.s["coins"])).is_between(0, 29)
+	assert_int(int(g.s["coins"])).is_between(0, 11)
 	assert_str(Exchange.to_coins(g, 99999)).is_equal(Game.POOR)

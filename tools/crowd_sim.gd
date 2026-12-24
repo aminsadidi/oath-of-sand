@@ -34,7 +34,7 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 			g.s["gems"] = int(g.s["gems"]) + int(kind)
 			Exchange.to_coins(g, int(kind))
 		elif kind.begins_with("purse"):       # the same money spent on coins at once
-			g.s["coins"] = int(g.s["coins"]) + g.money(int(kind) * 275 / 10)
+			g.s["coins"] = int(g.s["coins"]) + g.money(int(kind) * 11)
 		elif kind.begins_with("use"):
 			g.s["gems"] = int(g.s["gems"]) + int(kind)
 		for d: int in Game.DAYS:
@@ -54,6 +54,8 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 				v[0] += int(b.winner == me)
 				row["wins"] += int(b.winner == me)
 				row["fights"] += 1
+				if kind.right(1).is_valid_int():
+					_camps(g)
 				row["tac"][b.tac_first[1 - me]] = int(row["tac"].get(b.tac_first[1 - me], 0)) + 1
 			g.end_day()
 			row["broke"] += int(int(g.s["coins"]) <= 0)
@@ -166,6 +168,17 @@ func _use(g: Game) -> void:
 		else:
 			g.refresh_shop()
 			_shop(g)
+
+
+## After the fight the rested ones train hard, and diamonds end it the same evening.
+func _camps(g: Game) -> void:
+	var l: Array = g.s["glads"].filter(func(x: Dictionary) -> bool: return int(x["energy"]) >= 65 and x["injury"].is_empty())
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Glad.power(a) > Glad.power(b))
+	for x: Dictionary in l.slice(0, 5):
+		if int(g.s["gems"]) < 40 or int(g.s["coins"]) < g.money(150) or Glad.overall(x) >= Glad.potential(x):
+			continue
+		if g.start_camp(x, Glad.STATS[int(g.s["day"]) % 4]) == "":
+			g.finish_camp(x)
 
 
 func _shop(g: Game) -> void:

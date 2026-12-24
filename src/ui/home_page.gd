@@ -39,6 +39,8 @@ static func build(m: Main, hub: Control) -> void:
 	if not Shady.now(g).is_empty():
 		side.call(left, "moon", func() -> void: DealPage.shady(m), "بازار سیاه", "!")
 	side.call(left, "eye", func() -> void: _city(m), "شهر")
+	if Store.can(g, "start") and int(g.s["day"]) > 1:
+		side.call(left, "chest", func() -> void: GemPage.open(m), "بسته‌ی نو")
 	var board: PanelContainer = UI.plate("sheet", 24)
 	hub.add_child(board)
 	board.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
