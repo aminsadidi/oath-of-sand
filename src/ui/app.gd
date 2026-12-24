@@ -12,6 +12,7 @@ var _crowd: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _soon: Timer
+var _first: int = 0                  ## when the first touch that is not saved yet came
 var warm: Warm
 
 
@@ -99,7 +100,9 @@ func mark() -> void:
 		_soon.wait_time = 0.8
 		_soon.timeout.connect(save)
 		add_child(_soon)
-	if game:
+	if game and (_soon.is_stopped() or Time.get_ticks_msec() - _first < 2000):      # quick fingers do not put it off for ever
+		if _soon.is_stopped():
+			_first = Time.get_ticks_msec()
 		_soon.start()
 
 
