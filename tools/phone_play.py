@@ -1,14 +1,14 @@
 """Plays the installed game on an Android phone through adb, the way the system passes touches to it.
-phone_play.py <apk> <WxH> <folder> [seed] [language] [size of the letters] [dark 0/1] [gestural|threebutton]
+phone_play.py <apk> <WxH> <folder> [seed] [language] [size of the letters] [dark 0/1] [gestural|threebutton] [story]
 Lines that start with CRASH, BLANK or BAD are faults; the saves in <folder>/saves are checked afterwards by tools/save_check.gd."""
 import datetime, os, random, re, struct, subprocess, sys, time, zlib
 
 PKG = "ir.oathofsand.game"
 W, H = map(int, sys.argv[2].split("x"))
 OUT = sys.argv[3]
-SEED, LOCALE, FONT, DARK, NAV = (sys.argv[4:] + ["1", "en-US", "1.0", "0", "gestural"][len(sys.argv) - 4:])[:5]
+SEED, LOCALE, FONT, DARK, NAV, STORY = (sys.argv[4:] + ["1", "en-US", "1.0", "0", "gestural", "days"][len(sys.argv) - 4:])[:6]
 SEED = int(SEED)
-DAYS = 5
+DAYS = {"days": 5, "long": 14, "old": 3}.get(STORY, 1)
 os.makedirs(OUT + "/saves", exist_ok=True)
 random.seed(SEED)
 shots = 0
@@ -153,7 +153,8 @@ if LOCALE != "en-US":                       # the language needs a new start of 
 clock(0, 12, 0)
 adb("logcat", "-G", "8M")
 adb("logcat", "-c")
-print(adb("install", "-r", sys.argv[1], t=300).decode().strip())
+FIRST = "old.apk" if STORY == "old" else sys.argv[1]      # "old": the version people already have, updated later
+print(adb("install", "-r", FIRST, t=300).decode().strip())
 
 # ------------------------------------------------------------------ the first minutes
 pid = start(20)
@@ -163,7 +164,8 @@ if not pid:
 shot("intro")
 tap(W / 2, H - 885 * U)                    # the name; the keyboard comes up
 shot("keyboard")
-sh("input text Sparta"); time.sleep(1)
+NAME = random.choice(["100%d", "'%d%d%'", "a<b>[b]{0}", "WWWWWWWWWWWWWWWWWWWWWWWW", "\\\"\\\"%", "--"]) if STORY == "names" else "Sparta"
+adb("shell", "input", "text", "'" + NAME.replace("'", "") + "'"); time.sleep(1)
 if "mInputShown=true" in sh("dumpsys input_method"):      # without a keyboard "back" would leave the game
     sh("input keyevent 4"); time.sleep(1)
 shot("keyboard_gone")
@@ -213,6 +215,48 @@ for d in range(1, DAYS + 1):
     last = memory(f"day {d}")
     keep(f"day_{d}")
 
+# ------------------------------------------------------------------ the story of this phone
+def poke(n):
+    for _ in range(n):
+        tap(random.random() * W, random.random() * H, random.random() * 0.4)
+
+
+if STORY == "killer":                      # it dies without a word, at any moment, again and again
+    for k in range(14):
+        poke(random.randint(1, 14))
+        sh(f"kill -9 {alive()}"); time.sleep(1)
+        pid = start(random.choice([3, 6, 9]))
+        check(f"killed {k}", pid)
+        keep(f"killed_{k}")
+    shot("after_the_kills")
+elif STORY == "full":                      # nothing can be written any more
+    sh("dd if=/dev/zero of=/data/local/tmp/fill bs=4m; dd if=/dev/zero of=/data/local/tmp/fill2 bs=4k; df /data", t=400)
+    print("free", sh("df /data | tail -1"))
+    poke(60); pid = check("a full phone", pid)
+    sh(f"kill -9 {pid}"); pid = start(10); pid = check("a full phone, opened again", pid)
+    shot("full"); poke(20)
+    sh("rm /data/local/tmp/fill /data/local/tmp/fill2"); time.sleep(1)
+    poke(20); sh("input keyevent 3"); time.sleep(3); pid = start(5); pid = check("room again", pid); keep("room_again")
+elif STORY == "turn":                      # turned, folded, two apps at once
+    for k, (w, h) in enumerate([(H, W), (W, H // 2), (W, int(H * .62)), (H // 2, H), (W, W), (W, H)]):
+        sh(f"wm size {w}x{h}"); time.sleep(4)
+        shot(f"turn_{k}_{w}x{h}")
+        wild(40 + k, 60)
+        pid = check(f"screen {w}x{h}", alive() if SDK == 24 else pid)
+    sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(4); shot("lying")
+    pid = check("lying on its side", pid); sh("settings put system user_rotation 0"); time.sleep(3)
+elif STORY == "poor":                      # saving power, no net, nothing kept, another country
+    sh("settings put global always_finish_activities 1; svc wifi disable; svc data disable; dumpsys battery unplug; dumpsys battery set level 4; settings put global low_power 1")
+    sh("for a in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $a 0; done")
+    for k, z in enumerate(["Asia/Tehran", "America/Los_Angeles", "Pacific/Auckland", "Asia/Kabul"]):
+        sh(f"setprop persist.sys.timezone {z}; am broadcast -a android.intent.action.TIMEZONE_CHANGED")
+        sh("cmd statusbar expand-notifications"); time.sleep(1); sh("cmd statusbar collapse"); time.sleep(1)
+        sh("input keyevent 187"); time.sleep(2)              # the list of open apps
+        sh("input keyevent 3"); time.sleep(2)
+        pid = start(9); shot(f"zone_{k}"); wild(60 + k, 80)
+        pid = check("in " + z, pid); keep(f"zone_{k}")
+    sh("settings put global always_finish_activities 0; dumpsys battery reset; settings put global low_power 0")
+
 # ------------------------------------------------------------------ what else happens to a phone
 for k in range(8):                         # away and back again without a rest: the surface comes and goes
     sh("input keyevent 3"); time.sleep(random.choice([0.2, 0.6, 1.2, 2.5]))
@@ -237,6 +281,9 @@ pid = check("little memory", pid)
 print(adb("install", "-r", sys.argv[1], t=300).decode().strip(), "(update over the old one)")
 pid = start(16)
 pid = check("after an update", pid)
+if STORY == "old":                         # the school of the old version goes on in the new one
+    keep("updated")
+    clock(DAYS + 8, 9, 0); start(12); wild(70, 250); pid = check("the old school in the new version", pid)
 shot("after_update")
 keep("end")
 last = memory("end")

@@ -12,8 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phone-${{ github.ref }}
-  cancel-in-progress: true
+  group: phone-${{ github.run_id }}
 
 jobs:
   list:
@@ -23,15 +22,22 @@ jobs:
       - uses: actions/checkout@v4
       - id: m
         run: echo "phones=$(python3 tools/phone_matrix.py $(cat .github/phone.txt))" >> "$GITHUB_OUTPUT"
+      - run: keytool -genkeypair -keystore k -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=test"
+      - uses: actions/upload-artifact@v4      # one key for the old and the new version, made for this run alone
+        with: { name: key, path: k }
 
   apk:
+    needs: list
     strategy:
-      matrix: { build: [release, debug] }      # debug: every mistake of a script is written to the log
+      matrix: { build: [release, debug, old] }      # debug: every mistake of a script is written to the log
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container: { image: "barichello/godot-ci:4.8" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.build == 'old' && 'd25a014950eb28228f342482ab0a088ac9fe6638' || github.sha }}" }      # old: 0.10.1, as it was given away
+      - uses: actions/download-artifact@v4
+        with: { name: key, path: /tmp/key }
       - run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config
           [ -d ~/.config/godot ] || cp -r /root/.config/godot ~/.config/godot
@@ -44,11 +50,10 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: testpass
         run: |
           sed -i 's/architectures\/x86_64=false/architectures\/x86_64=true/; s/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
-          keytool -genkeypair -keystore /tmp/k -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=test"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/k
+          cp /tmp/key/k /tmp/k; export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/k
           echo -e '\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true' >> project.godot      # the way to every mistake
           mkdir -p build; export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/tmp/k GODOT_ANDROID_KEYSTORE_DEBUG_USER=test GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=testpass
-          godot --headless --export-${{ matrix.build }} Android build/x.apk; tools/finish_apk.sh build/x.apk; test -s build/x.apk
+          godot --headless --export-${{ matrix.build == 'debug' && 'debug' || 'release' }} Android build/x.apk; tools/finish_apk.sh build/x.apk; test -s build/x.apk
       - uses: actions/upload-artifact@v4
         with: { name: "x86-${{ matrix.build }}", path: build/x.apk }
 
@@ -64,6 +69,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: "x86-${{ matrix.build }}" }
+      - uses: actions/download-artifact@v4
+        if: matrix.story == 'old'
+        with: { name: x86-old, path: old }
+      - if: matrix.story == 'old'
+        run: mv old/x.apk old.apk
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -79,7 +89,7 @@ jobs:
           timeout 300 adb wait-for-device || { cat emu.log; cp emu.log out/; exit 1; }
           timeout 500 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.density }}; adb shell settings put system screen_off_timeout 1800000
-          python3 -u tools/phone_play.py x.apk ${{ matrix.size }} out ${{ matrix.seed }} ${{ matrix.locale }} ${{ matrix.font }} ${{ matrix.dark }} ${{ matrix.nav }} 2>&1 | tee result.txt; mv result.txt out/
+          python3 -u tools/phone_play.py x.apk ${{ matrix.size }} out ${{ matrix.seed }} ${{ matrix.locale }} ${{ matrix.font }} ${{ matrix.dark }} ${{ matrix.nav }} ${{ matrix.story }} 2>&1 | tee result.txt; mv result.txt out/
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "phone-${{ matrix.id }}", path: out }

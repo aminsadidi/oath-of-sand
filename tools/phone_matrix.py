@@ -8,6 +8,7 @@ ANDROID = ["24;google_apis", "25;google_apis", "26;google_apis", "28;google_apis
 SCREEN = [("small", "720x1280", 320), ("cheap", "720x1600", 280), ("fullhd", "1080x1920", 420), ("tall", "1080x2400", 420), ("xperia", "1080x2520", 420), ("old", "480x854", 240),
           ("tablet", "1200x1600", 240), ("quad", "1440x3120", 560), ("fold", "1768x2208", 420), ("tablet10", "1600x2560", 320), ("punch", "1080x2340", 440)]
 RAM = [1536, 2048, 3072, 4096]
+STORY = ["killer", "full", "turn", "poor", "names", "long", "old"]       # from the sixtieth phone on, see phone_play.py
 LOCALE = ["en-US", "fa-IR", "ar-EG", "fa-IR"]
 
 
@@ -15,9 +16,10 @@ def phones(many, first):
     for i in range(first, first + many):
         name, size, density = SCREEN[i % len(SCREEN)]
         api, image = ANDROID[i % len(ANDROID)].split(";")
-        yield {"id": f"{i:03d}-a{api}{'-16k' if '16k' in image else ''}-{name}", "image": f"system-images;android-{api};{image};x86_64", "size": size, "density": density,
+        yield {"id": f"{i:03d}-a{api}{'-16k' if '16k' in image else ''}-{name}{'' if i < 60 else '-' + STORY[i % len(STORY)]}", "image": f"system-images;android-{api};{image};x86_64", "size": size, "density": density,
                "ram": max(RAM[i % len(RAM)], 2048 if float(api) >= 31 else 0, 3072 if float(api) >= 35 else 0),
-               "build": "debug" if i % 3 else "release", "seed": i, "locale": LOCALE[(i // 2) % 4], "font": [1.0, 1.3, 1.0, 0.85, 1.5][i % 5], "dark": i % 2, "nav": ["gestural", "threebutton"][(i // 3) % 2]}
+               "build": "debug" if i % 3 else "release", "seed": i, "locale": LOCALE[(i // 2) % 4], "font": [1.0, 1.3, 1.0, 0.85, 1.5][i % 5], "dark": i % 2, "nav": ["gestural", "threebutton"][(i // 3) % 2],
+               "story": "days" if i < 60 else STORY[i % len(STORY)]}
 
 
 print(json.dumps({"include": list(phones(int(sys.argv[1]), int(sys.argv[2])))}))
