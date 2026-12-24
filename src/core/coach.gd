@@ -28,16 +28,6 @@ static func again(k: Dictionary, me: int, tac: String, n: int) -> bool:
 	return b.winner == me
 
 
-static func _mean(b: Battle, side: int, key: Callable) -> float:
-	var n: float = 0.0
-	var v: float = 0.0
-	for u: Battle.Unit in b.units:
-		if u.side == side:
-			v += float(key.call(u))
-			n += 1.0
-	return v / maxf(1.0, n)
-
-
 ## What decided it: [{icon, good, head, text, w}], the heaviest first.
 static func reasons(k: Dictionary, b: Battle, me: int) -> Array:
 	var l: Array = []

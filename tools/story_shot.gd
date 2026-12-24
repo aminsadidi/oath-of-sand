@@ -21,7 +21,7 @@ func _ready() -> void:
 	for id: String in ["fix_title", "two_friends", "strike"]:
 		g.s["event"] = {"id": id, "star": ids[0], "rand": ids[1], "rand2": ids[2]}
 		m.go("home")
-		HomePage._event(m)
+		HomePage.event(m)
 		await _shot(out, id)
 		m.close_all()
 	g.s["event"] = {"id": "fix_title", "star": ids[0], "rand": ids[1], "rand2": ids[2]}

@@ -48,10 +48,10 @@ func _run() -> void:
 			m.go(Main.TABS.pick_random()[0])
 			continue
 		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty():      # time must pass too
-			HomePage._end(m)
+			DayFlow.end(m)
 			continue
 		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty() and Field.can_field(g) and not g.is_played(g.my_pair()):
-			HomePage._open(m, g.my_pair(), false)
+			FightFlow.open(m, g.my_pair(), false)
 			continue
 		elif randf() < 0.05 and not m._pops.is_empty() and not m._pops.back().find_children("*", "Button", true, false).is_empty():
 			m._notification(NOTIFICATION_WM_GO_BACK_REQUEST)

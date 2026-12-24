@@ -282,7 +282,7 @@ func _later() -> void:
 	elif Clock.phase(g) != "free" or randf() < 0.3:
 		Clock.at += Clock.night(g) + randi_range(1, 60000) + (Clock.DAY * randi_range(1, 4) if randf() < 0.12 else 0)
 	else:                                  # the first day: go and fight
-		HomePage._open(_m, g.my_pair(), false)
+		FightFlow.open(_m, g.my_pair(), false)
 	await _wait(1.5)
 
 

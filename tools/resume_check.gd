@@ -18,7 +18,7 @@ func _ready() -> void:
 	_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	_is("back closes the question", _m._pops.is_empty())
 	var pair: Array = App.game.my_pair()
-	HomePage._open(_m, pair, false)
+	FightFlow.open(_m, pair, false)
 	await _wait(2.5)
 	_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	_is("back does not leave a fight", not _m._frame.visible)
@@ -27,7 +27,7 @@ func _ready() -> void:
 	_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	_is("and cannot be waved away", _m._pops.size() == 1)
 	_m.close()
-	HomePage._open(_m, App.game.my_pair(), false)
+	FightFlow.open(_m, App.game.my_pair(), false)
 	await _wait(1.0)
 	var s: BattleScreen = _m.get_children().filter(func(c: Node) -> bool: return c is BattleScreen)[0]
 	for u: Battle.Unit in s.b.units:         # somebody of ours ends on the sand, so the crowd votes

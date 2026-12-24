@@ -37,7 +37,7 @@ func _ready() -> void:
 	await get_tree().create_timer(2.0).timeout
 	s.queue_free()
 	m._frame.visible = true
-	HomePage._farewell(m, [HomePage._memory(g, x)], m.refresh)
+	FightFlow.farewell(m, [FightFlow.memory(g, x)], m.refresh)
 	await get_tree().create_timer(1.0).timeout
 	get_viewport().get_texture().get_image().save_png(out + "/f3.png")
 	get_tree().quit()

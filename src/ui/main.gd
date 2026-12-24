@@ -95,11 +95,11 @@ func enter() -> void:
 		if App.game.s["live"].has("pair") and not (Clock.is_free(App.game) and Clock.behind(App.game) == 0):
 			App.game.s.erase("live")          # the clock decides: join it, or hear how it went
 		else:
-			HomePage.resume.call_deferred(self)
+			DayFlow.resume.call_deferred(self)
 	if not has_node("Beat"):
 		var t: Timer = Timer.new()
 		t.name = "Beat"
-		t.timeout.connect(func() -> void: HomePage.beat(self))
+		t.timeout.connect(func() -> void: DayFlow.beat(self))
 		add_child(t)
 		t.start(1.0)
 
@@ -112,7 +112,7 @@ func go(id: String) -> void:
 		Fx.enter(_page.get_children())
 	else:
 		Fx.enter(hub.get_children())
-		HomePage.surprise(self)
+		DayFlow.surprise(self)
 
 
 func refresh() -> void:

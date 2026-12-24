@@ -2,6 +2,12 @@ class_name TacticPage
 extends RefCounted
 ## Before the fight: what the rival did lately, the ring of tactics, three saved plans, the team; orders for single men on demand.
 
+## What a fighter can be told, with the words for it.
+const STYLES: Array = [["def", "محتاط"], ["bal", "متعادل"], ["aggr", "بی‌پروا"]]
+const TARGETS: Array = [["near", "نزدیک‌ترین"], ["weak", "ضعیف‌ترین"], ["strong", "قوی‌ترین"]]
+const YIELDS: Array = [[0, "تا آخر"], [15, "نزدیک مرگ"], [35, "زودتر"]]
+const ROWS: Array = [["front", "جلو"], ["back", "عقب"]]
+
 
 static func open(m: Main, pair: Array) -> void:
 	var g: Game = App.game
@@ -30,7 +36,7 @@ static func open(m: Main, pair: Array) -> void:
 		box.add_child(_plans(m, g, draw[0]))
 		box.add_child(Main.title("چه کسانی می‌روند", HomePage.versus(g.size_today())))
 		if Fate.sky(g) != "clear":
-			box.add_child(HomePage._sky(g))
+			box.add_child(HomePage.sky(g))
 		for i: int in g.s["lineup"].size():
 			box.add_child(_man(m, g, i, more[0], draw[0]))
 		box.add_child(UI.button("بستن دستورهای تک‌نفره" if more[0] else "دستور جدا برای هر نفر", func() -> void:
@@ -45,7 +51,7 @@ static func open(m: Main, pair: Array) -> void:
 			return
 		box.add_child(UI.button("شروع نبرد", func() -> void:
 			m.close()
-			HomePage._open(m, pair, false), "gold", 34, "sword"))
+			FightFlow.open(m, pair, false), "gold", 34, "sword"))
 	draw[0].call()
 
 
@@ -158,7 +164,7 @@ static func _plans(m: Main, g: Game, redraw: Callable) -> Control:
 
 static func _man(m: Main, g: Game, i: int, more: bool, redraw: Callable) -> Control:
 	if int(g.s["lineup"][i]) == 0:
-		return UI.button("جای خالی؛ یکی را بفرست", func() -> void: HomePage._swap(m, i, redraw), "dark", 24, "plus")
+		return UI.button("جای خالی؛ یکی را بفرست", func() -> void: BoutPage.swap(m, i, redraw), "dark", 24, "plus")
 	var x: Dictionary = g.glad(g.s["lineup"][i])
 	var p: PanelContainer = UI.plate("panel", 10)
 	var c: VBoxContainer = UI.col(8)
@@ -184,15 +190,15 @@ static func _man(m: Main, g: Game, i: int, more: bool, redraw: Callable) -> Cont
 				redraw.call(), "green", 20, "vial")
 		vb.custom_minimum_size = Vector2(96, 60)
 		h.add_child(vb)
-	var sw: Button = UI.button("تعویض", func() -> void: HomePage._swap(m, i, redraw), "dark", 20)
+	var sw: Button = UI.button("تعویض", func() -> void: BoutPage.swap(m, i, redraw), "dark", 20)
 	sw.custom_minimum_size = Vector2(110, 60)
 	h.add_child(sw)
 	c.add_child(h)
 	if more:
 		var o: Dictionary = g.s["orders"][i]
 		var r: HBoxContainer = UI.row(8)
-		for k: Array in [["style", HomePage.STYLES, "شیوه"], ["target", HomePage.TARGETS, "هدف"], ["yield", HomePage.YIELDS, "تسلیم"], ["row", HomePage.ROWS, "جا"]]:
-			r.add_child(UI.grow(HomePage._cycle(o, k[0], k[1], k[2], redraw)))
+		for k: Array in [["style", STYLES, "شیوه"], ["target", TARGETS, "هدف"], ["yield", YIELDS, "تسلیم"], ["row", ROWS, "جا"]]:
+			r.add_child(UI.grow(BoutPage.cycle(o, k[0], k[1], k[2], redraw)))
 		c.add_child(r)
 	p.add_child(c)
 	return p

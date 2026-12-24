@@ -141,7 +141,11 @@ func _plan() -> void:
 	for u: Unit in units:
 		u.t = Tactic.ALL.get(tac[u.side], {})
 		var v: int = Tactic.versus(tac[u.side], tac[1 - u.side])
-		u.edge = (1.0 + know[u.side] * 0.006 if tac[u.side] != "" else 1.0) * (Tactic.EDGE[tac[u.side]] if v > 0 else 1.0 / Tactic.EDGE[tac[1 - u.side]] if v < 0 else 1.0)
+		u.edge = 1.0 + know[u.side] * 0.006 if tac[u.side] != "" else 1.0
+		if v > 0:
+			u.edge *= Tactic.EDGE[tac[u.side]]
+		elif v < 0:
+			u.edge *= 1.0 / Tactic.EDGE[tac[1 - u.side]]
 
 
 func _count(side: int, what: String, v: float = 1.0) -> void:

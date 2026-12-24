@@ -198,7 +198,7 @@ static func _hall(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var shelf: Array = g.s.get("shelf", [])
 	box.add_child(Main.title("افتخارها"))
-	HomePage.honours(m, box)
+	GoalView.honours(m, box)
 	box.add_child(Main.title("تاقچه‌ی جام‌ها", "%d جام" % shelf.size()))
 	var sp: PanelContainer = UI.panel(UI.PANEL_2, 14)
 	if shelf.is_empty():

@@ -49,7 +49,7 @@ func _run(sd: int, days: int) -> void:
 	TacticPage.open(_m, g.my_pair())
 	await _shot("6_tactics")
 	_m.close()
-	HomePage._open(_m, g.my_pair(), false)
+	FightFlow.open(_m, g.my_pair(), false)
 	var s: BattleScreen = _m.get_child(_m.get_child_count() - 1)
 	await get_tree().create_timer(1.9).timeout
 	s.arena.speed = 8.0
@@ -79,11 +79,11 @@ func _run(sd: int, days: int) -> void:
 			if not l.is_empty():
 				l[0 if n < 4 else -1].pressed.emit()
 	await _shot("9_result")
-	HomePage._farewell(_m, [HomePage._memory(g, g.s["glads"][0])], _m.refresh)
+	FightFlow.farewell(_m, [FightFlow.memory(g, g.s["glads"][0])], _m.refresh)
 	await _shot("9_wake")
 	while not _m._pops.is_empty():
 		_m.close()
-	HomePage._end(_m)
+	DayFlow.end(_m)
 	await _shot("a_night")
 	while not _m._pops.is_empty():
 		_m.close()
