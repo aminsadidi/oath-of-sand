@@ -11,6 +11,7 @@ var _tune_id: String = ""
 var _crowd: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
+var _soon: Timer
 
 
 func _ready() -> void:
@@ -85,6 +86,18 @@ func crowd(level: float) -> void:
 func buzz(ms: int) -> void:
 	if sound:
 		Input.vibrate_handheld(ms, 0.5)
+
+
+## After a touch the game is written down, but only once the finger rests: a phone that dies keeps the line-up just made.
+func mark() -> void:
+	if not _soon:
+		_soon = Timer.new()
+		_soon.one_shot = true
+		_soon.wait_time = 0.8
+		_soon.timeout.connect(save)
+		add_child(_soon)
+	if game:
+		_soon.start()
 
 
 func has_save() -> bool:

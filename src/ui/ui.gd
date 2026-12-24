@@ -351,7 +351,9 @@ static func loosen(n: Node) -> void:
 	if not (n is Control) or n is ScrollContainer or n is LineEdit or n is Range:
 		return
 	if n is BaseButton:
-		n.pressed.connect(func() -> void: taken = Engine.get_process_frames())
+		n.pressed.connect(func() -> void:
+			taken = Engine.get_process_frames()
+			App.mark())
 	if (n as Control).mouse_filter != Control.MOUSE_FILTER_STOP:
 		return
 	var p: Node = n.get_parent()
@@ -375,5 +377,6 @@ static func tap(p: Control, call: Callable) -> Control:
 			elif e.global_position.distance_to(at[0]) < 24.0 and taken != Engine.get_process_frames():
 				taken = Engine.get_process_frames()
 				App.sfx("tab", -8.0)
+				App.mark()
 				call.call())
 	return p

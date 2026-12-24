@@ -310,7 +310,7 @@ func wave_won_next() -> bool:
 
 ## The owner's orders between rounds. Each kind works once per fight.
 func order(side: int, kind: String, arg: int = -1) -> bool:
-	if used_orders[side].has(kind) or winner >= 0:
+	if used_orders[side].has(kind) or winner >= 0 or alive(side).is_empty():
 		return false
 	match kind:
 		"shout":

@@ -57,7 +57,11 @@ func _ready() -> void:
 		await _step()
 	var g: Game = App.game
 	print("END drags %d, touches %d, different %d, day %d, season %d, league %d, nodes %s, orphans %d" % [_drags, _n, _seen.size(), g.s["day"] if g else 0, g.s["season"] if g else 0, g.s["league"] if g else 0, _nodes, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
-	print_orphan_nodes()
+	for i: int in Node.get_orphan_node_ids():
+		var o: Node = instance_from_id(i)
+		if o is Control and o.get_parent() == null:
+			var tx: Array = o.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+			print("STRAY %s «%s» %s" % [o.get_class(), o.text if o is Button else "", str(tx).left(80)])
 	get_tree().quit()
 
 

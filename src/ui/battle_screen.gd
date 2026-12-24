@@ -168,11 +168,6 @@ func _bottom() -> void:
 	c.add_child(cr)
 	c.add_child(get_meta("mine"))
 	_dock = UI.row(0)
-	var sp: Knob = Knob.make("", "سرعت", func() -> void: pass)
-	sp.big = "×1"
-	sp.pressed.connect(func() -> void:
-		arena.speed = 2.0 if arena.speed < 2.0 else 1.0
-		sp.big = "×%d" % int(arena.speed))
 	var ch: Knob = Knob.make("shout", "تشویق!", _cheer_now, "gold", 116)
 	ch.set_meta("cheer", true)
 	var cm: Knob = Knob.make("eye", "دوربین", func() -> void: pass)
@@ -180,11 +175,19 @@ func _bottom() -> void:
 		arena.far = not arena.far
 		cm.say = "دور" if arena.far else "نزدیک")
 	var live: bool = get_meta("place").get("timed", false)      # a live fight runs at the pace of the world
-	var row: Array = [cm] if live else [sp, cm]
+	var row: Array = [cm]
+	if not live or watch:
+		var sp: Knob = Knob.make("", "سرعت", func() -> void: pass)
+		sp.big = "×1"
+		sp.pressed.connect(func() -> void:
+			arena.speed = 2.0 if arena.speed < 2.0 else 1.0
+			sp.big = "×%d" % int(arena.speed))
+		row.push_front(sp)
 	if watch:
 		_water = Knob.make("water", "آب", _pour, "blue")
 		_label_water()
-		row = [sp, _water]
+		row = [row[0], _water]
+		cm.free()
 	row.append(ch)
 	if not watch and not b.units.any(func(u: Battle.Unit) -> bool: return u.side == me and u.g.has("beast")):
 		_show = Knob.make("star", "نمایش", func() -> void: _armed = true, "red")
@@ -434,7 +437,7 @@ func _orders() -> void:
 	b.auto_orders(1 - me)
 	if watch:
 		await get_tree().create_timer(1.2 / arena.speed).timeout
-		_next()
+		_go_on()
 		return
 	var won: bool = b.wave_won()
 	_sheet = Control.new()
@@ -670,9 +673,15 @@ func _low_sheet() -> PanelContainer:
 
 
 func _next() -> void:
-	if _sheet:
-		_sheet.queue_free()
-		_sheet = null
+	if not _sheet:                       # two quick touches: one break ends only once
+		return
+	_sheet.visible = false
+	_sheet.queue_free()
+	_sheet = null
+	_go_on()
+
+
+func _go_on() -> void:
 	arena._show(b._ev)
 	if b.winner < 0:
 		var fresh: bool = b.wave_won()
