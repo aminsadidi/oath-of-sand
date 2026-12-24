@@ -1,0 +1,47 @@
+name: فیلم‌برداری
+
+# Films of the real game for the shop page, one machine for each line of film.txt: kind, shot, tall or wide, from, to, speed.
+on:
+  push:
+    branches: ["claude/friendly-turing-cetejx"]
+    paths: [".github/film.txt"]
+  workflow_dispatch:
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs: { shots: "${{ steps.l.outputs.shots }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "shots=$(jq -Rnc '[inputs | select(length > 0)]' .github/film.txt)" >> "$GITHUB_OUTPUT"
+  film:
+    needs: list
+    name: ${{ matrix.shot }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    container: { image: "barichello/godot-ci:4.8" }
+    strategy:
+      fail-fast: false
+      matrix: { shot: "${{ fromJson(needs.list.outputs.shots) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq xvfb ffmpeg mesa-vulkan-drivers libgl1-mesa-dri xauth > /dev/null
+      - run: godot --headless --import > /dev/null 2>&1 || true
+      - name: Film
+        id: f
+        shell: bash
+        env: { SHOT: "${{ matrix.shot }}" }
+        run: |
+          read KIND NAME WAY FROM TO SPEED <<< "$SHOT"
+          [ $WAY = P ] && Z=1080x1920 || Z=1920x1080
+          HOW="--rendering-method forward_plus --rendering-driver vulkan"
+          [ $KIND = hud ] && HOW=""
+          mkdir -p out
+          START=$FROM SLOW=$SPEED xvfb-run -a -s "-screen 0 1920x1920x24" godot $HOW --resolution $Z --fixed-fps 30 --audio-driver Dummy --path . res://tools/$KIND.tscn -- $NAME $PWD/out/x $TO all > log.txt 2>&1 || true
+          tail -5 log.txt
+          ls out | wc -l
+          ffmpeg -loglevel error -framerate 30 -i out/x_%04d.jpg -c:v libx264 -preset medium -crf 13 -pix_fmt yuv420p "${KIND}_${NAME}_$WAY.mp4"
+          echo "file=${KIND}_${NAME}_$WAY" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ steps.f.outputs.file }}", path: "${{ steps.f.outputs.file }}.mp4" }
