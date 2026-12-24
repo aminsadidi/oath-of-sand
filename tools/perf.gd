@@ -3,7 +3,7 @@ func _ready() -> void:
 	App.game = Game.start("لودوس شیر", 0, 0, 5)
 	App.game.s["sizes"][0] = 5
 	App.game.auto_lineup()
-	var b: Battle = App.game.make_battle(App.game.my_pair())
+	var b: Battle = Field.make_battle(App.game, App.game.my_pair())
 	add_child(BattleScreen.open(b, 0, 3, false))
 	for i: int in 60:
 		await get_tree().process_frame

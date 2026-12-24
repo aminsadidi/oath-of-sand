@@ -73,7 +73,7 @@ static func _join(g: Game, t: Dictionary, x: Dictionary) -> void:
 	x.erase("sale")
 	x["camp"] = 0
 	x["train"] = "rest"
-	g._arm(x)
+	Glad._basic_gear(g.rng, x, g.tier(), 2, g.half())
 	t["glads"].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Glad.power(a) > Glad.power(b))
 	if Grudge.is_foe(g, t["glads"].back()):
 		t["glads"].push_front(t["glads"].pop_back())
@@ -92,7 +92,7 @@ static func sales(g: Game) -> void:
 			continue
 		var net: int = price * (100 - FEE) / 100
 		note(g, x, price)
-		g._remove(x, "sold")
+		Roster.remove(g, x, "sold")
 		Books.note(g, "other")
 		g.s["coins"] = int(g.s["coins"]) + net
 		Books.note(g, "sale")
@@ -150,3 +150,50 @@ static func stock(g: Game) -> void:
 		var gd: Dictionary = guide(g, x)
 		var dear: bool = g.s["market"].filter(func(o: Dictionary) -> bool: return o.get("dear", false)).size() < GEM_MOST and g.pct(GEM_PCT[clampi(int(x["talent"]) - 1, 0, 4)])
 		g.s["market"].append({"dear": dear, "g": x, "price": g.rng.range_int(int(gd["low"]) * 95 / 100, int(gd["high"]) * 106 / 100), "from": from["name"], "scouted": false, "since": int(g.s["day"]), "until": int(g.s["day"]) + g.rng.range_int(2, 4)})
+
+
+## New people in the market, for whoever does not want to wait until tomorrow.
+static func refresh(g: Game) -> String:
+	if not g.pay_gems(Game.COST["people"]):
+		return Game.POOR
+	g.s["market"] = []
+	Trade.stock(g)
+	return ""
+
+
+static func scout(g: Game, i: int) -> String:
+	if not g.pay(g.money(12)):
+		return "سکه کافی نیست."
+	g.s["market"][i]["scouted"] = true
+	g.s["market"][i]["g"]["seen"] = g.s["market"][i]["g"]["traits"].duplicate()
+	return ""
+
+
+static func buy(g: Game, i: int) -> String:
+	if g.s["glads"].size() >= g.capacity():
+		return "خوابگاه پر است. ارتقا بده یا یکی را بفروش."
+	var x: Dictionary = g.s["market"][i]["g"]
+	var lv: int = Trade.need(g, x)
+	if lv > 0:
+		return "برای لیگ تو زیادی قوی است." if lv == 99 else "از سطح %d مدرسه می‌توانی بخری‌اش." % lv
+	if Trade.gems(g, g.s["market"][i]) > 0:
+		if not g.pay_gems(Trade.gems(g, g.s["market"][i])):
+			return Game.POOR
+	elif not g.pay(g.s["market"][i]["price"], "buy"):
+		return "سکه کافی نیست."
+	Trade.note(g, x, int(g.s["market"][i]["price"]))
+	x["bought"] = g.s["day"]
+	g.s["market"].remove_at(i)
+	g.s["glads"].append(x)
+	Fate.mark(g, "hire")
+	g.news("«%s» %s را خرید." % [g.s["school"], Glad.full_name(x)])
+	return ""
+
+
+static func list_for_sale(g: Game, x: Dictionary, price: int) -> String:
+	if int(g.s["day"]) - int(x.get("bought", -9)) < 3:
+		return "تا سه روز بعد از خرید نمی‌شود فروختش."
+	if g.s["glads"].size() <= 3:
+		return "دست‌کم ۳ گلادیاتور باید بمانند."
+	x["sale"] = clampi(price, Glad.value(x) / 2, Glad.value(x) * 2)
+	return ""

@@ -81,7 +81,7 @@ static func lay_down(g: Game) -> void:
 	for id: int in g.sent():
 		var x: Dictionary = g.glad(id)
 		if _has(x, p["id"]):
-			g.unequip(x, p["id"])
+			Kit.unequip(g, x, p["id"])
 			p["laid"].append([id, g.s["items"].back()["id"]])
 
 
@@ -109,7 +109,7 @@ static func settle(g: Game, win: bool) -> String:
 	for q: Array in p["laid"]:
 		var x: Dictionary = g.glad(q[0])
 		if not x.is_empty() and not x["gear"].has(p["id"]) and g.s["items"].any(func(it: Dictionary) -> bool: return int(it["id"]) == int(q[1])):
-			g.equip(x, q[1])
+			Kit.equip(g, x, q[1])
 	if not p["on"]:
 		return ""
 	if win and p.get("kept", false):

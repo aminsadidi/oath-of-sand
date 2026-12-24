@@ -200,7 +200,7 @@ func _waits(id: String) -> bool:
 	var g: Game = App.game
 	match id:
 		"team":
-			return g.s["glads"].any(func(x: Dictionary) -> bool: return g.promise_due(x) or (x["gear"].is_empty() and not g.s["items"].is_empty()))
+			return g.s["glads"].any(func(x: Dictionary) -> bool: return Roster.promise_due(g, x) or (x["gear"].is_empty() and not g.s["items"].is_empty()))
 		"school":
 			return Fate.waiting(g) > 0 or Doctor.now(g).is_empty() and Doctor.cost(g, 0) <= int(g.s["coins"]) and g.s["glads"].any(func(x: Dictionary) -> bool: return not x["injury"].is_empty())
 	return false

@@ -14,7 +14,7 @@ func test_half_of_the_league_is_at_home() -> void:
 		elif v["side"] == -1:
 			assert_int(gate).is_equal(0)
 		assert_int(int(v["level"])).is_between(1, 5)
-		g.end_day()
+		Night.end_day(g)
 
 
 func test_the_cup_moves_to_greater_arenas() -> void:
@@ -31,17 +31,17 @@ func test_the_cup_moves_to_greater_arenas() -> void:
 func test_arena_needs_fame_and_brings_more() -> void:
 	var g: Game = Game.start("الف", 0, 0, 8)
 	g.s["coins"] = 99999
-	assert_str(g.build("arena")).is_not_empty()
+	assert_str(Works.build(g, "arena")).is_not_empty()
 	g.s["fame"] = 900
 	var pair: Array = [0, 3]
 	var was: int = 0
 	for i: int in 4:
 		assert_int(Venue.TICKETS[Venue.mine(g) - 1]).is_greater(was)
 		was = Venue.TICKETS[Venue.mine(g) - 1]
-		assert_str(g.build("arena")).is_empty()
-		g._built()
+		assert_str(Works.build(g, "arena")).is_empty()
+		Works._built(g)
 	assert_int(Venue.mine(g)).is_equal(5)
-	assert_str(g.build("arena")).is_not_empty()
+	assert_str(Works.build(g, "arena")).is_not_empty()
 	assert_int(Venue.people(g, pair)).is_less_equal(Venue.SEATS[4])
 
 
@@ -64,7 +64,7 @@ func test_physician_heals_faster_until_his_time_is_over() -> void:
 	assert_str(Doctor.hire(g, 2)).is_empty()
 	var x: Dictionary = g.s["glads"][0]
 	x["injury"] = {"part": "arm", "days": 6}
-	g._night_of(x)
+	Night._night_of(g, x)
 	assert_int(int(x["injury"]["days"])).is_equal(4)
 	g.s["day"] = int(g.s["day"]) + Doctor.DAYS
 	assert_bool(Doctor.now(g).is_empty()).is_true()
@@ -76,9 +76,9 @@ func test_market_limits_guide_and_life() -> void:
 	var x: Dictionary = g.s["market"][0]["g"]
 	for st: String in Glad.STATS:
 		x[st] = 90
-	assert_str(g.buy_glad(0)).is_not_empty()
+	assert_str(Trade.buy(g, 0)).is_not_empty()
 	for d: int in 20:
-		g.end_day()
+		Night.end_day(g)
 		assert_int(g.s["market"].size()).is_equal(Trade.OFFERS)
 	assert_int(g.s["deals"].size()).is_greater(3)
 	for o: Dictionary in g.s["market"]:
@@ -87,7 +87,7 @@ func test_market_limits_guide_and_life() -> void:
 		assert_int(gd["mid"]).is_less_equal(gd["high"])
 	var y: Dictionary = g.s["glads"][0]
 	var p: int = Trade.guide(g, y)["mid"]
-	assert_int(g.sale_chance(y, p)).is_greater(g.sale_chance(y, p * 2))
+	assert_int(Trade.chance(g, y, p)).is_greater(Trade.chance(g, y, p * 2))
 
 
 func test_training_costs_and_an_old_save_gets_its_arena() -> void:
@@ -105,7 +105,7 @@ func test_training_costs_and_an_old_save_gets_its_arena() -> void:
 	for x: Dictionary in h.s["glads"]:
 		x["train"] = "str"
 		x["energy"] = 90
-	h._night()
-	assert_int(int(h.s["spent"])).is_equal(h.train_cost() * h.s["glads"].size())
+	Night._rest(h)
+	assert_int(int(h.s["spent"])).is_equal(Drill.train_cost(h) * h.s["glads"].size())
 	assert_int(Venue.mine(h)).is_equal(4)
 	assert_int(h.s["teams"].size()).is_equal(10)

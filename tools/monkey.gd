@@ -16,8 +16,8 @@ func _run() -> void:
 		for d: int in int(OS.get_environment("DAYS")):
 			var pair: Array = App.game.my_pair()
 			sim.call("play", App.game)
-			App.game.play_pair(pair)
-			App.game.end_day()
+			Field.play_pair(App.game, pair)
+			Night.end_day(App.game)
 		App.save()
 		var ms: int = Time.get_ticks_usec()
 		App.save()
@@ -50,7 +50,7 @@ func _run() -> void:
 		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty():      # time must pass too
 			HomePage._end(m)
 			continue
-		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty() and g.can_field() and not g.is_played(g.my_pair()):
+		elif randf() < 0.05 and m._pops.is_empty() and s.is_empty() and Field.can_field(g) and not g.is_played(g.my_pair()):
 			HomePage._open(m, g.my_pair(), false)
 			continue
 		elif randf() < 0.05 and not m._pops.is_empty() and not m._pops.back().find_children("*", "Button", true, false).is_empty():

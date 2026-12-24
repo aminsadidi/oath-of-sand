@@ -34,7 +34,7 @@ func test_past_is_stable_and_grows() -> void:
 	var was: Array = Tactic.past(g, id)
 	assert_int(was.size()).is_equal(Tactic.KEEP)
 	assert_array(Tactic.past(g, id)).is_equal(was)
-	g.play_pair(pair)
+	Field.play_pair(g, pair)
 	assert_int((g.s["tacs"][str(id)] as Array).size()).is_equal(1)
 	assert_int(Tactic.past(g, Game.ME).size()).is_equal(1)
 	assert_int(int(g.s["tac_xp"][g.s["tac"]])).is_equal(1)
@@ -42,7 +42,7 @@ func test_past_is_stable_and_grows() -> void:
 
 func test_tactic_can_change_once() -> void:
 	var g: Game = Game.start("الف", 0, 0, 4)
-	var b: Battle = g.make_battle(g.my_pair())
+	var b: Battle = Field.make_battle(g, g.my_pair())
 	var me: int = g.my_pair().find(0)
 	b.open()
 	assert_bool(b.order(me, "tactic", 0)).is_false()          # it is the one we have
@@ -120,7 +120,7 @@ func test_books_add_up() -> void:
 	var g: Game = Game.start("الف", 0, 0, 12)
 	var first: int = int(g.s["coins"])
 	for d: int in Game.DAYS - 1:
-		g.end_day()
+		Night.end_day(g)
 	var sum: int = 0
 	for k: String in g.s["books"]["now"]:
 		assert_bool(Books.KINDS.has(k)).is_true()
@@ -130,7 +130,7 @@ func test_books_add_up() -> void:
 	for k: String in g.s["books"]["now"]:
 		sum += int(g.s["books"]["now"][k])
 	assert_int(first + sum).is_equal(int(g.s["coins"]))
-	g.end_day()
+	Night.end_day(g)
 	assert_bool(g.s["season_end"].has("aim")).is_true()
 	assert_bool(g.s["aim"].is_empty()).is_false()
 
@@ -159,10 +159,10 @@ func test_coach_names_the_result() -> void:
 	var g: Game = Game.start("الف", 0, 0, 5)
 	var pair: Array = g.my_pair()
 	var me: int = pair.find(0)
-	var b: Battle = g.make_battle(pair)
+	var b: Battle = Field.make_battle(g, pair)
 	var k: Dictionary = Coach.keep(b)
 	b.run_all()
-	g.apply_battle(pair, b, [])
+	Field.apply_battle(g, pair, b, [])
 	var l: Array = Coach.reasons(k, b, me)
 	assert_bool(l[0]["good"]).is_equal(b.winner == me)
 	var before: String = var_to_str(k)
@@ -185,15 +185,15 @@ func test_edicts() -> void:
 func test_late_golden_road_counts_twice() -> void:
 	var g: Game = Game.start("x", 0, 0, 5)
 	while Road.left(g) > Road.LATE:
-		g.end_day()
+		Night.end_day(g)
 	Road.gild(g)
 	assert_bool(g.s["road"]["gold"]).is_true()
 	var month: int = g.s["road"].hash()
 	for i: int in Road.LATE + 1:
-		g.end_day()
+		Night.end_day(g)
 	assert_bool(g.s["road"].hash() != month and g.s["road"]["gold"]).is_true()
 	for i: int in 32:
-		g.end_day()
+		Night.end_day(g)
 	assert_bool(g.s["road"]["gold"]).is_false()
 
 
@@ -202,7 +202,7 @@ func test_empty_poor_school_gets_a_volunteer() -> void:
 	var g: Game = Game.start("x", 0, 0, 6)
 	g.s["glads"].clear()
 	g.s["coins"] = 0
-	g.end_day()
+	Night.end_day(g)
 	assert_int(g.s["glads"].size()).is_greater(0)
 
 
@@ -212,7 +212,7 @@ func test_unknown_event_is_dropped() -> void:
 	g.s["event"] = {"id": "no_such_letter", "star": 0, "rand": 0, "rand2": 0}
 	var h: Game = Game.from_save(g.to_save().duplicate(true))
 	assert_bool(h.s["event"].is_empty()).is_true()
-	h.end_day()
+	Night.end_day(h)
 
 
 func test_vow_gives_one_ability_a_season() -> void:
@@ -222,10 +222,10 @@ func test_vow_gives_one_ability_a_season() -> void:
 	x["gifts"] = []
 	x["abil"] = []
 	g.s["gems"] = 500
-	assert_str(g.vow(x)).is_equal("")
+	assert_str(Roster.vow(g, x)).is_equal("")
 	assert_int(Gift.used(x)).is_equal(1)
 	assert_int(int(g.s["gems"])).is_equal(450)
-	assert_str(g.vow(x)).is_not_equal("")
+	assert_str(Roster.vow(g, x)).is_not_equal("")
 	assert_int(int(g.s["gems"])).is_equal(450)
 
 
@@ -238,7 +238,7 @@ func test_camp_goes_on_when_the_nightly_training_changes() -> void:
 	x["drill"] = "agi"
 	x["train"] = "rest"
 	var was: int = int(x["agi"]) * 100 + int(x["xp"].get("agi", 0))
-	g._camp_day(x)
+	Drill._camp_day(g, x)
 	assert_int(int(x["agi"]) * 100 + int(x["xp"].get("agi", 0))).is_greater(was)
 
 
@@ -257,7 +257,7 @@ func test_one_real_day_is_one_fight() -> void:
 	Clock.at = 20000 * Clock.DAY - Clock.EAST + 9 * 3600           # nine in the morning
 	Clock.begin(g)
 	assert_str(Clock.phase(g)).is_equal("free")
-	g.end_day()
+	Night.end_day(g)
 	g.s["real"] = int(g.s["real"]) + 1
 	assert_int(Clock.behind(g)).is_equal(0)
 	assert_str(Clock.phase(g)).is_equal("wait")
@@ -265,7 +265,7 @@ func test_one_real_day_is_one_fight() -> void:
 	assert_str(Clock.phase(g)).is_equal("open")
 	Clock.at += Clock.GATE
 	assert_str(Clock.phase(g)).is_equal("missed")
-	g.play_pair(g.my_pair())
+	Field.play_pair(g, g.my_pair())
 	assert_str(Clock.phase(g)).is_equal("done")
 	Clock.at = 20002 * Clock.DAY - Clock.EAST - 1
 	assert_int(Clock.behind(g)).is_equal(0)
@@ -359,8 +359,8 @@ func test_some_men_cost_diamonds_some_coins() -> void:
 	g.s["build"]["barracks"] = 5
 	g.s["coins"] = 99999
 	g.s["gems"] = cost - 1
-	assert_str(g.buy_glad(i)).is_equal(Game.POOR)
+	assert_str(Trade.buy(g, i)).is_equal(Game.POOR)
 	g.s["gems"] = cost
-	assert_str(g.buy_glad(i)).is_equal("")
+	assert_str(Trade.buy(g, i)).is_equal("")
 	assert_int(int(g.s["gems"])).is_equal(0)
 	assert_int(int(g.s["coins"])).is_equal(99999)

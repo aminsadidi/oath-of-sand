@@ -29,9 +29,9 @@ func _run() -> void:
 	App.game = g
 	for d: int in 15:
 		g.s["event"] = {}
-		if not g.is_played(g.my_pair()) and g.can_field():
-			g.play_pair(g.my_pair())
-		g.end_day()
+		if not g.is_played(g.my_pair()) and Field.can_field(g):
+			Field.play_pair(g, g.my_pair())
+		Night.end_day(g)
 	g.s.erase("lv_new")
 	g.s["event"] = {}
 	g.s["coins"] = 900
@@ -68,10 +68,10 @@ func _run() -> void:
 	await _shot("6_tactic_b")
 	_m.close_all()
 	var pair: Array = g.my_pair()
-	var b: Battle = g.make_battle(pair)
+	var b: Battle = Field.make_battle(g, pair)
 	var k: Dictionary = Coach.keep(b)
 	b.run_all()
-	var out: Dictionary = g.apply_battle(pair, b, [])
+	var out: Dictionary = Field.apply_battle(g, pair, b, [])
 	HomePage._result(_m, b, pair.find(0), [], out, false, k)
 	await _shot("7_result")
 	CoachPage.open(_m, k, b, pair.find(0))
@@ -79,10 +79,10 @@ func _run() -> void:
 	_down(900)
 	await _shot("8_coach_b", 6.0)
 	_m.close_all()
-	g.end_day()
+	Night.end_day(g)
 	g.s["event"] = {}
 	_m._frame.visible = false
-	var b2: Battle = g.make_battle(g.my_pair())
+	var b2: Battle = Field.make_battle(g, g.my_pair())
 	var s: BattleScreen = BattleScreen.open(b2, g.my_pair().find(0), int(g.s["league"]), false, {"level": 1, "name": "گودال شن"})
 	add_child(s)
 	await _shot("9_intro", 1.2)

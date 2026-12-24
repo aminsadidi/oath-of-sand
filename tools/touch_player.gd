@@ -43,8 +43,8 @@ func _ready() -> void:
 		for k: int in old:
 			for pr: Array in g0.today().duplicate():
 				if not g0.is_played(pr):
-					g0.play_pair(pr)
-			g0.end_day()
+					Field.play_pair(g0, pr)
+			Night.end_day(g0)
 			if k % 40 == 0:
 				await get_tree().process_frame
 		g0.s["coins"] = 60000

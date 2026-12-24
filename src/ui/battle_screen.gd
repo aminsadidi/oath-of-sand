@@ -573,7 +573,7 @@ func vote(g: Game, fallen: Array) -> Dictionary:
 		c.add_child(row)
 		var bt: Button = UI.button("ببخشیدش!", func() -> void: pass, "gold", 32, "shout")
 		var draw: Callable = func() -> void:
-			var risk: int = g.death_risk(b, u, int(mercy.get(u.i, 0)))
+			var risk: int = Field.death_risk(g, b, u, int(mercy.get(u.i, 0)))
 			rl.text = Fa.digits("خطر مرگ: %d٪" % risk)
 			ll.text = Fa.digits("%d فریاد دیگر داری%s" % [left[0], "، برای %d نفر" % (fallen.size() - k) if fallen.size() - k > 1 else ""])
 			var tw: Tween = live.create_tween().set_parallel()

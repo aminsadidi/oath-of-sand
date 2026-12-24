@@ -83,7 +83,7 @@ func test_rival_follows_us_everywhere() -> void:
 		for d: int in Game.DAYS:
 			assert_int(range(1, 10).filter(func(i: int) -> bool: return Fate.is_rival(g, i)).size()).is_equal(1)
 			letters += 0 if Fate.letter(g).is_empty() else 1
-			g.end_day()
+			Night.end_day(g)
 		met += 1
 	var r: Dictionary = Fate.rival(g)
 	assert_int(int(r["won"]) + int(r["lost"])).is_equal(met)
@@ -92,7 +92,7 @@ func test_rival_follows_us_everywhere() -> void:
 
 func test_water_twice_only() -> void:
 	var g: Game = Game.start("الف", 0, 0, 4)
-	var b: Battle = g.make_battle(g.my_pair())
+	var b: Battle = Field.make_battle(g, g.my_pair())
 	b.open()
 	assert_bool(b.give_water(0)).is_true()
 	assert_bool(b.step().any(func(e: Dictionary) -> bool: return e["t"] == "water")).is_true()
@@ -110,9 +110,9 @@ func test_every_event_and_choice() -> void:
 				g.s["coins"] = 5000
 				g.s["league"] = 10 - sd * 3
 				g.s["event"] = {"id": e["id"], "star": g.s["glads"][0]["id"], "rand": g.s["glads"][1]["id"], "rand2": g.s["glads"][2]["id"]}
-				assert_bool(g.event_text(e["text"]).contains("{")).is_false()
-				assert_bool(g.event_text(e["choices"][i]["t"]).contains("{")).is_false()
-				var lines: Array = g.choose_event(i)
+				assert_bool(Event.text(g, e["text"]).contains("{")).is_false()
+				assert_bool(Event.text(g, e["choices"][i]["t"]).contains("{")).is_false()
+				var lines: Array = Event.choose(g, i)
 				assert_int(lines.size()).is_greater(0)
 				assert_bool(str(lines[0]).contains("{")).is_false()
 				for x: Dictionary in g.s.get("soon", []):
@@ -179,7 +179,7 @@ func test_the_sore_spot_is_found() -> void:
 		Story.morning(g)
 		if not g.s["event"].is_empty():
 			n += 1
-			hits += 1 if Story.tag(g.event_def()) != "" else 0
+			hits += 1 if Story.tag(Event.def(g)) != "" else 0
 	assert_int(hits * 100 / n).is_between(62, 88)
 
 
@@ -189,10 +189,10 @@ func test_a_sold_fight_must_be_lost() -> void:
 		var ids: Array = g.s["glads"].map(func(x: Dictionary) -> int: return x["id"])
 		g.s["event"] = {"id": "bribe", "star": ids[0], "rand": ids[1], "rand2": ids[2]}
 		var before: int = g.s["coins"]
-		g.choose_event(0)
+		Event.choose(g, 0)
 		var paid: int = int(g.s["coins"]) - before
 		assert_int(paid).is_greater(100)
-		g._settle(win)
+		Event.settle_deal(g, win)
 		assert_int(int(g.s["coins"]) - before).is_equal(maxi(-before, -paid) if win else paid)
 		assert_bool(g.s["deal"].is_empty()).is_true()
 
@@ -214,7 +214,7 @@ func test_stories_go_on() -> void:
 	var g: Game = Game.start("الف", 0, 0, 5)
 	var ids: Array = [g.s["glads"][0]["id"], g.s["glads"][1]["id"], g.s["glads"][2]["id"]]
 	g.s["event"] = {"id": "debt", "star": ids[0], "rand": ids[1], "rand2": ids[2]}
-	g.choose_event(1)
+	Event.choose(g, 1)
 	var day: int = int(g.s["soon"][0]["day"])
 	assert_int(day - int(g.s["day"])).is_between(3, 8)
 	var seen: bool = false
@@ -223,14 +223,14 @@ func test_stories_go_on() -> void:
 			seen = true
 			assert_int(int(g.s["day"])).is_greater_equal(day)
 			assert_int(g.s["event"]["rand"]).is_equal(ids[1])
-		g.end_day()
+		Night.end_day(g)
 	assert_bool(seen or ids.any(func(i: int) -> bool: return g.glad(i).is_empty())).is_true()
 
 
 func test_saves_from_before_still_play() -> void:
 	var g: Game = Game.start("الف", 0, 0, 15)
 	for d: int in 5:
-		g.end_day()
+		Night.end_day(g)
 	var old: Dictionary = bytes_to_var(var_to_bytes(g.to_save()))
 	var s: Dictionary = old["s"] if old.has("s") else old
 	for k: String in ["seed", "quest", "stat", "ach", "rival", "soon", "past_events", "best_league"]:
@@ -240,6 +240,6 @@ func test_saves_from_before_still_play() -> void:
 	assert_int(Fate.honours(n).size()).is_equal(Fate.HONOURS.size())
 	Fate.letter(n)
 	for d: int in Game.DAYS:
-		n.end_day()
+		Night.end_day(n)
 	assert_int(int(n.s["season"])).is_equal(2)
 	assert_bool(Fate.rival(n).is_empty()).is_false()

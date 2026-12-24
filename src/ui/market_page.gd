@@ -61,7 +61,7 @@ static func _shop(m: Main, box: VBoxContainer) -> void:
 	for it: Dictionary in g.s["shop"]:
 		gr.add_child(UI.grow(_ware(m, it)))
 	box.add_child(gr)
-	box.add_child(UI.button("بار تازه: %d" % Game.COST["shop"], func() -> void: m.did(g.refresh_shop(), "بار تازه رسید."), "dark", 25, "gem"))
+	box.add_child(UI.button("بار تازه: %d" % Game.COST["shop"], func() -> void: m.did(Kit.refresh_shop(g), "بار تازه رسید."), "dark", 25, "gem"))
 
 
 const GLOW: Array = [Color(0.75, 0.55, 0.35, 0.35), Color(0.35, 0.70, 1.0, 0.8), Color(0.72, 0.35, 1.0, 0.85), Color(1.0, 0.72, 0.2, 1.0)]
@@ -131,7 +131,7 @@ static func _helps(it: Dictionary) -> Control:
 
 
 static func _buy(m: Main, it: Dictionary, with_gems: bool = false) -> bool:
-	if not m.did(App.game.buy_item(it["id"], with_gems), "%s به انبار رفت." % Items.name(it)):
+	if not m.did(Kit.buy_item(App.game, it["id"], with_gems), "%s به انبار رفت." % Items.name(it)):
 		return false
 	App.sfx("purchase", -4.0)
 	return true
@@ -230,15 +230,15 @@ static func _look(m: Main, it: Dictionary) -> void:
 
 static func _store(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
-	var fix: int = g.repair_cost()
+	var fix: int = Kit.repair_cost(g)
 	if fix > 0:
-		box.add_child(UI.button("تعمیر همه‌ی وسایل تیم: %d سکه" % fix, func() -> void: m.did(g.repair_all(), "همه چیز مثل روز اول شد."), "green", 24, "hammer"))
+		box.add_child(UI.button("تعمیر همه‌ی وسایل تیم: %d سکه" % fix, func() -> void: m.did(Kit.repair_all(g), "همه چیز مثل روز اول شد."), "green", 24, "hammer"))
 	if g.s["items"].is_empty():
 		box.add_child(UI.wrap("انبار خالی است. هرچه بخری یا از تن کسی دربیاوری اینجا می‌آید.", 23, UI.MUTED))
 	for it: Dictionary in g.s["items"]:
-		box.add_child(item_card(it, UI.button("بفروش %d" % g.sell_price(it), func() -> void:
+		box.add_child(item_card(it, UI.button("بفروش %d" % Kit.sell_price(g, it), func() -> void:
 			m.reward("coin")
-			g.sell_item(it["id"])
+			Kit.sell_item(g, it["id"])
 			App.sfx("coins", -6.0)
 			m.refresh(), "dark", 20)))
 
@@ -253,7 +253,7 @@ static func _people(m: Main, box: VBoxContainer) -> void:
 	box.add_child(Card.stats([[str(maxi(0, g.capacity() - g.s["glads"].size())), "تخت خالی"], [str(Trade.cap(g)), "سقف قدرت پایه"], [str(mine.size()), "فروشی از تیم تو"], ["%d٪" % Trade.FEE, "کارمزد فروش"]]))
 	for i: int in g.s["market"].size():
 		box.add_child(_offer(m, i))
-	box.add_child(UI.button("آدم‌های تازه: %d" % Game.COST["people"], func() -> void: m.did(g.refresh_market(), "کاروان تازه رسید."), "dark", 25, "gem"))
+	box.add_child(UI.button("آدم‌های تازه: %d" % Game.COST["people"], func() -> void: m.did(Trade.refresh(g), "کاروان تازه رسید."), "dark", 25, "gem"))
 	box.add_child(UI.wrap("مدرسه‌های دیگر هم از همین بازار می‌خرند؛ هر پیشنهاد چند روز بیشتر نمی‌ماند. هرکس را بخری دست‌خالی می‌آید. نظر بازار از روی معامله‌های اخیر حساب می‌شود.", 20, UI.MUTED))
 
 
@@ -306,14 +306,14 @@ static func _offer(m: Main, i: int) -> Control:
 		c.add_child(UI.label("نظر بازار: %d تا %d سکه، %s" % [gd["low"], gd["high"], word[0]], 20, word[1], UI.BOLD))
 	var q: HBoxContainer = UI.row(8)
 	if not o["scouted"]:
-		q.add_child(UI.grow(UI.button("پرس‌وجو: %d" % g.money(12), func() -> void: m.did(g.scout(i), "حالا اخلاقش را می‌دانی."), "dark", 21, "eye")))
+		q.add_child(UI.grow(UI.button("پرس‌وجو: %d" % g.money(12), func() -> void: m.did(Trade.scout(g, i), "حالا اخلاقش را می‌دانی."), "dark", 21, "eye")))
 	var b: Button
 	if need > 0:
 		b = UI.button("لیگ بالاتر" if need == 99 else "سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 22, "lock")
 	else:
 		var dear: int = Trade.gems(g, o)
 		b = UI.button(str(dear if dear > 0 else o["price"]), func() -> void:
-			if m.did(g.buy_glad(i), "%s به مدرسه آمد." % x["name"]):
+			if m.did(Trade.buy(g, i), "%s به مدرسه آمد." % x["name"]):
 				App.sfx("purchase", -4.0), "gold" if dear > 0 else "green", 27, "gem" if dear > 0 else "coin")
 		b.disabled = dear == 0 and int(o["price"]) > int(g.s["coins"])
 	q.add_child(UI.grow(b))

@@ -28,7 +28,7 @@ func test_world_stays_whole() -> void:
 	_whole(g)
 	for season: int in 3:
 		for d: int in Game.DAYS:
-			g.end_day()
+			Night.end_day(g)
 		_whole(g)
 	assert_int(g.s["hist"].size()).is_equal(3)
 	assert_bool(g.s["world"]["bots"].any(func(b: Dictionary) -> bool: return b["log"].size() > 3)).is_true()
@@ -66,7 +66,7 @@ func test_wiser_towards_rome() -> void:
 func test_old_saves_get_neighbours_with_a_past() -> void:
 	var g: Game = Game.start("الف", 0, 0, 8)
 	for d: int in 4:
-		g.end_day()
+		Night.end_day(g)
 	var names: Array = g.s["teams"].map(func(t: Dictionary) -> String: return t["name"])
 	g.s.erase("world")
 	g.s["v"] = 3
@@ -74,5 +74,5 @@ func test_old_saves_get_neighbours_with_a_past() -> void:
 	assert_array(n.s["teams"].map(func(t: Dictionary) -> String: return t["name"])).is_equal(names)
 	assert_str(Bots.find(n, int(Fate.rival(n)["team"]))["owner"]).is_equal(Fate.rival(n)["owner"])
 	for d: int in Game.DAYS:
-		n.end_day()
+		Night.end_day(n)
 	_whole(n)

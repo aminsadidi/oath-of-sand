@@ -103,15 +103,15 @@ func _run() -> void:
 	_m.close()
 	while g.s["season_end"].is_empty():
 		g.s["event"] = {}
-		g.end_day()
+		Night.end_day(g)
 	HomePage._season(_m, g.s["season_end"])
 	await _shot("j_season")
 	_m.close()
 	HomePage._cup_won(_m, {"item": "سیکا فولادی", "league": 8}, _m.refresh)
 	await _shot("k_cup")
 	_m.close()
-	g.trophy("cup")
-	g.trophy("league")
+	Season.trophy(g, "cup")
+	Season.trophy(g, "league")
 	_m.sub["school"] = 2
 	_m.go("school")
 	await _shot("l_hall")

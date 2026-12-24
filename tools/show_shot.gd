@@ -44,7 +44,7 @@ func _run() -> void:
 	m.go("school")
 	await _shot("school", 0.8)
 	m._frame.visible = false
-	var b: Battle = g.make_battle(pair)
+	var b: Battle = Field.make_battle(g, pair)
 	var s: BattleScreen = BattleScreen.open(b, me, 10)
 	m.add_child(s)
 	b.cheer[me] = 70.0

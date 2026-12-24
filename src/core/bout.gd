@@ -23,7 +23,7 @@ static func done_today(g: Game) -> bool:
 
 ## People who may go: fit, and not in today's line-up.
 static func ready(g: Game) -> Array:
-	return g.s["glads"].filter(func(x: Dictionary) -> bool: return g.can_fight(x) and not g._plays_today(x))
+	return g.s["glads"].filter(func(x: Dictionary) -> bool: return g.can_fight(x) and not Drill._plays_today(g, x))
 
 
 ## The groups that will come, the same for the whole day.
@@ -87,13 +87,13 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 		if u.g.has("beast") or (u.side == 1 and not own):
 			continue
 		here.append(u.g)
-		g._after_fight(u, b, b.winner == u.side, u.i in dead, true, out["notes"], false)
+		Field._after_fight(g, u, b, b.winner == u.side, u.i in dead, true, out["notes"], false)
 		if u.i in dead:
 			continue
 		var stats: Array = Glad.STATS if d["stat"] == "all" else [d["stat"]]
 		for st: String in stats:
 			var was: int = u.g[st]
-			g._gain(u.g, st, int(d["xp"]) * got * (50 if b.wooden else 100) / 100 / (1 if own else total))
+			Drill.gain(g, u.g, st, int(d["xp"]) * got * (50 if b.wooden else 100) / 100 / (1 if own else total))
 			if int(u.g[st]) > was:
 				out["notes"].append("%s: %s +%d" % [u.g["name"], DB.c()["stats"][st], int(u.g[st]) - was])
 		g.change(u.g, "pop", 0 if own else got * 2)
@@ -102,7 +102,7 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 	for i: int in here.size():
 		for j: int in range(i + 1, here.size()):
 			var same: bool = not own or (i < b.teams[0]["glads"].size()) == (j < b.teams[0]["glads"].size())
-			g.add_bond(here[i], here[j], 7 if same else (5 if g.pct(60) else -6))
+			Bonds.add(g, here[i], here[j], 7 if same else (5 if g.pct(60) else -6))
 	Fate.mark(g, "bout")
 	if not own:
 		Fate.fought(g, b, 0, false)
@@ -112,7 +112,7 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 	for i: int in dead:
 		var x: Dictionary = b.units[i].g
 		g.news("%s در «%s» جان داد." % [Glad.full_name(x), d["name"]])
-		g._remove(x, "dead")
+		Roster.remove(g, x, "dead")
 	return out
 
 

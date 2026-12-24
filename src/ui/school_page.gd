@@ -21,15 +21,15 @@ static func _raise(m: Main, id: String) -> Button:
 	var g: Game = App.game
 	var w: Dictionary = g.s["work"]
 	if w.get("id", "") == id:
-		return UI.button("%d روز زودتر: %d" % [w["days"], int(w["days"]) * int(Game.COST["build"])], func() -> void: m.did(g.finish_build(), "ساخته شد!"), "dark", 23, "gem")
-	if int(g.s["build"][id]) >= g.build_max(id):
+		return UI.button("%d روز زودتر: %d" % [w["days"], int(w["days"]) * int(Game.COST["build"])], func() -> void: m.did(Works.finish_build(g), "ساخته شد!"), "dark", 23, "gem")
+	if int(g.s["build"][id]) >= Works.build_max(g, id):
 		var full: Button = UI.button("کامل", func() -> void: pass, "dark", 23)
 		full.disabled = true
 		return full
-	var b: Button = UI.button(str(g.build_cost(id)), func() -> void:
-		if m.did(g.build(id), "بنّاها دست به کار شدند."):
+	var b: Button = UI.button(str(Works.build_cost(g, id)), func() -> void:
+		if m.did(Works.build(g, id), "بنّاها دست به کار شدند."):
 			App.sfx("purchase", -6.0), "green", 27, "coin")
-	b.disabled = not w.is_empty() or g.build_cost(id) > int(g.s["coins"])
+	b.disabled = not w.is_empty() or Works.build_cost(g, id) > int(g.s["coins"])
 	return b
 
 
@@ -59,7 +59,7 @@ static func _arena(m: Main, box: VBoxContainer) -> void:
 		if not open:
 			b = UI.button("سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 23, "lock")
 		box.add_child(Main.title("قدم بعدی", "در حال ساخت" if going else ""))
-		var next: Control = Card.banner(_pic(lv + 1), Venue.NAMES[lv], "%d روز مانده" % g.s["work"]["days"] if going else "%d روز ساخت" % g.build_days("arena"), 230)
+		var next: Control = Card.banner(_pic(lv + 1), Venue.NAMES[lv], "%d روز مانده" % g.s["work"]["days"] if going else "%d روز ساخت" % Works.build_days(g, "arena"), 230)
 		if not open:
 			next.modulate = Color(0.62, 0.58, 0.56)
 		box.add_child(next)
@@ -96,9 +96,9 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 		if lv < 5:
 			l.append([_gives(id, lv + 1)[0], "سطح بعد"])
 		var here: bool = w.get("id", "") == id
-		box.add_child(Card.asset({"pic": "res://assets/art/buildings/%s.webp" % id, "wash": WASH[id], "tag": d["name"], "state": "%d روز مانده" % w["days"] if here else "" if lv >= 5 else "%d روز" % g.build_days(id), "state_on": here,
+		box.add_child(Card.asset({"pic": "res://assets/art/buildings/%s.webp" % id, "wash": WASH[id], "tag": d["name"], "state": "%d روز مانده" % w["days"] if here else "" if lv >= 5 else "%d روز" % Works.build_days(g, id), "state_on": here,
 			"head": "سطح %d" % lv, "note": d["desc"], "bar": [lv, 5], "stats": l, "button": _raise(m, id)}))
-	box.add_child(UI.wrap("خرج غذای هر شب: %d سکه" % g.food_cost(), 21, UI.MUTED))
+	box.add_child(UI.wrap("خرج غذای هر شب: %d سکه" % Night.food_cost(g), 21, UI.MUTED))
 
 
 static func thanks(m: Main) -> void:
@@ -184,7 +184,7 @@ static func _trainers(m: Main, box: VBoxContainer) -> void:
 		c.add_child(f)
 		r.add_child(c)
 		var b: Button = UI.button("برود", func() -> void: m.ask("خداحافظی", "%s برای همیشه می‌رود." % x["name"], "برود", func() -> void:
-			g.dismiss_trainer(i)
+			Roster.dismiss_trainer(g, i)
 			m.refresh(), "red"), "dark", 20)
 		b.custom_minimum_size = Vector2(100, 60)
 		r.add_child(b)

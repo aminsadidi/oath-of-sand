@@ -42,15 +42,15 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 		for d: int in Game.DAYS:
 			_day(g, kind, r, row)
 			var pair: Array = g.my_pair()
-			if not g.is_played(pair) and g.can_field():
+			if not g.is_played(pair) and Field.can_field(g):
 				var me: int = pair.find(0)
-				var b: Battle = g.make_battle(pair)
+				var b: Battle = Field.make_battle(g, pair)
 				var pw: Array = [0.0, 0.0]
 				for u: Battle.Unit in b.units:
 					pw[u.side] += Glad.power(u.g)
 				row["gap"] += pw[me] / maxf(1.0, pw[1 - me])
 				b.run_all()
-				g.apply_battle(pair, b, g.verdict(b))
+				Field.apply_battle(g, pair, b, Field.verdict(g, b))
 				var v: Array = row["vs"][Tactic.versus(b.tac_first[me], b.tac_first[1 - me]) + 1]
 				v[1] += 1
 				v[0] += int(b.winner == me)
@@ -59,7 +59,7 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 				if kind.right(1).is_valid_int():
 					_camps(g)
 				row["tac"][b.tac_first[1 - me]] = int(row["tac"].get(b.tac_first[1 - me], 0)) + 1
-			g.end_day()
+			Night.end_day(g)
 			row["broke"] += int(int(g.s["coins"]) <= 0)
 			_check(g, seed_value)
 		var raw: PackedByteArray = var_to_bytes(g.to_save())
@@ -71,7 +71,7 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 		g.s["season_end"] = {}
 		g.s.erase("cup_won")
 		row.merge({"rank": e["rank"], "new": e["new"], "aim": e["aim"]["ok"], "cup": e["cup"], "coins": g.s["coins"], "gems": g.s["gems"], "fame": g.s["fame"], "team": g.s["glads"].size(), "dead": g.s["hall"].slice(0, maxi(0, g.s["hall"].size() - hall)).filter(func(h: Dictionary) -> bool: return h["why"] == "dead").size(),
-			"books": g.s["books"]["last"], "kb": raw.size() / 1024, "ms": (Time.get_ticks_msec() - t0) / Game.DAYS, "scroll": g.s["bag"]["scroll"], "vial": g.s["bag"]["vial"], "arena": Venue.mine(g),
+			"books": g.s["books"]["last"], "kb": raw.size() / 1024, "save": hash(raw), "ms": (Time.get_ticks_msec() - t0) / Game.DAYS, "scroll": g.s["bag"]["scroll"], "vial": g.s["bag"]["vial"], "arena": Venue.mine(g),
 			"power": g.s["glads"].map(func(x: Dictionary) -> int: return Glad.power(x)).max() if not g.s["glads"].is_empty() else 0, "mem": OS.get_static_memory_usage() / 1048576})
 		print("S ", JSON.stringify(row))
 
@@ -95,13 +95,13 @@ func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
 		for i: int in Road.at(g):
 			Road.take(g, lane, i)
 	if not g.s["event"].is_empty() and kind != "lazy":
-		g.choose_event(r.range_int(0, g.event_def()["choices"].size() - 1))
+		Event.choose(g, r.range_int(0, Event.def(g)["choices"].size() - 1))
 	if kind == "chaos":
 		_chaos(g, r)
 		return
 	for x: Dictionary in g.s["glads"].duplicate():
-		if g.promise_due(x):
-			g.free_glad(x)
+		if Roster.promise_due(g, x):
+			Roster.free_glad(g, x)
 	_hire(g)
 	if kind == "lazy":
 		g.auto_lineup()
@@ -119,15 +119,15 @@ func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
 		n += 1
 	if kind in ["payer", "clever"]:
 		for x: Dictionary in g.s["glads"]:
-			if Gift.room(x) > 0 and g.vow_cost(x) * 3 < int(g.s["gems"]):
-				g.vow(x)
+			if Gift.room(x) > 0 and Roster.vow_cost(g, x) * 3 < int(g.s["gems"]):
+				Roster.vow(g, x)
 	if kind == "payer":
 		for id: int in g.sent():
 			if int(g.glad(id)["energy"]) < 60:
 				Road.drink(g, g.glad(id))
 		for x: Dictionary in g.s["glads"]:
-			if not x["injury"].is_empty() and g.heal_cost(x) * 3 < int(g.s["gems"]):
-				g.heal_now(x)
+			if not x["injury"].is_empty() and Doctor.heal_cost(g, x) * 3 < int(g.s["gems"]):
+				Doctor.heal_now(g, x)
 	g.auto_lineup()
 	var pair: Array = g.my_pair()
 	if kind in ["clever", "payer"] or kind.right(1).is_valid_int():              # answers the habit of the rival, as the scout advises
@@ -148,28 +148,28 @@ func _hire(g: Game) -> void:
 			var o: Dictionary = g.s["market"][i]
 			if Trade.afford(g, o) and Trade.need(g, o["g"]) == 0 and (best < 0 or Glad.power(o["g"]) > Glad.power(g.s["market"][best]["g"])):
 				best = i
-		if best < 0 or g.buy_glad(best) != "":
+		if best < 0 or Trade.buy(g, best) != "":
 			return
 
 
 func _use(g: Game) -> void:
 	var keep: int = 40
 	for x: Dictionary in g.s["glads"]:
-		if not x["injury"].is_empty() and g.heal_cost(x) + keep < int(g.s["gems"]):
-			g.heal_now(x)
+		if not x["injury"].is_empty() and Doctor.heal_cost(g, x) + keep < int(g.s["gems"]):
+			Doctor.heal_now(g, x)
 	if not g.s["work"].is_empty() and int(g.s["work"]["days"]) * int(Game.COST["build"]) + keep < int(g.s["gems"]):
-		g.finish_build()
+		Works.finish_build(g)
 	for x: Dictionary in g.s["glads"]:
-		if Gift.room(x) > 0 and int(g.s["sday"]) >= 10 and g.vow_cost(x) + keep < int(g.s["gems"]):          # luck comes last
-			g.vow(x)
+		if Gift.room(x) > 0 and int(g.s["sday"]) >= 10 and Roster.vow_cost(g, x) + keep < int(g.s["gems"]):          # luck comes last
+			Roster.vow(g, x)
 	var n: int = 0
 	while n < 6 and int(g.s["gems"]) > keep + 60 and int(g.s["coins"]) > g.money(300):
 		n += 1
 		if n % 3 == 0:
-			g.refresh_market()
+			Trade.refresh(g)
 			_hire(g)
 		else:
-			g.refresh_shop()
+			Kit.refresh_shop(g)
 			_shop(g)
 
 
@@ -180,8 +180,8 @@ func _camps(g: Game) -> void:
 	for x: Dictionary in l.slice(0, 5):
 		if int(g.s["gems"]) < 40 or int(g.s["coins"]) < g.money(150) or Glad.overall(x) >= Glad.potential(x):
 			continue
-		if g.start_camp(x, Glad.STATS[int(g.s["day"]) % 4]) == "":
-			g.finish_camp(x)
+		if Drill.start_camp(g, x, Glad.STATS[int(g.s["day"]) % 4]) == "":
+			Drill.finish_camp(g, x)
 
 
 func _shop(g: Game) -> void:
@@ -191,32 +191,32 @@ func _shop(g: Game) -> void:
 			if Glad.power(x) < Glad.power(worst):
 				worst = x
 		if int(worst.get("sale", 0)) == 0:
-			g.list_for_sale(worst, Glad.value(worst))
-	if g.repair_cost() < int(g.s["coins"]) / 3:
-		g.repair_all()
+			Trade.list_for_sale(g, worst, Glad.value(worst))
+	if Kit.repair_cost(g) < int(g.s["coins"]) / 3:
+		Kit.repair_all(g)
 	for id: int in g.sent():
-		g.auto_equip(g.glad(id))
+		Kit.auto_equip(g, g.glad(id))
 	for it: Dictionary in g.s["shop"].duplicate():
 		var hole: bool = g.sent().any(func(id: int) -> bool:
 			var gear: Dictionary = g.glad(id)["gear"]
 			return not gear.has(Items.slot(it)) or Items.power(gear[Items.slot(it)]) * int(DB.item_def(gear[Items.slot(it)]["type"]).get("dmg", 100)) < Items.power(it) * int(DB.item_def(it["type"]).get("dmg", 100)) * 9 / 10)
 		if hole and Items.price(it) < int(g.s["coins"]) * (90 if Items.slot(it) == "weapon" else 45) / 100:
-			g.buy_item(it["id"])
+			Kit.buy_item(g, it["id"])
 			for id: int in g.sent():
-				g.auto_equip(g.glad(id))
+				Kit.auto_equip(g, g.glad(id))
 		elif hole and _rich and Exchange.direct(g, Items.price(it)) + 20 <= int(g.s["gems"]):
-			g.buy_item(it["id"], true)
+			Kit.buy_item(g, it["id"], true)
 			for id: int in g.sent():
-				g.auto_equip(g.glad(id))
+				Kit.auto_equip(g, g.glad(id))
 	for it: Dictionary in g.s["items"].duplicate():
 		if g.s["items"].size() > 6:
-			g.sell_item(it["id"])
+			Kit.sell_item(g, it["id"])
 	if Doctor.left(g) == 0 and int(g.s["coins"]) > g.money(250):
 		for i: int in [2, 1, 0]:
 			if Doctor.hire(g, i) == "":
 				break
 	if int(g.s["coins"]) > g.money(400):
-		g.build(["yard", "arena", "infirmary", "smithy", "kitchen", "barracks"][int(g.s["day"]) % 6])
+		Works.build(g, ["yard", "arena", "infirmary", "smithy", "kitchen", "barracks"][int(g.s["day"]) % 6])
 
 
 func _bout(g: Game, wild: bool) -> int:
@@ -238,7 +238,7 @@ func _bout(g: Game, wild: bool) -> int:
 				b.order(0, "yield")
 			else:
 				b.next_round()
-	Bout.apply(g, d, b, g.verdict(b))
+	Bout.apply(g, d, b, Field.verdict(g, b))
 	return 1
 
 
@@ -251,24 +251,24 @@ func _chaos(g: Game, r: Pcg32) -> void:
 				return
 		var x: Dictionary = Items.pick(r, g.s["glads"])
 		match r.range_int(0, 27):
-			0: g.buy_glad(r.range_int(0, maxi(0, g.s["market"].size() - 1))) if not g.s["market"].is_empty() else null
-			1: g.buy_item(Items.pick(r, g.s["shop"])["id"]) if not g.s["shop"].is_empty() else null
-			2: g.sell_item(Items.pick(r, g.s["items"])["id"]) if not g.s["items"].is_empty() else null
-			3: g.equip(x, Items.pick(r, g.s["items"])["id"]) if not g.s["items"].is_empty() else null
-			4: g.unequip(x, Items.pick(r, Glad.SLOTS))
-			5: g.auto_equip(x)
-			6: g.start_camp(x, Items.pick(r, Glad.STATS))
-			7: g.finish_camp(x)
-			8: g.heal_now(x)
-			9: g.give_bonus(x)
-			10: g.promise_freedom(x)
-			11: g.break_promise(x)
-			12: g.free_glad(x) if g.promise_due(x) else null
-			13: g.make_trainer(x) if g.can_be_trainer(x) == "" else null
-			14: g.list_for_sale(x, Glad.value(x) * r.range_int(40, 160) / 100)
-			15: g.build(Items.pick(r, g.s["build"].keys()))
-			16: g.finish_build()
-			17: g.repair_all()
+			0: Trade.buy(g, r.range_int(0, maxi(0, g.s["market"].size() - 1))) if not g.s["market"].is_empty() else null
+			1: Kit.buy_item(g, Items.pick(r, g.s["shop"])["id"]) if not g.s["shop"].is_empty() else null
+			2: Kit.sell_item(g, Items.pick(r, g.s["items"])["id"]) if not g.s["items"].is_empty() else null
+			3: Kit.equip(g, x, Items.pick(r, g.s["items"])["id"]) if not g.s["items"].is_empty() else null
+			4: Kit.unequip(g, x, Items.pick(r, Glad.SLOTS))
+			5: Kit.auto_equip(g, x)
+			6: Drill.start_camp(g, x, Items.pick(r, Glad.STATS))
+			7: Drill.finish_camp(g, x)
+			8: Doctor.heal_now(g, x)
+			9: Roster.give_bonus(g, x)
+			10: Roster.promise_freedom(g, x)
+			11: Roster.break_promise(g, x)
+			12: Roster.free_glad(g, x) if Roster.promise_due(g, x) else null
+			13: Roster.make_trainer(g, x) if Roster.can_be_trainer(g, x) == "" else null
+			14: Trade.list_for_sale(g, x, Glad.value(x) * r.range_int(40, 160) / 100)
+			15: Works.build(g, Items.pick(r, g.s["build"].keys()))
+			16: Works.finish_build(g)
+			17: Kit.repair_all(g)
 			18: g.s["tac"] = Items.pick(r, Tactic.RING)
 			19: g.place(r.range_int(0, maxi(0, g.s["lineup"].size() - 1)), Items.pick(r, [0, x["id"]]))
 			20: Doctor.hire(g, r.range_int(0, 2))
@@ -276,7 +276,7 @@ func _chaos(g: Game, r: Pcg32) -> void:
 			22: _bout(g, true)
 			23: x["train"] = Items.pick(r, Glad.STATS + ["rest"])
 			24: x["taper"] = r.range_int(0, 1) == 1
-			25: g.give_up() if r.range_int(1, 12) == 1 else null
+			25: Field.give_up(g) if r.range_int(1, 12) == 1 else null
 			26:
 				if not Shady.now(g).is_empty():
 					Shady.buy(g, r.range_int(0, 3))

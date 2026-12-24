@@ -233,7 +233,7 @@ static func neighbours(g: Game) -> Array:
 	var out: Array = []
 	for i: int in l.size():
 		var b: Dictionary = l[i]
-		var t: Dictionary = g._team(b["id"], b["name"], squad(g, b, 9 - i))
+		var t: Dictionary = Season._team(g, b["id"], b["name"], squad(g, b, 9 - i))
 		b.erase("glads")
 		b["coins"] = maxi(int(b["coins"]) / 2, g.money(60 + wit(home, b) * 4))
 		out.append(t)

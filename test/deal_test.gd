@@ -17,7 +17,7 @@ func test_forbidden_gear_is_laid_down_and_given_back() -> void:
 	assert_str(Patron.wrong(g, Patron.now(g))).is_not_empty()
 	Patron.lay_down(g)
 	assert_str(Patron.wrong(g, Patron.now(g))).is_empty()
-	var b: Battle = g.make_battle(g.my_pair())
+	var b: Battle = Field.make_battle(g, g.my_pair())
 	b.run_all()
 	Patron.judge(g, b, g.my_pair().find(0))
 	assert_bool(Patron.now(g)["kept"]).is_true()
@@ -48,7 +48,7 @@ func test_offers_have_no_pattern_and_the_market_opens_once_a_season() -> void:
 			bets.append(int(g.s["day"]))
 		if not Shady.now(g).is_empty():
 			nights[g.s["season"]] = nights.get(g.s["season"], 0) + 1
-		g.end_day()
+		Night.end_day(g)
 	assert_int(bets.size()).is_between(2, 20)
 	assert_array(nights.values()).is_equal([1, 1, 1])
 

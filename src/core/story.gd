@@ -56,7 +56,7 @@ static func friends(g: Game) -> Array:
 	var gl: Array = g.s["glads"]
 	for i: int in gl.size():
 		for j: int in range(i + 1, gl.size()):
-			if g.bond(gl[i]["id"], gl[j]["id"]) >= 50:
+			if Bonds.of(g, gl[i]["id"], gl[j]["id"]) >= 50:
 				return [gl[i], gl[j]]
 	return []
 
@@ -153,7 +153,7 @@ static func price_tags(g: Game, i: int) -> Array:
 	var ev: Dictionary = g.s["event"]
 	var l: Array = []
 	var stat: Dictionary = {"loyalty": "وفاداری", "morale": "روحیه", "energy": "انرژی", "pop": "محبوبیت"}
-	for f: Array in g.event_def()["choices"][i]["fx"]:
+	for f: Array in Event.def(g)["choices"][i]["fx"]:
 		var p: PackedStringArray = str(f[0]).split("_")
 		var who: String = "" if p.size() < 2 or p[1] in ["all", "pair"] else str(g.glad(ev.get(p[1], 0)).get("name", ""))
 		var v: int = int(f[1]) if f.size() > 1 and not (f[1] is String) else 0

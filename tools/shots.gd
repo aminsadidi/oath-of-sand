@@ -49,17 +49,17 @@ func _school() -> Game:
 			Quest.claim(g, x["n"])
 		for i: int in g.s["shop"].size():
 			if i < g.s["shop"].size() and Items.price(g.s["shop"][i]) < int(g.s["coins"]) - 60:
-				g.buy_item(g.s["shop"][i]["id"])
+				Kit.buy_item(g, g.s["shop"][i]["id"])
 		for x: Dictionary in g.s["glads"]:
-			g.auto_equip(x)
+			Kit.auto_equip(g, x)
 			x["train"] = "str" if int(x["energy"]) > 60 else "rest"
 		if d == 5:
-			g.build("arena")
-			g.build("yard")
+			Works.build(g, "arena")
+			Works.build(g, "yard")
 		if not g.s["event"].is_empty():
-			g.choose_event(0)
+			Event.choose(g, 0)
 		g.auto_lineup()
-		g.end_day()
+		Night.end_day(g)
 	for k: String in ["season_end", "event"]:
 		g.s[k] = {}
 	for k: String in ["opening", "lv_new", "cup_won"]:
@@ -177,11 +177,11 @@ func _run(k: int) -> void:
 			await _shot("33_fight", 6.0)
 			s.queue_free()
 			_m._frame.visible = true
-			var b: Battle = g.make_battle(pair)
+			var b: Battle = Field.make_battle(g, pair)
 			var kept: Dictionary = Coach.keep(b)
 			b.run_all()
 			g.s.erase("live")
-			var out: Dictionary = g.apply_battle(pair, b, [])
+			var out: Dictionary = Field.apply_battle(g, pair, b, [])
 			HomePage._result(_m, b, pair.find(0), [], out, false, kept)
 			await _long("34_result", 2)
 			CoachPage.open(_m, kept, b, pair.find(0))
@@ -189,7 +189,7 @@ func _run(k: int) -> void:
 			_m.close_all()
 			_m.go("home")
 			await _shot("36_home_after")
-			g.end_day()
+			Night.end_day(g)
 			HomePage._end(_m)
 			await _shot("37_night", 3.0)
 	get_tree().quit()

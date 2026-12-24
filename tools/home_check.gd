@@ -14,8 +14,8 @@ func _ready() -> void:
 		var worst: int = 0
 		for k: int in int(a[1]):
 			for p: Array in g.today().duplicate():
-				g.play_pair(p)
-			g.end_day()
+				Field.play_pair(g, p)
+			Night.end_day(g)
 			g.s["real"] = Clock.today()
 			g.s["free_day"] = 0
 			g.s["bought"] = {}

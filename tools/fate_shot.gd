@@ -11,7 +11,7 @@ func _ready() -> void:
 	var m: Main = Main.new()
 	add_child(m)
 	await get_tree().create_timer(0.6).timeout
-	var b: Battle = g.make_battle(g.my_pair())
+	var b: Battle = Field.make_battle(g, g.my_pair())
 	var me: int = maxi(0, g.my_pair().find(0))
 	var s: BattleScreen = BattleScreen.open(b, me, 5)
 	m._frame.visible = false
@@ -28,7 +28,7 @@ func _ready() -> void:
 	var x: Dictionary = l[0].g
 	for o: Dictionary in g.s["glads"]:
 		if o != x:
-			g.add_bond(x, o, 90)
+			Bonds.add(g, x, o, 90)
 			break
 	s.reveal(l, l.map(func(u: Battle.Unit) -> int: return u.i))
 	for t: Array in [[0.45, "f1"], [2.0, "f2"]]:

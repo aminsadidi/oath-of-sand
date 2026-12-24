@@ -16,11 +16,11 @@ func _run(out: String, league: int, at: PackedFloat64Array) -> void:
 		var sim: GDScript = load("res://tools/season_sim.gd")
 		for d: int in int(OS.get_environment("DAYS")):
 			sim.call("play", g)
-			g.end_day()
+			Night.end_day(g)
 		sim.call("play", g)
 	var watching: bool = OS.get_cmdline_user_args().size() > 3
 	var pair: Array = g.today()[1] if watching else g.my_pair()
-	var b: Battle = g.make_battle(pair)
+	var b: Battle = Field.make_battle(g, pair)
 	if OS.has_environment("SKY"):
 		b.sky = OS.get_environment("SKY")
 		b._hour = 21 if b.sky == "night" else 12

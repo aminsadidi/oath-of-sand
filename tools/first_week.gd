@@ -11,9 +11,9 @@ func _init() -> void:
 		for d: int in Game.DAYS * 2:
 			var pair: Array = g.my_pair()
 			sim.call("play", g)
-			g.play_pair(pair)
+			Field.play_pair(g, pair)
 			if g.s["played"].any(func(r: Dictionary) -> bool: return r["pair"] == pair and pair[r["winner"]] == 0):
 				w[d] += 1
-			g.end_day()
+			Night.end_day(g)
 	print(Array(w).map(func(v: int) -> int: return v * 100 / int(a[0])))
 	quit()

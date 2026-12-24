@@ -23,7 +23,7 @@ func _run() -> void:
 	App.game = g
 	for d: int in 9:
 		g.s["event"] = {}
-		g.end_day()
+		Night.end_day(g)
 	g.s["fame"] = 70
 	Renown.check(g)
 	g.s.erase("lv_new")
@@ -31,7 +31,7 @@ func _run() -> void:
 	g.s["coins"] = 900
 	Fate.mark(g, "buy")
 	g.s["build"]["yard"] = 2
-	g.hurt(g.s["glads"][1], 4)
+	Doctor.hurt(g, g.s["glads"][1], 4)
 	_m = Main.new()
 	add_child(_m)
 	_m.enter()
@@ -44,7 +44,7 @@ func _run() -> void:
 	await _shot("3_doctors")
 	_m.close_all()
 	Doctor.hire(g, 0)
-	g.build("arena")
+	Works.build(g, "arena")
 	_m.sub["school"] = 2
 	_m.go("school")
 	await _shot("3_staff")

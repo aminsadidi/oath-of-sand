@@ -48,3 +48,19 @@ static func saves(g: Game) -> int:
 static func night(g: Game) -> void:
 	if left(g) == 1:
 		g.log_day("medicine", "قرارداد %s تمام شد." % LIST[int(g.s["doctor"]["grade"])]["name"])
+
+
+static func hurt(g: Game, x: Dictionary, days: int) -> void:
+	days = maxi(1, days - int(g.s["build"]["infirmary"]) / 2)
+	x["injury"] = {"part": Items.pick(g.rng, DB.c()["injuries"].keys()), "days": days}
+
+
+static func heal_cost(g: Game, x: Dictionary) -> int:
+	return int(x["injury"].get("days", 0)) * int(Game.COST["heal"])
+
+
+static func heal_now(g: Game, x: Dictionary) -> String:
+	if not g.pay_gems(heal_cost(g, x)):
+		return Game.POOR
+	x["injury"] = {}
+	return ""

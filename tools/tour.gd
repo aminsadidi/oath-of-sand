@@ -29,7 +29,7 @@ func _run(sd: int, days: int) -> void:
 	var sim: GDScript = load("res://tools/season_sim.gd")
 	for d: int in days:
 		sim.call("play", g)
-		g.end_day()
+		Night.end_day(g)
 		g.s["season_end"] = {}
 	_m.enter()
 	await _shot("1_home")

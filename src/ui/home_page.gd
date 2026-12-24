@@ -307,7 +307,7 @@ static func beat(m: Main) -> void:
 				m.toast("یک دقیقه تا نبرد! همین‌جا بمان.")
 		"open":
 			m.close_all()
-			if g.can_field():
+			if Field.can_field(g):
 				_open(m, g.my_pair(), false)
 			else:
 				_alone(m)
@@ -319,7 +319,7 @@ static func beat(m: Main) -> void:
 static func _alone(m: Main) -> void:
 	var g: Game = App.game
 	var pair: Array = g.my_pair()
-	var out: Dictionary = g.play_pair(pair)
+	var out: Dictionary = Field.play_pair(g, pair)
 	out["foe"] = g.party(pair[1 - pair.find(0)])["name"]
 	g.s["away"] = {"win": out["win"], "coins": out["coins"], "notes": out["notes"], "foe": out["foe"], "forfeit": out.get("forfeit", false)}
 	App.save()
@@ -444,7 +444,7 @@ static func _event(m: Main) -> void:
 	var g: Game = App.game
 	if g.s["event"].is_empty():
 		return
-	var e: Dictionary = g.event_def()
+	var e: Dictionary = Event.def(g)
 	var c: VBoxContainer = m.pop(e["title"], m.refresh)
 	var pic: String = "res://assets/art/events/%s.webp" % e.get("art", "")
 	if ResourceLoader.exists(pic):
@@ -472,7 +472,7 @@ static func _event(m: Main) -> void:
 				who.add_child(_who(UI.portrait({"face": "@" + k, "name": "؟"}, 170, UI.GOLD), GUESTS[k][0]))
 		if who.get_child_count() > 0:
 			c.add_child(who)
-	c.add_child(UI.wrap(g.event_text(e["text"]), 25))
+	c.add_child(UI.wrap(Event.text(g, e["text"]), 25))
 	var why: String = Story.stake(g, e)
 	if why != "":
 		var wp: PanelContainer = UI.plate("panel_red", 12)
@@ -484,9 +484,9 @@ static func _event(m: Main) -> void:
 		wp.add_child(wr)
 		c.add_child(wp)
 	for i: int in e["choices"].size():
-		var cost: int = g.event_cost(i)
-		var b: Button = UI.button(g.event_text(e["choices"][i]["t"]), func() -> void:
-			var lines: Array = g.choose_event(i)
+		var cost: int = Event.cost(g, i)
+		var b: Button = UI.button(Event.text(g, e["choices"][i]["t"]), func() -> void:
+			var lines: Array = Event.choose(g, i)
 			App.save()
 			m.close_all()
 			var d: VBoxContainer = m.pop(e["title"], m.refresh)
@@ -494,7 +494,7 @@ static func _event(m: Main) -> void:
 				d.add_child(UI.wrap(lines[k], 25 if k == 0 else 22, UI.SAND if k == 0 else UI.GOLD))
 			d.add_child(UI.button("ادامه", m.close, "gold")), "dark", 25)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = cost > int(g.s["coins"]) or g.too_late(i)
+		b.disabled = cost > int(g.s["coins"]) or Event.too_late(g, i)
 		var cell: VBoxContainer = UI.col(4)
 		cell.add_child(b)
 		var f: HFlowContainer = HFlowContainer.new()
@@ -573,7 +573,7 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	c.add_child(r)
 	p.set_meta("faces", [r.get_child(0).get_meta("faces"), r.get_child(2).get_meta("faces")])
 	var last: HBoxContainer = UI.row(10)
-	if g.can_field():
+	if Field.can_field(g):
 		var free: bool = Clock.is_free(g)
 		if free:
 			c.add_child(UI.wrap("نبرد امروز هر وقت آماده بودی شروع می‌شود. از فردا هر نبرد ساعت خودش را دارد.", 21, UI.MUTED))
@@ -589,8 +589,8 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	else:
 		c.add_child(UI.wrap("هیچ‌کس سرپا نیست که بجنگد.", 23, UI.RED.lightened(0.3)))
 	var out: Button = UI.button("انصراف", func() -> void: _quit(m), "dark", 21)
-	out.custom_minimum_size = Vector2(128, 96 if g.can_field() else 62)
-	last.add_child(out if g.can_field() else UI.grow(out))
+	out.custom_minimum_size = Vector2(128, 96 if Field.can_field(g) else 62)
+	last.add_child(out if Field.can_field(g) else UI.grow(out))
 	c.add_child(last)
 
 
@@ -614,8 +614,8 @@ static func _grudge(g: Game, x: Dictionary) -> Control:
 static func _quit(m: Main) -> void:
 	var g: Game = App.game
 	var last: String = "\nاین سومین انصراف فصل است: آخر فصل حتماً سقوط می‌کنی!" if int(g.s.get("quits", 0)) == 2 else "\nسه انصراف در یک فصل یعنی سقوط."
-	m.ask("به میدان نروی؟", "کسی زخمی نمی‌شود، ولی این باخت حساب می‌شود و:\n• شهرت مدرسه ۱۴ تا می‌افتد\n• روحیه‌ی همه ۱۴ و وفاداری همه ۷ تا کم می‌شود\n• محبوبیت همه ۴ تا کم می‌شود\n• %d سکه جریمه می‌دهی\n• تا سه روز مردم هو می‌کنند%s" % [g.quit_fine(), last], "انصراف می‌دهم", func() -> void:
-		g.give_up()
+	m.ask("به میدان نروی؟", "کسی زخمی نمی‌شود، ولی این باخت حساب می‌شود و:\n• شهرت مدرسه ۱۴ تا می‌افتد\n• روحیه‌ی همه ۱۴ و وفاداری همه ۷ تا کم می‌شود\n• محبوبیت همه ۴ تا کم می‌شود\n• %d سکه جریمه می‌دهی\n• تا سه روز مردم هو می‌کنند%s" % [Field.quit_fine(g), last], "انصراف می‌دهم", func() -> void:
+		Field.give_up(g)
 		App.save()
 		m.refresh(), "red")
 
@@ -869,7 +869,7 @@ static func resume(m: Main) -> void:
 	var again: Callable
 	if l.has("pair"):
 		var pair: Array = l["pair"]
-		if g.my_pair() != pair or g.is_played(pair) or not g.can_field():
+		if g.my_pair() != pair or g.is_played(pair) or not Field.can_field(g):
 			g.s.erase("live")
 			return
 		again = func() -> void: _open(m, pair, false)
@@ -897,7 +897,7 @@ static func _open(m: Main, pair: Array, watching: bool) -> void:
 	if not watching:
 		g.s["live"] = {"pair": pair.duplicate()}
 		App.save()
-	var b: Battle = g.make_battle(pair)
+	var b: Battle = Field.make_battle(g, pair)
 	var kept: Dictionary = {} if watching else Coach.keep(b)
 	var me: int = maxi(0, pair.find(0))
 	var v: Dictionary = Venue.of(g, pair)
@@ -906,7 +906,7 @@ static func _open(m: Main, pair: Array, watching: bool) -> void:
 	_play(m, b, me, watching, v, func(dead: Array) -> Callable:
 		if not watching:
 			g.s.erase("live")
-		var out: Dictionary = g.apply_battle(pair, b, dead)
+		var out: Dictionary = Field.apply_battle(g, pair, b, dead)
 		return func() -> void:
 			if watching:
 				m.refresh()
@@ -921,9 +921,9 @@ static func _play(m: Main, b: Battle, me: int, watching: bool, place: Dictionary
 	var g: Game = App.game
 	var s: BattleScreen = BattleScreen.open(b, me, int(g.s["league"]), watching, place)
 	s.closed.connect(func(_r: Dictionary) -> void:
-		var fallen: Array = [] if watching else b.units.filter(func(u: Battle.Unit) -> bool: return int(b.teams[u.side]["id"]) == Game.ME and g.death_risk(b, u) > 0)
+		var fallen: Array = [] if watching else b.units.filter(func(u: Battle.Unit) -> bool: return int(b.teams[u.side]["id"]) == Game.ME and Field.death_risk(g, b, u) > 0)
 		var mercy: Dictionary = {} if fallen.is_empty() else await s.vote(g, fallen)
-		var dead: Array = g.verdict(b, mercy)
+		var dead: Array = Field.verdict(g, b, mercy)
 		var lost: Array = fallen.filter(func(u: Battle.Unit) -> bool: return u.i in dead).map(func(u: Battle.Unit) -> Dictionary: return _memory(g, u.g))
 		var after: Callable = done.call(dead)
 		App.save()                          # written before anybody sees it: fate cannot be switched off
@@ -940,8 +940,8 @@ static func _memory(g: Game, x: Dictionary) -> Dictionary:
 	var friend: String = ""
 	var most: int = 49
 	for o: Dictionary in g.s["glads"]:
-		if o != x and g.bond(x["id"], o["id"]) > most:
-			most = g.bond(x["id"], o["id"])
+		if o != x and Bonds.of(g, x["id"], o["id"]) > most:
+			most = Bonds.of(g, x["id"], o["id"])
 			friend = o["name"]
 	return {"g": x.duplicate(true), "friend": friend}
 
@@ -975,9 +975,9 @@ static func _farewell(m: Main, lost: Array, after: Callable) -> void:
 	for t: String in ["%d برد" % x["wins"], "%d حریف زمین‌خورده" % x["kills"], "%d جای زخم" % x["scars"]]:
 		f.add_child(UI.chip(t, UI.PANEL_2, UI.SAND, 21))
 	box.add_child(f)
-	var cost: int = g.funeral_cost()
+	var cost: int = Roster.funeral_cost(g)
 	var big: Button = UI.button("آتش بزرگ و سکوت همه‌ی مدرسه: %d" % cost, func() -> void:
-		g.funeral(x)
+		Roster.funeral(g, x)
 		App.save()
 		App.sfx("horn", -8.0, 0.8)
 		m.close()
@@ -1112,9 +1112,9 @@ static func _end(m: Main) -> void:
 		for p: Array in g.today().duplicate():
 			if not (0 in p) and not g.is_played(p):
 				await m.get_tree().process_frame
-				g.play_pair(p)
+				Field.play_pair(g, p)
 		await m.get_tree().process_frame
-		g.end_day()
+		Night.end_day(g)
 		g.s["real"] = int(g.s.get("real", Clock.today())) + 1
 	dark.queue_free()
 	m.remove_meta("night")

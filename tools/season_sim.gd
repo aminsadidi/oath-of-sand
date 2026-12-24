@@ -23,7 +23,7 @@ func _init() -> void:
 		var g: Game = Game.start("x", 0, 0, int(a[2]) + p)
 		for d: int in seasons * Game.DAYS:
 			play(g)
-			g.end_day()
+			Night.end_day(g)
 			if real.size() <= p and g.s["glads"].any(func(x: Dictionary) -> bool: return x["gear"].has("weapon") and not Items.is_pit(x["gear"]["weapon"])):
 				real.append(d + 1)
 			broke += 1 if int(g.s["coins"]) == 0 else 0
@@ -52,43 +52,43 @@ static func play(g: Game) -> void:
 			if not Quest.claim(g, x["n"]).is_empty():
 				PAID[g.s["season"]] = PAID.get(g.s["season"], 0) + int(x["coins"])
 	if not g.s["event"].is_empty():
-		g.choose_event(g.rng.range_int(0, 1))
+		Event.choose(g, g.rng.range_int(0, 1))
 	for x: Dictionary in g.s["glads"].duplicate():
-		if g.promise_due(x):
-			g.free_glad(x)
+		if Roster.promise_due(g, x):
+			Roster.free_glad(g, x)
 	while g.s["glads"].size() < mini(6, g.capacity()) and not g.s["market"].is_empty():
 		var bi: int = -1
 		for i: int in g.s["market"].size():
 			if Trade.afford(g, g.s["market"][i]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (bi < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][bi]["g"])):
 				bi = i
-		if bi < 0 or g.buy_glad(bi) != "":
+		if bi < 0 or Trade.buy(g, bi) != "":
 			break
 	var worst: Dictionary = g.s["glads"][0]
 	for x: Dictionary in g.s["glads"]:
 		if Glad.power(x) < Glad.power(worst):
 			worst = x
 	if g.s["glads"].size() >= 6 and int(worst.get("sale", 0)) == 0:
-		g.list_for_sale(worst, Glad.value(worst))
-	if g.repair_cost() < int(g.s["coins"]) / 3:
-		g.repair_all()
+		Trade.list_for_sale(g, worst, Glad.value(worst))
+	if Kit.repair_cost(g) < int(g.s["coins"]) / 3:
+		Kit.repair_all(g)
 	for id: int in g.sent():
-		g.auto_equip(g.glad(id))
+		Kit.auto_equip(g, g.glad(id))
 	for it: Dictionary in g.s["shop"].duplicate():
 		var holes: Array = g.sent().filter(func(id: int) -> bool: return Items.power(g.glad(id)["gear"].get(Items.slot(it), {"pow": 0})) * int(DB.item_def(g.glad(id)["gear"][Items.slot(it)]["type"]).get("dmg", 100)) < Items.power(it) * int(DB.item_def(it["type"]).get("dmg", 100)) * 9 / 10 if g.glad(id)["gear"].has(Items.slot(it)) else true)
 		if not holes.is_empty() and Items.price(it) < int(g.s["coins"]) * (90 if Items.slot(it) == "weapon" else 45) / 100:
-			g.buy_item(it["id"])
+			Kit.buy_item(g, it["id"])
 			g.fix_lineup()
 			for id: int in g.sent():
-				g.auto_equip(g.glad(id))
+				Kit.auto_equip(g, g.glad(id))
 	for it: Dictionary in g.s["items"].duplicate():
 		if g.s["items"].size() > 6:
-			g.sell_item(it["id"])
+			Kit.sell_item(g, it["id"])
 	if Doctor.left(g) == 0 and int(g.s["coins"]) > 250:
 		for i: int in [2, 1, 0]:
 			if Doctor.hire(g, i) == "":
 				break
 	if int(g.s["coins"]) > 500:
-		g.build(["yard", "arena", "infirmary", "smithy", "kitchen"][int(g.s["day"]) % 5])
+		Works.build(g, ["yard", "arena", "infirmary", "smithy", "kitchen"][int(g.s["day"]) % 5])
 	var i: int = 0
 	for x: Dictionary in g.s["glads"]:
 		x["train"] = Glad.STATS[(i + int(g.s["day"])) % 4] if int(x["energy"]) > 45 else "rest"
@@ -128,7 +128,7 @@ static func bout(g: Game) -> void:
 				b.order(0, "yield")
 			else:
 				b.next_round()
-	var dead: Array = g.verdict(b)
+	var dead: Array = Field.verdict(g, b)
 	var r: Dictionary = Bout.apply(g, d, b, dead)
 	var k: Array = BOUTS.get(d["id"], [0, 0, 0, 0])
 	BOUTS[d["id"]] = [k[0] + 1, k[1] + int(r["win"]), k[2] + int(r["cleared"]), k[3] + dead.size()]

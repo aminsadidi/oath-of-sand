@@ -13,7 +13,7 @@ func _ready() -> void:
 	g.s["sday"] = 8
 	g.s["coins"] = 700
 	g.s["teams"][0]["pts"] = 60
-	g.trophy("league", 9)
+	Season.trophy(g, "league", 9)
 	var m: Main = Main.new()
 	add_child(m)
 	m.enter()
@@ -25,7 +25,7 @@ func _ready() -> void:
 		await _shot(out, id)
 		m.close_all()
 	g.s["event"] = {"id": "fix_title", "star": ids[0], "rand": ids[1], "rand2": ids[2]}
-	g.choose_event(0)
+	Event.choose(g, 0)
 	m.go("home")
 	await _shot(out, "deal")
 	m.sub["league"] = 3
@@ -38,7 +38,7 @@ func _ready() -> void:
 	m.close_all()
 	App.game = Game.start("لودوس شیر", 7, 2, 33)
 	for d: int in 7:
-		App.game.end_day()
+		Night.end_day(App.game)
 	m.sub["league"] = 0
 	m.go("league")
 	await _shot(out, "table")

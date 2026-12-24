@@ -12,9 +12,9 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	r.add_child(UI.grow(UI.button("بهترین وسایل برای همه", func() -> void:
 		var n: int = 0
 		for x: Dictionary in g.s["glads"]:
-			n += g.auto_equip(x)
+			n += Kit.auto_equip(g, x)
 		m.did("", "%d وسیله پوشیده شد." % n if n > 0 else "وسیله‌ی بهتری در انبار نیست."), "dark", 21)))
-	r.add_child(UI.grow(UI.button("تمرین همه، هر نفر %d سکه" % g.train_cost(), func() -> void:
+	r.add_child(UI.grow(UI.button("تمرین همه، هر نفر %d سکه" % Drill.train_cost(g), func() -> void:
 		for x: Dictionary in g.s["glads"]:
 			if int(x["camp"]) == 0 and x["train"] == "rest" and int(x["energy"]) >= 45:
 				x["train"] = _weakest(x)
@@ -111,7 +111,7 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 		ic.append("dummy")
 	if int(x.get("away", 0)) > int(g.s["day"]):
 		ic.append("flag")
-	if g.promise_due(x):
+	if Roster.promise_due(g, x):
 		ic.append("laurel")
 	for id: String in ic:
 		marks.add_child(UI.icon(id, 46))
@@ -290,7 +290,7 @@ static func _choose(m: Main, x: Dictionary, slot: String, redraw: Callable) -> v
 	var b: VBoxContainer = m.pop("%s برای %s" % [DB.c()["slots"][slot], x["name"]], redraw)
 	if x["gear"].has(slot):
 		b.add_child(MarketPage.item_card(x["gear"][slot], UI.button("دربیاور", func() -> void:
-			g.unequip(x, slot)
+			Kit.unequip(g, x, slot)
 			App.sfx("select", -6.0)
 			m.close(), "dark", 21)))
 	var l: Array = g.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot)
@@ -299,7 +299,7 @@ static func _choose(m: Main, x: Dictionary, slot: String, redraw: Callable) -> v
 	for it: Dictionary in l:
 		var by: int = Items.power(it) - worn
 		b.add_child(MarketPage.item_card(it, UI.button("بپوشد" if slot != "weapon" and slot != "off" else "بگیرد", func() -> void:
-			var no: String = g.equip(x, it["id"])
+			var no: String = Kit.equip(g, x, it["id"])
 			if no != "":
 				m.toast(no, true)
 				return
@@ -352,9 +352,9 @@ static func _soul(box: VBoxContainer, x: Dictionary, foreign: bool) -> void:
 	var g: Game = App.game
 	var s: String = "آرزو: %s، وفاداری %d، محبوبیت %d، جای زخم %d" % [c["wishes"][x["wish"]], x["loyalty"], x["pop"], x["scars"]]
 	for o: Dictionary in g.s["glads"]:
-		var v: int = g.bond(x["id"], o["id"])
+		var v: int = Bonds.of(g, x["id"], o["id"])
 		if o != x and absi(v) >= 20:
-			s += "\n%s: %s (%d)" % [o["name"], Game.bond_name(v), v]
+			s += "\n%s: %s (%d)" % [o["name"], Bonds.title(v), v]
 	_note(box, "دلش", s, UI.SAND)
 
 
@@ -377,16 +377,16 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 			App.save()
 			redraw.call()
 	if not x["injury"].is_empty():
-		box.add_child(UI.button("درمان فوری، %d روز زودتر: %d" % [x["injury"]["days"], g.heal_cost(x)], func() -> void: act.call(g.heal_now(x), "دیگر دردی ندارد."), "gold", 24, "gem"))
+		box.add_child(UI.button("درمان فوری، %d روز زودتر: %d" % [x["injury"]["days"], Doctor.heal_cost(g, x)], func() -> void: act.call(Doctor.heal_now(g, x), "دیگر دردی ندارد."), "gold", 24, "gem"))
 	if int(g.s["bag"]["vial"]) > 0 and int(x["energy"]) < 95 and int(x.get("drank", 0)) != int(g.s["day"]):
 		box.add_child(UI.button("شیشه‌ی نیرو: +%d انرژی (%d داری)" % [Road.DRINK, g.s["bag"]["vial"]], func() -> void: act.call(Road.drink(g, x), "%s جان گرفت." % x["name"]), "green", 23, "vial"))
 	if int(x["camp"]) > 0:
 		box.add_child(UI.wrap("در تمرین فشرده است. %d روز مانده." % x["camp"], 23, UI.GOLD, UI.BOLD))
-		box.add_child(UI.button("همین حالا تمام شود، %d روز زودتر: %d" % [x["camp"], Game.COST["camp"]], func() -> void: act.call(g.finish_camp(x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
+		box.add_child(UI.button("همین حالا تمام شود، %d روز زودتر: %d" % [x["camp"], Game.COST["camp"]], func() -> void: act.call(Drill.finish_camp(g, x), "از تمرین فشرده برگشت."), "dark", 23, "gem"))
 	elif g.busy(x) != "":
 		box.add_child(UI.wrap("در مدرسه نیست. %d روز دیگر برمی‌گردد." % (int(x["away"]) - int(g.s["day"])), 23, UI.GOLD, UI.BOLD))
 	else:
-		box.add_child(UI.label("تمرین هر شب، %d سکه" % g.train_cost(), 25, UI.GOLD, UI.TITLE))
+		box.add_child(UI.label("تمرین هر شب، %d سکه" % Drill.train_cost(g), 25, UI.GOLD, UI.TITLE))
 		var r: HBoxContainer = UI.row(6)
 		for st: String in Glad.STATS + ["rest"]:
 			var b: Button = UI.button("استراحت" if st == "rest" else DB.c()["stats"][st], func() -> void:
@@ -397,10 +397,10 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 		box.add_child(r)
 		_form(m, box, x, redraw)
 		box.add_child(UI.label("تمرین فشرده", 25, UI.GOLD, UI.TITLE))
-		box.add_child(UI.wrap("دو روز، سه برابر رشد، %d سکه. خطر مصدومیت %d٪ است." % [g.money(20), g.camp_risk(x)], 20, UI.MUTED))
+		box.add_child(UI.wrap("دو روز، سه برابر رشد، %d سکه. خطر مصدومیت %d٪ است." % [g.money(20), Drill.camp_risk(g, x)], 20, UI.MUTED))
 		var r2: HBoxContainer = UI.row(6)
 		for st: String in Glad.STATS:
-			var b: Button = UI.button(DB.c()["stats"][st], func() -> void: act.call(g.start_camp(x, st), "رفت اردو."), "dark", 20)
+			var b: Button = UI.button(DB.c()["stats"][st], func() -> void: act.call(Drill.start_camp(g, x, st), "رفت اردو."), "dark", 20)
 			b.custom_minimum_size.y = 62
 			r2.add_child(UI.grow(b))
 		box.add_child(r2)
@@ -418,29 +418,29 @@ static func _deeds(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable)
 			redraw.call()
 	box.add_child(price(x))
 	var q: HBoxContainer = UI.row(8)
-	q.add_child(UI.grow(UI.button("پاداش: %d سکه" % g.money(30), func() -> void: act.call(g.give_bonus(x), "%s خوشحال شد." % x["name"]), "dark", 20)))
-	if g.promise_due(x):
+	q.add_child(UI.grow(UI.button("پاداش: %d سکه" % g.money(30), func() -> void: act.call(Roster.give_bonus(g, x), "%s خوشحال شد." % x["name"]), "dark", 20)))
+	if Roster.promise_due(g, x):
 		q.add_child(UI.grow(UI.button("آزادش کن", func() -> void: m.ask("شمشیر چوبی", "%s به قولت رسیده. با آزاد کردنش از تیم می‌رود ولی بقیه به تو وفادارتر می‌شوند." % x["name"], "آزاد است!", func() -> void:
-			g.free_glad(x)
+			Roster.free_glad(g, x)
 			m.close_all()
 			m.refresh()), "gold", 20)))
 	elif int(x["promise"]) > 0:
 		q.add_child(UI.grow(UI.button("آزادی: %d برد مانده" % (int(x["promise"]) - int(x["wins"])), func() -> void: m.ask("شکستن قول", "وفاداری %s و بقیه سقوط می‌کند. مطمئنی؟" % x["name"], "قول را می‌شکنم", func() -> void:
-			g.break_promise(x)
+			Roster.break_promise(g, x)
 			redraw.call(), "red"), "dark", 20)))
 	else:
 		q.add_child(UI.grow(UI.button("قول آزادی", func() -> void: m.ask("قول آزادی", "اگر ۶ برد دیگر بیاورد آزادش می‌کنی. از همین حالا با جان و دل می‌جنگد، ولی شکستن قول گران تمام می‌شود.", "قول می‌دهم", func() -> void:
-			g.promise_freedom(x)
+			Roster.promise_freedom(g, x)
 			redraw.call()), "dark", 20)))
 	box.add_child(q)
 	var q2: HBoxContainer = UI.row(8)
 	q2.add_child(UI.grow(UI.button("مربی شود", func() -> void:
-		var no: String = g.can_be_trainer(x)
+		var no: String = Roster.can_be_trainer(g, x)
 		if no != "":
 			m.toast(no, true)
 			return
 		m.ask("مربی مدرسه", "%s دیگر نمی‌جنگد و به بقیه درس می‌دهد. خوبی‌ها و بدی‌هایش کم‌کم به شاگردها می‌رسد." % x["name"], "مربی شود", func() -> void:
-			g.make_trainer(x)
+			Roster.make_trainer(g, x)
 			m.close_all()
 			m.refresh()), "dark", 20)))
 	if int(x.get("sale", 0)) > 0:
@@ -460,8 +460,8 @@ static func _vow(m: Main, x: Dictionary, redraw: Callable) -> Control:
 	c.add_child(UI.bright("نذر برای فورتونا", 26, Color("e3c6ff"), UI.TITLE))
 	c.add_child(UI.wrap("ایزدبانوی بخت همین حالا یک جای خالی را پر می‌کند. شاید موهبت بدهد، شاید نقص. هر فصل یک بار.", 19, UI.SAND))
 	var done: bool = int(x.get("vow", 0)) == int(g.s["season"])
-	var b: Button = UI.button("این فصل جوابش را داده" if done else "نذر کن: %d" % g.vow_cost(x), func() -> void:
-		var no: String = g.vow(x)
+	var b: Button = UI.button("این فصل جوابش را داده" if done else "نذر کن: %d" % Roster.vow_cost(g, x), func() -> void:
+		var no: String = Roster.vow(g, x)
 		if no != "":
 			m.toast(no, true)
 			return
@@ -469,7 +469,7 @@ static func _vow(m: Main, x: Dictionary, redraw: Callable) -> Control:
 		m._top()
 		if not GiftView.news(m, redraw):
 			redraw.call(), "dark" if done else "gold", 25, "" if done else "gem")
-	b.disabled = done or g.vow_cost(x) > int(g.s["gems"])
+	b.disabled = done or Roster.vow_cost(g, x) > int(g.s["gems"])
 	c.add_child(b)
 	p.add_child(c)
 	return p
@@ -507,10 +507,10 @@ static func _sell(m: Main, x: Dictionary, redraw: Callable) -> void:
 		var t: VBoxContainer = UI.col(0)
 		UI.grow(t)
 		t.add_child(UI.label(q[0], 24, UI.SAND, UI.BOLD))
-		t.add_child(UI.label("شانس امشب %d٪، به تو می‌رسد %d" % [g.sale_chance(x, price), price * (100 - Trade.FEE) / 100], 20, UI.MUTED))
+		t.add_child(UI.label("شانس امشب %d٪، به تو می‌رسد %d" % [Trade.chance(g, x, price), price * (100 - Trade.FEE) / 100], 20, UI.MUTED))
 		h.add_child(t)
 		var bt: Button = UI.button(str(price), func() -> void:
-			var no: String = g.list_for_sale(x, price)
+			var no: String = Trade.list_for_sale(g, x, price)
 			if no != "":
 				m.toast(no, true)
 				return
