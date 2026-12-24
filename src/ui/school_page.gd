@@ -128,7 +128,7 @@ static func _hall(m: Main, box: VBoxContainer) -> void:
 		for t: Dictionary in shelf.slice(0, 20):
 			var tv: VBoxContainer = UI.col(0)
 			tv.custom_minimum_size.x = 146
-			var ti: TextureRect = UI.icon("trophy" if t["kind"] == "cup" else "laurel", 92)
+			var ti: TextureRect = UI.cup(int(t["league"]), 92) if t["kind"] == "cup" else UI.icon("laurel", 92)
 			ti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			tv.add_child(ti)
 			for q: Array in [["جام" if t["kind"] == "cup" else "قهرمان", 21, UI.GOLD], [DB.c()["leagues"][int(t["league"]) - 1]["place"], 18, UI.SAND], ["فصل %d" % t["season"], 17, UI.MUTED]]:

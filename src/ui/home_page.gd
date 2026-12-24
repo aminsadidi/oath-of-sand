@@ -963,11 +963,11 @@ static func _tomorrow(g: Game) -> Control:
 
 
 ## A big picture with turning rays behind it.
-static func _emblem(icon: String, good: bool) -> Control:
+static func _emblem(icon: String, good: bool, league: int = 0) -> Control:
 	var h: Control = Control.new()
 	h.custom_minimum_size.y = 220
 	var ray: ColorRect = Fx.rays(Color(1.0, 0.75, 0.25, 0.9) if good else Color(0.8, 0.12, 0.06, 0.7), 0)
-	var ic: TextureRect = UI.icon(icon, 0)
+	var ic: TextureRect = UI.cup(league, 0) if league > 0 else UI.icon(icon, 0)
 	for x: Array in [[ray, 190], [ic, 88]]:
 		h.add_child(x[0])
 		x[0].set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -983,7 +983,7 @@ static func _cup_won(m: Main, w: Dictionary, then: Callable) -> void:
 	App.sfx("win", -3.0)
 	App.sfx("cheer", -6.0)
 	var box: VBoxContainer = m.pop("جام مال ماست!", then)
-	box.add_child(_emblem("trophy", true))
+	box.add_child(_emblem("trophy", true, int(w["league"])))
 	Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.4), 140)
 	var t: Label = Fx.title("قهرمان جام %s" % DB.c()["leagues"][int(w["league"]) - 1]["place"], 42)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1002,7 +1002,7 @@ static func _season(m: Main, e: Dictionary) -> void:
 	var good: bool = int(e["rank"]) <= 3 or up > 0
 	App.sfx("win" if int(e["rank"]) <= 5 else "lose", -4.0)
 	var box: VBoxContainer = m.pop("پایان فصل %d" % e["season"], func() -> void: m.go("home"))
-	box.add_child(_emblem("trophy" if int(e["rank"]) == 1 else "laurel" if good else "skull" if up < 0 else "league", good or up == 0))
+	box.add_child(_emblem("trophy" if int(e["rank"]) == 1 else "laurel" if good else "skull" if up < 0 else "league", good or up == 0, int(e["old"]) if int(e["rank"]) == 1 else 0))
 	if good:
 		Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.3), 120)
 	var t: Label = Fx.title("قهرمان لیگ!" if int(e["rank"]) == 1 else "جایگاه %d از ۱۰" % e["rank"], 46)

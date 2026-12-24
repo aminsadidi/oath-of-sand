@@ -126,6 +126,16 @@ static func icon(id: String, size: int = 32) -> TextureRect:
 	return t
 
 
+## The cup of a league: clay at the bottom of the road, gold in Rome.
+static func cup(league: int, size: int = 32) -> TextureRect:
+	var t: TextureRect = icon("trophy", size)
+	var p: String = "res://assets/art/trophies/cup_%d.webp" % clampi((league + 1) / 2, 1, 5)
+	if ResourceLoader.exists(p):
+		t.texture = load(p)
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return t
+
+
 static func bar(value: float, c: Color, h: int = 14) -> ProgressBar:
 	var p: ProgressBar = ProgressBar.new()
 	p.max_value = 1.0
