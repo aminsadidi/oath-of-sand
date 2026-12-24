@@ -4,6 +4,8 @@ extends RefCounted
 
 const FEE: int = 10                ## percent the market keeps from every sale
 const OFFERS: int = 6
+const GEM_MOST: int = 3              ## so many of them at most want diamonds; the rest always sells for coins
+const GEM_PCT: Array[int] = [0, 0, 20, 60, 75]   ## chance by talent that a man is sold for diamonds
 const KEEP: int = 60               ## remembered deals
 
 
@@ -21,6 +23,16 @@ static func need(g: Game, x: Dictionary) -> int:
 		if o <= cap(g, lv):
 			return lv
 	return 99
+
+
+## Every man has one price: this many diamonds, or 0 when he is sold for coins.
+static func gems(g: Game, o: Dictionary) -> int:
+	return Exchange.direct(g, int(o["price"]), true) if o.get("dear", false) else 0
+
+
+## Is there enough of the right money for him?
+static func afford(g: Game, o: Dictionary) -> bool:
+	return gems(g, o) <= int(g.s["gems"]) if gems(g, o) > 0 else int(o["price"]) <= int(g.s["coins"])
 
 
 static func note(g: Game, x: Dictionary, price: int) -> void:
@@ -136,4 +148,5 @@ static func stock(g: Game) -> void:
 		var from: Dictionary = Items.pick(g.rng, g.s["teams"].slice(1))
 		x["former"] = from["id"]
 		var gd: Dictionary = guide(g, x)
-		g.s["market"].append({"g": x, "price": g.rng.range_int(int(gd["low"]) * 95 / 100, int(gd["high"]) * 106 / 100), "from": from["name"], "scouted": false, "since": int(g.s["day"]), "until": int(g.s["day"]) + g.rng.range_int(2, 4)})
+		var dear: bool = g.s["market"].filter(func(o: Dictionary) -> bool: return o.get("dear", false)).size() < GEM_MOST and g.pct(GEM_PCT[clampi(int(x["talent"]) - 1, 0, 4)])
+		g.s["market"].append({"dear": dear, "g": x, "price": g.rng.range_int(int(gd["low"]) * 95 / 100, int(gd["high"]) * 106 / 100), "from": from["name"], "scouted": false, "since": int(g.s["day"]), "until": int(g.s["day"]) + g.rng.range_int(2, 4)})

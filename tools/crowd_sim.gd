@@ -144,20 +144,13 @@ func _hire(g: Game) -> void:
 	while g.s["glads"].size() < mini(6, g.capacity()):
 		var best: int = -1
 		for i: int in g.s["market"].size():
-			if int(g.s["market"][i]["price"]) <= int(g.s["coins"]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (best < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][best]["g"])):
+			var o: Dictionary = g.s["market"][i]
+			if Trade.afford(g, o) and Trade.need(g, o["g"]) == 0 and (best < 0 or Glad.power(o["g"]) > Glad.power(g.s["market"][best]["g"])):
 				best = i
-		if best < 0 and _rich:
-			for i: int in g.s["market"].size():
-				if Exchange.direct(g, g.s["market"][i]["price"], true) + 20 <= int(g.s["gems"]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (best < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][best]["g"])):
-					best = i
-			if best < 0 or g.buy_glad(best, true) != "":
-				return
-			continue
 		if best < 0 or g.buy_glad(best) != "":
 			return
 
 
-## Diamonds for what they are meant for: healing, building, camps, fresh goods and people.
 func _use(g: Game) -> void:
 	var keep: int = 40
 	for x: Dictionary in g.s["glads"]:

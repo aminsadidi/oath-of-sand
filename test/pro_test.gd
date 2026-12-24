@@ -333,3 +333,34 @@ func test_the_changer_always_lives_from_it() -> void:
 	assert_str(Exchange.to_gems(g, Exchange.most(g))).is_equal("")
 	assert_int(int(g.s["coins"])).is_between(0, 11)
 	assert_str(Exchange.to_coins(g, 99999)).is_equal(Game.POOR)
+
+
+func test_some_men_cost_diamonds_some_coins() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	var seen: Array = [0, 0]
+	for d: int in 60:
+		g.s["market"] = []
+		Trade.stock(g)
+		var dear: Array = g.s["market"].filter(func(o: Dictionary) -> bool: return Trade.gems(g, o) > 0)
+		assert_int(dear.size()).is_less_equal(Trade.GEM_MOST)
+		assert_bool(dear.all(func(o: Dictionary) -> bool: return int(o["g"]["talent"]) >= 3)).is_true()
+		seen[0] += dear.size()
+		seen[1] += g.s["market"].size() - dear.size()
+	assert_int(seen[0]).is_greater(20)
+	assert_int(seen[1]).is_greater(180)
+	var i: int = -1
+	while i < 0:
+		g.s["market"] = []
+		Trade.stock(g)
+		for k: int in g.s["market"].size():
+			if Trade.gems(g, g.s["market"][k]) > 0 and Trade.need(g, g.s["market"][k]["g"]) == 0:
+				i = k
+	var cost: int = Trade.gems(g, g.s["market"][i])
+	g.s["build"]["barracks"] = 5
+	g.s["coins"] = 99999
+	g.s["gems"] = cost - 1
+	assert_str(g.buy_glad(i)).is_equal(Game.POOR)
+	g.s["gems"] = cost
+	assert_str(g.buy_glad(i)).is_equal("")
+	assert_int(int(g.s["gems"])).is_equal(0)
+	assert_int(int(g.s["coins"])).is_equal(99999)

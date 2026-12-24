@@ -727,15 +727,15 @@ func scout(i: int) -> String:
 	return ""
 
 
-func buy_glad(i: int, with_gems: bool = false) -> String:
+func buy_glad(i: int) -> String:
 	if s["glads"].size() >= capacity():
 		return "خوابگاه پر است. ارتقا بده یا یکی را بفروش."
 	var g: Dictionary = s["market"][i]["g"]
 	var lv: int = Trade.need(self, g)
 	if lv > 0:
 		return "برای لیگ تو زیادی قوی است." if lv == 99 else "از سطح %d مدرسه می‌توانی بخری‌اش." % lv
-	if with_gems:
-		if not pay_gems(Exchange.direct(self, s["market"][i]["price"], true)):
+	if Trade.gems(self, s["market"][i]) > 0:
+		if not pay_gems(Trade.gems(self, s["market"][i])):
 			return POOR
 	elif not pay(s["market"][i]["price"], "buy"):
 		return "سکه کافی نیست."
@@ -1419,7 +1419,7 @@ func end_day() -> void:
 func _volunteer() -> void:
 	if s["glads"].size() >= 2:
 		return
-	if s["market"].any(func(o: Dictionary) -> bool: return int(o["price"]) <= int(s["coins"]) and Trade.need(self, o["g"]) == 0):
+	if s["market"].any(func(o: Dictionary) -> bool: return Trade.gems(self, o) == 0 and int(o["price"]) <= int(s["coins"]) and Trade.need(self, o["g"]) == 0):
 		return
 	var g: Dictionary = Glad.make(rng, _id(), tier(), 0, half())
 	_own_face(g, s["glads"])

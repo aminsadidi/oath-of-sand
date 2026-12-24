@@ -59,7 +59,7 @@ static func play(g: Game) -> void:
 	while g.s["glads"].size() < mini(6, g.capacity()) and not g.s["market"].is_empty():
 		var bi: int = -1
 		for i: int in g.s["market"].size():
-			if int(g.s["market"][i]["price"]) <= int(g.s["coins"]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (bi < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][bi]["g"])):
+			if Trade.afford(g, g.s["market"][i]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (bi < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][bi]["g"])):
 				bi = i
 		if bi < 0 or g.buy_glad(bi) != "":
 			break

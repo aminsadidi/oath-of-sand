@@ -300,7 +300,10 @@ static func _offer(m: Main, i: int) -> Control:
 	c.add_child(Card.stats(Glad.STATS.map(func(st: String) -> Array: return [str(x[st]), DB.c()["stats"][st]])))
 	var gd: Dictionary = Trade.guide(g, x)
 	var word: Array = ["ارزان", UI.GREEN.lightened(0.3)] if int(o["price"]) < int(gd["low"]) else ["گران", UI.RED.lightened(0.45)] if int(o["price"]) > int(gd["high"]) else ["منصفانه", UI.GOLD]
-	c.add_child(UI.label("نظر بازار: %d تا %d سکه، %s" % [gd["low"], gd["high"], word[0]], 20, word[1], UI.BOLD))
+	if Trade.gems(g, o) > 0:
+		c.add_child(UI.label("صاحبش فقط الماس می‌خواهد. قیمت %s است." % word[0], 20, word[1], UI.BOLD))
+	else:
+		c.add_child(UI.label("نظر بازار: %d تا %d سکه، %s" % [gd["low"], gd["high"], word[0]], 20, word[1], UI.BOLD))
 	var q: HBoxContainer = UI.row(8)
 	if not o["scouted"]:
 		q.add_child(UI.grow(UI.button("پرس‌وجو: %d" % g.money(12), func() -> void: m.did(g.scout(i), "حالا اخلاقش را می‌دانی."), "dark", 21, "eye")))
@@ -308,15 +311,12 @@ static func _offer(m: Main, i: int) -> Control:
 	if need > 0:
 		b = UI.button("لیگ بالاتر" if need == 99 else "سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 22, "lock")
 	else:
-		b = UI.button(str(o["price"]), func() -> void:
+		var dear: int = Trade.gems(g, o)
+		b = UI.button(str(dear if dear > 0 else o["price"]), func() -> void:
 			if m.did(g.buy_glad(i), "%s به مدرسه آمد." % x["name"]):
-				App.sfx("purchase", -4.0), "green", 27, "coin")
-		b.disabled = int(o["price"]) > int(g.s["coins"])
+				App.sfx("purchase", -4.0), "gold" if dear > 0 else "green", 27, "gem" if dear > 0 else "coin")
+		b.disabled = dear == 0 and int(o["price"]) > int(g.s["coins"])
 	q.add_child(UI.grow(b))
-	if need <= 0:
-		q.add_child(UI.grow(_gem_button(Exchange.direct(g, int(o["price"]), true), func() -> void:
-			if m.did(g.buy_glad(i, true), "%s به مدرسه آمد." % x["name"]):
-				App.sfx("purchase", -4.0))))
 	c.add_child(q)
 	p.add_child(c)
 	return p
