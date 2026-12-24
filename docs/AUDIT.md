@@ -29,6 +29,9 @@ What it said about the balance:
 * A lazy owner stays in the lowest league for free, with money in the purse. Wanted.
 * The one who pays is about one league ahead of the clever one in season 8 and level with him in Rome. Paying saves time, it does not win. Wanted.
 * Wins stayed at 75 % from league 9 to league 2. Not wanted: see step 6.
+* After that change (two more runs: 921 schools with 244 153 days, 847 schools with 216 723 days) the way up gets narrower step by step: a season ends with promotion in 77, 61, 51, 49, 55, 46, 39, 38, 32 % of the cases from league 10 to league 2. Wins fall from 88 % to 64 %.
+* One man in 216 723 days could dodge more than 70 % of all blows. Above 45 only half counts now, 60 is the end.
+* Saves stay under 500 KB and the memory at 53 MB, even after more than a hundred seasons.
 * Diamonds piled up (900 after ten seasons). The vow to Fortuna gives them a use: one ability by luck, once a season for each man.
 
 ## Still open

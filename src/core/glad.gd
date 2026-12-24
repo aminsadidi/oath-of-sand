@@ -225,6 +225,8 @@ static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
 		"leg": d["dodge"] = int(d["dodge"]) / 2
 		"rib": d["hp"] = int(d["hp"]) * 80 / 100
 		"head": d["block"] = int(d["block"]) * 60 / 100
+	if int(d["dodge"]) > 45:                         # nobody is made of air: above 45 only half counts, 60 is the end
+		d["dodge"] = mini(60, 45 + (int(d["dodge"]) - 45) / 2)
 	d["dmg"] = maxi(4, (wpn + int(g["str"]) * 3) * mult / 1000)
 	return d
 

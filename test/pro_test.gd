@@ -240,3 +240,13 @@ func test_camp_goes_on_when_the_nightly_training_changes() -> void:
 	var was: int = int(x["agi"]) * 100 + int(x["xp"].get("agi", 0))
 	g._camp_day(x)
 	assert_int(int(x["agi"]) * 100 + int(x["xp"].get("agi", 0))).is_greater(was)
+
+
+func test_nobody_is_made_of_air() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	var x: Dictionary = g.s["glads"][0]
+	x["agi"] = 100
+	x["str"] = 100
+	x["abil"] = []
+	x["gifts"] = Gift.ALL.keys().filter(func(k: String) -> bool: return Gift.ALL[k][3].get("dodge", 0) > 0)
+	assert_int(int(Glad.derive(x)["dodge"])).is_between(20, 60)
