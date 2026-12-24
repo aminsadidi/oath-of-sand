@@ -57,8 +57,17 @@ def shot(name, full=True):
     p = adb("exec-out", "screencap", "-p")
     open(f"{OUT}/{shots:02d}_{name}.png", "wb").write(p)
     n = shades(p)
-    if full and n < 12:
-        fault(f"BLANK {name}: {n} shades")
+    if full and n < 12:                    # slow, or really black?
+        time.sleep(8)
+        p = adb("exec-out", "screencap", "-p")
+        open(f"{OUT}/{shots:02d}_{name}_later.png", "wb").write(p)
+        if shades(p) < 12:
+            fault(f"BLANK {name}: {n} shades")
+        else:
+            print("SLOW picture", name)
+    if full and not front():
+        fault(f"AWAY {name}: another app is in front")
+        start(5)
 
 
 def tap(x, y, wait=1.2):
@@ -67,7 +76,17 @@ def tap(x, y, wait=1.2):
 
 
 def alive():
-    return sh(f"pidof {PKG}").split(" ")[0]
+    for _ in range(4):                     # a busy phone sometimes answers with nothing
+        p = sh(f"pidof {PKG}").split(" ")[0]
+        if p:
+            return p
+        time.sleep(2)
+    return ""
+
+
+def front():
+    """Is the game what the player sees?"""
+    return any(PKG in l for l in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").splitlines())
 
 
 def start(wait=14):
@@ -139,7 +158,8 @@ shot("intro")
 tap(W / 2, H - 885 * U)                    # the name; the keyboard comes up
 shot("keyboard")
 sh("input text Sparta"); time.sleep(1)
-sh("input keyevent 4"); time.sleep(1)
+if "mInputShown=true" in sh("dumpsys input_method"):      # without a keyboard "back" would leave the game
+    sh("input keyevent 4"); time.sleep(1)
 shot("keyboard_gone")
 tap(W / 2, H - 92 * U, 4)
 shot("home")
@@ -188,6 +208,16 @@ for d in range(1, DAYS + 1):
     keep(f"day_{d}")
 
 # ------------------------------------------------------------------ what else happens to a phone
+for k in range(8):                         # away and back again without a rest: the surface comes and goes
+    sh("input keyevent 3"); time.sleep(random.choice([0.2, 0.6, 1.2, 2.5]))
+    sh(f"am start -n {PKG}/com.godot.game.GodotAppLauncher"); time.sleep(random.choice([0.4, 1, 2, 4]))
+time.sleep(5); shot("came_and_went")
+pid = check("came and went eight times", pid)
+other = "threebutton" if NAV == "gestural" else "gestural"      # the player changes the phone while the game is open
+for c in [f"cmd uimode night {'no' if DARK == '1' else 'yes'}", f"cmd overlay enable com.android.internal.systemui.navbar.{other}", "settings put system font_scale 1.15", "wm density " + str(int(int(re.findall(r"\d+", sh("wm density"))[-1]) * 1.1))]:
+    sh(c); time.sleep(3)
+shot("other_settings")
+pid = check("the settings of the phone changed", pid)
 clock(2, 12, 0); start(4)                  # the date jumps back
 wild(20, 60)
 pid = check("the clock went back", pid)
