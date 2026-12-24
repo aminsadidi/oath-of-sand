@@ -92,16 +92,22 @@ static func _ware(m: Main, it: Dictionary) -> Control:
 	return p
 
 
-## The one of your people who gains most from it.
-static func _helps(it: Dictionary) -> Control:
-	var best: Dictionary = {}
-	var by: int = 0
+## Whom of your people it helps most, and by how much. Bare hands come first.
+static func _best(it: Dictionary) -> Array:
+	var out: Array = [{}, 0]
 	for x: Dictionary in App.game.s["glads"]:
 		var now: Dictionary = x["gear"].get(Items.slot(it), {})
 		var d: int = Items.power(it) * (100 if now.is_empty() else 1) - (0 if now.is_empty() else Items.power(now))
-		if d > by:
-			by = d
-			best = x
+		if d > int(out[1]):
+			out = [x, d]
+	return out
+
+
+## The same as a line on the card.
+static func _helps(it: Dictionary) -> Control:
+	var w: Array = _best(it)
+	var best: Dictionary = w[0]
+	var by: int = w[1]
 	var r: HBoxContainer = UI.row(8)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	r.custom_minimum_size.y = 40
@@ -201,7 +207,8 @@ static func _look(m: Main, it: Dictionary) -> void:
 	b.disabled = cost > int(g.s["coins"])
 	box.add_child(b)
 	if not g.s["glads"].is_empty():
-		try_on.call(g.s["glads"][0])
+		var who: Dictionary = _best(it)[0]
+		try_on.call(who if not who.is_empty() else g.s["glads"][0])
 
 
 static func _store(m: Main, box: VBoxContainer) -> void:
