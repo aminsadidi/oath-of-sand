@@ -92,6 +92,9 @@ shot("home_again")
 tap(W * .6, H - 200 * U, 3)            # to the arena
 shot("plan")
 memory("plan")
+sh("input keyevent 3"); time.sleep(3)      # opened from the store, then from its icon: still one window
+sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(8)
+pid = check("opened again from its icon", pid) or (start() and alive())
 for k in range(4):                     # down to the button that starts the fight
     sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .2)} 200")
 time.sleep(1); shot("plan_end")

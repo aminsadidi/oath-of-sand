@@ -61,6 +61,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/test-key/test.keystore"
           mkdir -p build
           godot --headless --export-release Android build/oath-of-sand.apk
+          tools/finish_apk.sh build/oath-of-sand.apk
           ls -la build
           test -s build/oath-of-sand.apk
       - uses: actions/upload-artifact@v4
