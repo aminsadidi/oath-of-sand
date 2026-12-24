@@ -112,6 +112,9 @@ def check(when, pid):
     if pid and re.search(rf"\(pid {pid}\) has died: (prev|cch|cac|cem|svc|bak|home|prcp)", sh("logcat -d -s ActivityManager:I")):
         print(f"ok   {when} (the phone needed its memory while the game was in the back)")
         return start()
+    if now and "the game opens again" in sh("logcat -d -s ProcessPhoenix:W"):
+        print(f"ok   {when} (the window was built anew, the game opened again by itself)")
+        return now
     fault(f"CRASH {when} ({pid} -> {now})")
     return start()
 
@@ -141,7 +144,7 @@ def clock(day, hour, minute):
 # ------------------------------------------------------------------ the phone as people have it
 adb("root"); time.sleep(3); adb("wait-for-device", t=120)
 for c in ["settings put global auto_time 0", "settings put global hide_error_dialogs 1", "settings put secure immersive_mode_confirmations confirmed", f"settings put system font_scale {FONT}",
-          "setprop persist.sys.timezone Asia/Tehran", f"cmd uimode night {'yes' if DARK == '1' else 'no'}", *([] if sh("getprop ro.build.version.sdk") in ("29", "30") else [f"cmd overlay enable com.android.internal.systemui.navbar.{NAV}"])]:
+          "setprop persist.sys.timezone Asia/Tehran", f"cmd uimode night {'yes' if DARK == '1' else 'no'}", f"cmd overlay enable com.android.internal.systemui.navbar.{NAV}"]:
     sh(c)
 time.sleep(5)
 SDK = int(sh("getprop ro.build.version.sdk") or 0)
@@ -267,8 +270,7 @@ for k in range(8):                         # away and back again without a rest:
 time.sleep(5); shot("came_and_went")
 pid = check("came and went eight times", pid)
 other = "threebutton" if NAV == "gestural" else "gestural"      # the player changes the phone while the game is open
-for c in [f"cmd uimode night {'no' if DARK == '1' else 'yes'}", # Android 10 and 11 build every window anew for this one, whatever a game says; Godot ends then. Nothing is lost.
-          *([] if SDK in (29, 30) else [f"cmd overlay enable com.android.internal.systemui.navbar.{other}"]), "settings put system font_scale 1.15", "wm density " + str(int(int(re.findall(r"\d+", sh("wm density"))[-1]) * 1.1))]:
+for c in [f"cmd uimode night {'no' if DARK == '1' else 'yes'}", f"cmd overlay enable com.android.internal.systemui.navbar.{other}", "settings put system font_scale 1.15", "wm density " + str(int(int(re.findall(r"\d+", sh("wm density"))[-1]) * 1.1))]:
     sh(c); time.sleep(3)
 shot("other_settings")
 pid = check("the settings of the phone changed", pid)
@@ -281,6 +283,10 @@ sh(f"wm size {W}x{int(H * .8)}"); time.sleep(4); shot("other_size"); sh(f"wm siz
 pid = check("another size of the window", alive() if SDK == 24 else pid)
 sh(f"am send-trim-memory {PKG} RUNNING_CRITICAL"); time.sleep(2)
 pid = check("little memory", pid)
+start(3); sh("input keyevent 187"); time.sleep(3)      # thrown out of the list of open apps: it has to stay closed
+sh(f"input swipe {W // 2} {int(H * .55)} {W // 2} {int(H * .05)} 120"); time.sleep(6)
+if front() and alive() != pid:
+    fault("BAD the game came back after it was thrown away")
 print(adb("install", "-r", sys.argv[1], t=300).decode().strip(), "(update over the old one)")
 pid = start(16)
 pid = check("after an update", pid)
@@ -295,7 +301,7 @@ if last > max(450, first * 3):
 
 log = adb("logcat", "-d", t=120).decode(errors="replace").splitlines()
 mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l]
-bad = [l for l in mine if re.search(r"SCRIPT ERROR|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l)]
+bad = [l for l in mine if re.search(r"SCRIPT ERROR|Lambda capture|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l) and "shader_file_header" not in l and "variant_size" not in l]      # half a shader in the cache: it is made again
 bad += [l for l in log if "F DEBUG" in l and "libgodot" in l and l not in bad][:6]
 open(f"{OUT}/fell.txt", "w").write("\n".join(l for l in log if "F DEBUG" in l))
 open(f"{OUT}/log.txt", "w").write("\n".join(mine[-6000:]))

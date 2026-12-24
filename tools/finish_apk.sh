@@ -3,8 +3,8 @@
 set -e
 B=$(ls -d "${ANDROID_HOME:-/usr/lib/android-sdk}"/build-tools/* | sort -V | tail -1)
 HERE=$(cd "$(dirname "$0")" && pwd); D=$(mktemp -d); JAR=$(ls -d "${ANDROID_HOME:-/usr/lib/android-sdk}"/platforms/*/android.jar | sort -V | tail -1)
-javac -nowarn -source 17 -target 17 -cp "$JAR" -d "$D/c" "$HERE/android/GLSurfaceView.java"
-"$B/d8" --release --min-api 24 --lib "$JAR" --output "$D" "$D"/c/org/godotengine/godot/gl/*.class
+javac -nowarn -source 17 -target 17 -cp "$JAR" -d "$D/c" "$HERE"/android/*.java
+"$B/d8" --release --min-api 24 --lib "$JAR" --output "$D" $(find "$D/c" -name "*.class")
 python3 "$HERE/patch_apk.py" "$1" "$1.tmp" "$D/classes.dex"
 "$B/zipalign" -f -P 16 4 "$1.tmp" "$1"
 rm "$1.tmp"

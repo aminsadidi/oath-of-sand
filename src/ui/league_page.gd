@@ -160,8 +160,9 @@ static func _road(m: Main, box: VBoxContainer) -> void:
 ## Rolls the page until this card stands in the middle.
 static func _show(p: Control) -> void:
 	var go: Callable = func() -> void:
-		await p.get_tree().process_frame
-		await p.get_tree().process_frame
+		var tree: SceneTree = p.get_tree()       # the page may be gone after the first picture
+		await tree.process_frame
+		await tree.process_frame
 		if not is_instance_valid(p) or not p.is_inside_tree():
 			return
 		var c: Node = p
