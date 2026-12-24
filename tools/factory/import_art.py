@@ -56,6 +56,7 @@ def ungreen(im):
 
 def convert(raw, key):
     kind = key.split("/")[0]; green, size, q = KIND[kind]; im = Image.open(io.BytesIO(raw)); im.load()
+    if kind == "faces" and not re.search(r"_\d$|_legend|_queen|/beast_", key): size = (512, 512)      # the first eighty stay sharp, the many later ones small
     if min(im.size) < min(size): raise ValueError(f"too small: {im.size[0]}x{im.size[1]}")
     if green:
         o = ungreen(im); m = size[0] - 12; k = min(m / o.width, m / o.height); o = o.resize((max(1, round(o.width * k)), max(1, round(o.height * k))), Image.LANCZOS)
