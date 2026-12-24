@@ -718,5 +718,3173 @@
   "hair_color": "black",
   "beard": "none",
   "strap": false
+ },
+ "roman_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": false
+ },
+ "thracian_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": false
+ },
+ "gaul_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "ginger",
+  "beard": "long",
+  "strap": false
+ },
+ "german_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": false
+ },
+ "nubian_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "short",
+  "strap": false
+ },
+ "greek_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": false
+ },
+ "syrian_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "full",
+  "strap": false
+ },
+ "briton_legend": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "moustache",
+  "strap": false
+ },
+ "roman_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "shaved",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "german_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_queen": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "thracian_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "short",
+  "strap": false
+ },
+ "gaul_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "ginger",
+  "beard": "moustache",
+  "strap": false
+ },
+ "german_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "short",
+  "strap": false
+ },
+ "nubian_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "greek_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "short",
+  "strap": false
+ },
+ "syrian_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "briton_legend_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": false
+ },
+ "roman_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "german_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "crest",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_queen_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "german_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "stubble",
+  "strap": false
+ },
+ "nubian_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_rookie_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "grey",
+  "beard": "stubble",
+  "strap": true
+ },
+ "thracian_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "white",
+  "beard": "full",
+  "strap": true
+ },
+ "gaul_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "white",
+  "beard": "long",
+  "strap": true
+ },
+ "german_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "grey",
+  "beard": "none",
+  "strap": true
+ },
+ "nubian_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "receding",
+  "hair_color": "grey",
+  "beard": "moustache",
+  "strap": true
+ },
+ "greek_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "grey",
+  "beard": "goatee",
+  "strap": true
+ },
+ "syrian_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "white",
+  "beard": "none",
+  "strap": true
+ },
+ "briton_veteran_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "grey",
+  "beard": "stubble",
+  "strap": true
+ },
+ "roman_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": true
+ },
+ "thracian_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": true
+ },
+ "gaul_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": true
+ },
+ "german_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "full",
+  "strap": true
+ },
+ "nubian_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "black",
+  "hair": "receding",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": true
+ },
+ "greek_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "receding",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": true
+ },
+ "syrian_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": true
+ },
+ "briton_brute_2": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "moustache",
+  "strap": true
+ },
+ "roman_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "receding",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "thracian_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": false
+ },
+ "gaul_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "blond",
+  "beard": "moustache",
+  "strap": false
+ },
+ "german_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "greek_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": false
+ },
+ "syrian_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": false
+ },
+ "briton_swift_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "roman_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "thracian_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "short",
+  "strap": false
+ },
+ "gaul_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": false
+ },
+ "german_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": false
+ },
+ "nubian_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "greek_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "receding",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": false
+ },
+ "syrian_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "briton_cunning_2": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "roman_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": false
+ },
+ "thracian_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "red",
+  "beard": "moustache",
+  "strap": false
+ },
+ "gaul_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "ginger",
+  "beard": "long",
+  "strap": false
+ },
+ "german_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "blond",
+  "beard": "stubble",
+  "strap": false
+ },
+ "nubian_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "greek_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "brown",
+  "beard": "short",
+  "strap": false
+ },
+ "syrian_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "briton_showman_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "ginger",
+  "beard": "long",
+  "strap": false
+ },
+ "roman_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": false
+ },
+ "thracian_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": false
+ },
+ "gaul_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "blond",
+  "beard": "long",
+  "strap": false
+ },
+ "german_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "blond",
+  "beard": "long",
+  "strap": false
+ },
+ "nubian_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "greek_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": false
+ },
+ "syrian_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": false
+ },
+ "briton_fury_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "red",
+  "beard": "moustache",
+  "strap": false
+ },
+ "roman_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": true
+ },
+ "thracian_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "receding",
+  "hair_color": "dark",
+  "beard": "long",
+  "strap": true
+ },
+ "gaul_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "receding",
+  "hair_color": "ginger",
+  "beard": "goatee",
+  "strap": true
+ },
+ "german_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": true
+ },
+ "nubian_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": true
+ },
+ "greek_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "shaved",
+  "hair_color": "dark",
+  "beard": "full",
+  "strap": true
+ },
+ "syrian_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": true
+ },
+ "briton_stoic_2": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braids",
+  "hair_color": "red",
+  "beard": "long",
+  "strap": true
+ },
+ "roman_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "long",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "braids",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "german_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_lioness_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "german_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "shaved",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "shaved",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "bob",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_shadow_2": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "shaved",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "german_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": false
+ },
+ "greek_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_rookie_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": false
+ },
+ "roman_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "short",
+  "hair_color": "white",
+  "beard": "goatee",
+  "strap": true
+ },
+ "thracian_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "grey",
+  "beard": "moustache",
+  "strap": true
+ },
+ "gaul_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "white",
+  "beard": "stubble",
+  "strap": true
+ },
+ "german_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "grey",
+  "beard": "goatee",
+  "strap": true
+ },
+ "nubian_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "grey",
+  "beard": "full",
+  "strap": true
+ },
+ "greek_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "grey",
+  "beard": "moustache",
+  "strap": true
+ },
+ "syrian_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "grey",
+  "beard": "goatee",
+  "strap": true
+ },
+ "briton_veteran_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "grey",
+  "beard": "long",
+  "strap": true
+ },
+ "roman_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": true
+ },
+ "thracian_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "receding",
+  "hair_color": "red",
+  "beard": "goatee",
+  "strap": true
+ },
+ "gaul_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braids",
+  "hair_color": "ginger",
+  "beard": "long",
+  "strap": true
+ },
+ "german_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "blond",
+  "beard": "short",
+  "strap": true
+ },
+ "nubian_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "black",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": true
+ },
+ "greek_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "receding",
+  "hair_color": "brown",
+  "beard": "moustache",
+  "strap": true
+ },
+ "syrian_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "receding",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": true
+ },
+ "briton_brute_3": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "ginger",
+  "beard": "short",
+  "strap": true
+ },
+ "roman_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "receding",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "thracian_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "brown",
+  "beard": "short",
+  "strap": false
+ },
+ "gaul_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "ginger",
+  "beard": "moustache",
+  "strap": false
+ },
+ "german_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "full",
+  "strap": false
+ },
+ "nubian_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": false
+ },
+ "greek_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": false
+ },
+ "briton_swift_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "roman_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "thracian_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": false
+ },
+ "gaul_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "crest",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": false
+ },
+ "german_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": false
+ },
+ "nubian_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "greek_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": false
+ },
+ "syrian_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "briton_cunning_3": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "roman_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "topknot",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": false
+ },
+ "thracian_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "dark",
+  "beard": "full",
+  "strap": false
+ },
+ "gaul_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "german_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": false
+ },
+ "nubian_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "greek_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "dark",
+  "beard": "stubble",
+  "strap": false
+ },
+ "syrian_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "briton_showman_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": false
+ },
+ "roman_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": false
+ },
+ "thracian_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "red",
+  "beard": "goatee",
+  "strap": false
+ },
+ "gaul_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "shaved",
+  "hair_color": "red",
+  "beard": "full",
+  "strap": false
+ },
+ "german_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": false
+ },
+ "nubian_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": false
+ },
+ "greek_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "syrian_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "short",
+  "strap": false
+ },
+ "briton_fury_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "dark",
+  "beard": "full",
+  "strap": false
+ },
+ "roman_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": true
+ },
+ "thracian_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "shaved",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": true
+ },
+ "gaul_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "shaved",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": true
+ },
+ "german_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "blond",
+  "beard": "full",
+  "strap": true
+ },
+ "nubian_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": true
+ },
+ "greek_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": true
+ },
+ "syrian_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "stubble",
+  "strap": true
+ },
+ "briton_stoic_3": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "red",
+  "beard": "goatee",
+  "strap": true
+ },
+ "roman_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "bob",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "german_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "crest",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_lioness_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "crest",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "german_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "braid",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_shadow_3": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "crest",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "shaved",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "german_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "crest",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": false
+ },
+ "syrian_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_rookie_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "long",
+  "hair_color": "grey",
+  "beard": "full",
+  "strap": true
+ },
+ "thracian_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "receding",
+  "hair_color": "white",
+  "beard": "long",
+  "strap": true
+ },
+ "gaul_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "grey",
+  "beard": "stubble",
+  "strap": true
+ },
+ "german_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "grey",
+  "beard": "long",
+  "strap": true
+ },
+ "nubian_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "short",
+  "hair_color": "grey",
+  "beard": "goatee",
+  "strap": true
+ },
+ "greek_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "grey",
+  "beard": "stubble",
+  "strap": true
+ },
+ "syrian_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "white",
+  "beard": "full",
+  "strap": true
+ },
+ "briton_veteran_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "grey",
+  "beard": "full",
+  "strap": true
+ },
+ "roman_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": true
+ },
+ "thracian_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "moustache",
+  "strap": true
+ },
+ "gaul_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "ginger",
+  "beard": "short",
+  "strap": true
+ },
+ "german_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "moustache",
+  "strap": true
+ },
+ "nubian_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "black",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": true
+ },
+ "greek_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": true
+ },
+ "syrian_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": true
+ },
+ "briton_brute_4": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "ginger",
+  "beard": "goatee",
+  "strap": true
+ },
+ "roman_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "thracian_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "receding",
+  "hair_color": "brown",
+  "beard": "short",
+  "strap": false
+ },
+ "gaul_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "crest",
+  "hair_color": "red",
+  "beard": "moustache",
+  "strap": false
+ },
+ "german_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "full",
+  "strap": false
+ },
+ "nubian_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "greek_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "bob",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": false
+ },
+ "syrian_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "briton_swift_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "shaved",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": false
+ },
+ "roman_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "short",
+  "strap": false
+ },
+ "thracian_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "dark",
+  "beard": "full",
+  "strap": false
+ },
+ "gaul_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "blond",
+  "beard": "stubble",
+  "strap": false
+ },
+ "german_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "blond",
+  "beard": "goatee",
+  "strap": false
+ },
+ "nubian_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "greek_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "short",
+  "strap": false
+ },
+ "syrian_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "briton_cunning_4": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "ginger",
+  "beard": "moustache",
+  "strap": false
+ },
+ "roman_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "short",
+  "strap": false
+ },
+ "thracian_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "bob",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "bob",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": false
+ },
+ "german_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braids",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": false
+ },
+ "nubian_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "greek_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": false
+ },
+ "syrian_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": false
+ },
+ "briton_showman_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "ginger",
+  "beard": "stubble",
+  "strap": false
+ },
+ "roman_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "dark",
+  "beard": "full",
+  "strap": false
+ },
+ "thracian_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "moustache",
+  "strap": false
+ },
+ "gaul_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "red",
+  "beard": "moustache",
+  "strap": false
+ },
+ "german_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "blond",
+  "beard": "long",
+  "strap": false
+ },
+ "nubian_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "greek_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": false
+ },
+ "briton_fury_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": true
+ },
+ "thracian_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": true
+ },
+ "gaul_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "red",
+  "beard": "stubble",
+  "strap": true
+ },
+ "german_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "receding",
+  "hair_color": "blond",
+  "beard": "long",
+  "strap": true
+ },
+ "nubian_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "receding",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": true
+ },
+ "greek_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "stubble",
+  "strap": true
+ },
+ "syrian_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": true
+ },
+ "briton_stoic_4": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "ginger",
+  "beard": "stubble",
+  "strap": true
+ },
+ "roman_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "crest",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "crest",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "german_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "braids",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_lioness_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "german_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_shadow_4": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "crest",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "german_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_rookie_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "grey",
+  "beard": "long",
+  "strap": true
+ },
+ "thracian_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "shaved",
+  "hair_color": "white",
+  "beard": "short",
+  "strap": true
+ },
+ "gaul_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "bob",
+  "hair_color": "white",
+  "beard": "none",
+  "strap": true
+ },
+ "german_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "grey",
+  "beard": "goatee",
+  "strap": true
+ },
+ "nubian_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "grey",
+  "beard": "short",
+  "strap": true
+ },
+ "greek_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "bob",
+  "hair_color": "grey",
+  "beard": "full",
+  "strap": true
+ },
+ "syrian_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "braids",
+  "hair_color": "grey",
+  "beard": "long",
+  "strap": true
+ },
+ "briton_veteran_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "grey",
+  "beard": "short",
+  "strap": true
+ },
+ "roman_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "olive",
+  "hair": "bob",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": true
+ },
+ "thracian_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": true
+ },
+ "gaul_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "red",
+  "beard": "goatee",
+  "strap": true
+ },
+ "german_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "stubble",
+  "strap": true
+ },
+ "nubian_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "black",
+  "hair": "receding",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": true
+ },
+ "greek_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": true
+ },
+ "syrian_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": true
+ },
+ "briton_brute_5": {
+  "body": "brute",
+  "woman": false,
+  "skin": "pale",
+  "hair": "braid",
+  "hair_color": "dark",
+  "beard": "moustache",
+  "strap": true
+ },
+ "roman_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "thracian_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "long",
+  "strap": false
+ },
+ "gaul_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": false
+ },
+ "german_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "receding",
+  "hair_color": "blond",
+  "beard": "short",
+  "strap": false
+ },
+ "nubian_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "greek_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "syrian_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "short",
+  "strap": false
+ },
+ "briton_swift_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "roman_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "olive",
+  "hair": "braids",
+  "hair_color": "brown",
+  "beard": "long",
+  "strap": false
+ },
+ "thracian_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": false
+ },
+ "gaul_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "blond",
+  "beard": "moustache",
+  "strap": false
+ },
+ "german_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "bob",
+  "hair_color": "blond",
+  "beard": "short",
+  "strap": false
+ },
+ "nubian_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "black",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "greek_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "syrian_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "tan",
+  "hair": "curls",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_cunning_5": {
+  "body": "lean",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "ginger",
+  "beard": "goatee",
+  "strap": false
+ },
+ "roman_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "thracian_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "short",
+  "strap": false
+ },
+ "gaul_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "ginger",
+  "beard": "full",
+  "strap": false
+ },
+ "german_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "blond",
+  "beard": "long",
+  "strap": false
+ },
+ "nubian_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "greek_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "braids",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "syrian_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "dark",
+  "beard": "goatee",
+  "strap": false
+ },
+ "briton_showman_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "goatee",
+  "strap": false
+ },
+ "roman_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "receding",
+  "hair_color": "dark",
+  "beard": "long",
+  "strap": false
+ },
+ "thracian_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": false
+ },
+ "gaul_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "topknot",
+  "hair_color": "red",
+  "beard": "goatee",
+  "strap": false
+ },
+ "german_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "blond",
+  "beard": "short",
+  "strap": false
+ },
+ "nubian_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "braid",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "greek_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": false
+ },
+ "syrian_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": false
+ },
+ "briton_fury_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "curls",
+  "hair_color": "black",
+  "beard": "full",
+  "strap": false
+ },
+ "roman_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "olive",
+  "hair": "shaved",
+  "hair_color": "brown",
+  "beard": "goatee",
+  "strap": true
+ },
+ "thracian_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": true
+ },
+ "gaul_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "blond",
+  "beard": "goatee",
+  "strap": true
+ },
+ "german_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "shaved",
+  "hair_color": "blond",
+  "beard": "moustache",
+  "strap": true
+ },
+ "nubian_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "black",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "short",
+  "strap": true
+ },
+ "greek_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "moustache",
+  "strap": true
+ },
+ "syrian_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "black",
+  "beard": "long",
+  "strap": true
+ },
+ "briton_stoic_5": {
+  "body": "man",
+  "woman": false,
+  "skin": "pale",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": true
+ },
+ "roman_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "topknot",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "crest",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "braid",
+  "hair_color": "red",
+  "beard": "none",
+  "strap": false
+ },
+ "german_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "shaved",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "short",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "braids",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "topknot",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_lioness_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "long",
+  "hair_color": "ginger",
+  "beard": "none",
+  "strap": false
+ },
+ "roman_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "olive",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "thracian_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "short",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "gaul_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "fair",
+  "hair": "curls",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "german_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "topknot",
+  "hair_color": "blond",
+  "beard": "none",
+  "strap": false
+ },
+ "nubian_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "black",
+  "hair": "crest",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "greek_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "long",
+  "hair_color": "brown",
+  "beard": "none",
+  "strap": false
+ },
+ "syrian_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "tan",
+  "hair": "shaved",
+  "hair_color": "black",
+  "beard": "none",
+  "strap": false
+ },
+ "briton_shadow_5": {
+  "body": "woman",
+  "woman": true,
+  "skin": "pale",
+  "hair": "crest",
+  "hair_color": "dark",
+  "beard": "none",
+  "strap": false
  }
 }

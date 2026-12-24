@@ -8,7 +8,7 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 OUT, INDEX, INBOX = ROOT + "/assets/art", ROOT + "/assets/art/index.json", ROOT + "/art-inbox"
 # folder: (green screen?, final size, quality)
-KIND = {"faces": (False, (512, 512), 84), "items": (True, (320, 320), 88), "places": (False, (720, 1280), 80), "people": (False, (512, 768), 84), "events": (False, (960, 540), 80),
+KIND = {"faces": (False, (256, 256), 80), "items": (True, (320, 320), 88), "places": (False, (720, 1280), 80), "people": (False, (512, 768), 84), "events": (False, (960, 540), 80),
         "ui": (True, (256, 256), 88), "buildings": (True, (320, 320), 88), "emblems": (True, (256, 256), 88), "trophies": (True, (320, 320), 88), "brand": (False, (512, 512), 92)}
 
 
@@ -69,6 +69,7 @@ def convert(raw, key):
 
 def main():
     wanted = {r["file"][6:-4]: int(r["phase"]) for r in csv.DictReader(open(ROOT + "/docs/art-prompts.csv", encoding="utf-8"))}
+    wanted.update({"faces/" + r["file"].split("/")[-1][:-4]: 8 for r in csv.DictReader(open(ROOT + "/docs/art-faces.csv", encoding="utf-8"))})
     wanted.update({"items/helmet_murmillo_t4": 0, "items/sica_t1": 0})
     seen = json.load(open(INDEX)) if os.path.exists(INDEX) else {}; bad = {}; new = 0; src = list(inbox()); link = os.environ.get("ART_FOLDER", "").strip()
     if link:

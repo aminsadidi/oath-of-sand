@@ -2,6 +2,8 @@ class_name Glad
 extends RefCounted
 ## One gladiator, stored as a plain Dictionary. This file creates them and works out what their numbers mean.
 
+## How many portraits one type may have (docs/art-faces.md).
+const PORTRAITS: int = 5
 const STATS: Array[String] = ["str", "agi", "end", "skl"]
 const SLOTS: Array[String] = ["weapon", "off", "helmet", "body", "arm", "hand", "legs", "feet"]
 const FACE_OF: Array = [
@@ -41,7 +43,7 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1, half: bool = f
 	g["traits"] = pool.slice(0, 2)
 	g["seen"] = [g["traits"][0]]
 	Gift.birth(rng, g, tier)
-	g["face"] = nation + "_" + _face(rng, g)
+	g["face"] = _portrait(g, nation + "_" + _face(rng, g))
 	g["marks"] = []
 	if geared > 0:
 		_basic_gear(rng, g, tier, geared, half)
@@ -50,6 +52,26 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1, half: bool = f
 
 static func painted(face: String) -> bool:
 	return ResourceLoader.exists("res://assets/art/faces/%s.webp" % face)
+
+
+## Every painted portrait of a type: <nation>_<type>, then _2, _3... New pictures count as soon as they are in the folder.
+static func portraits(type: String) -> Array[String]:
+	var l: Array[String] = []
+	for k: int in range(1, PORTRAITS + 1):
+		var face: String = type if k == 1 else "%s_%d" % [type, k]
+		if painted(face):
+			l.append(face)
+	return l
+
+
+## The best of the best have faces of their own. No dice here: the same person always gets the same picture.
+static func _portrait(g: Dictionary, type: String) -> String:
+	var l: Array[String] = []
+	if int(g["talent"]) >= 5:
+		l = portraits("%s_%s" % [g["nation"], "queen" if g["woman"] else "legend"])
+	if l.is_empty():
+		l = portraits(type)
+	return type if l.is_empty() else l[absi((str(g["name"]) + str(g["id"])).hash()) % l.size()]
 
 
 ## Which portrait fits this character (assets/art/faces/<nation>_<type>).

@@ -1,6 +1,7 @@
 """data/looks.json: for every portrait, what its arena figure looks like. Read straight from the words of the portrait prompt, so nobody tags pictures by hand."""
 import os, re, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + "/../art")
+import more_faces as M
 import prompts as P
 SKIN = {"roman": "olive", "thracian": "fair", "gaul": "fair", "german": "pale", "nubian": "black", "greek": "tan", "syrian": "tan", "briton": "pale"}
 HAIRC = {"roman": "dark", "thracian": "brown", "gaul": "ginger", "german": "blond", "nubian": "black", "greek": "dark", "syrian": "black", "briton": "red"}
@@ -28,5 +29,6 @@ def look(nation, arch):
 
 if __name__ == "__main__":
     out = {f"{n}_{a}": look(n, a) for n in P.NATION for a in P.ARCH}
+    out.update({name: l for name, _, _, l in M.people() if l})
     json.dump(out, open(HERE + "/../../data/looks.json", "w"), indent=1)
     print(len(out), "looks,", len({json.dumps(v) for v in out.values()}), "different"); [print(k, *v.values()) for k, v in list(out.items())[::3]]
