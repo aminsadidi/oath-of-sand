@@ -125,8 +125,15 @@ func _init(a: Dictionary, b: Dictionary, seed_value: int, o: Dictionary = {}) ->
 	for side: int in 2:
 		tac[side] = teams[side].get("tac", "")
 		know[side] = int(teams[side].get("know", 0))
+	_floor()
 	tac_first = tac.duplicate()
 	_plan()
+
+
+## Bad luck adds up, but nobody ever hits for nothing.
+func _floor() -> void:
+	for u: Unit in units:
+		u.mult = clampf(u.mult, 0.35, 1.8)
 
 
 ## What the two tactics mean for everybody on the sand. A school that knows its tactic gets more out of it.
@@ -134,7 +141,7 @@ func _plan() -> void:
 	for u: Unit in units:
 		u.t = Tactic.ALL.get(tac[u.side], {})
 		var v: int = Tactic.versus(tac[u.side], tac[1 - u.side])
-		u.edge = (1.0 + know[u.side] * 0.006 if tac[u.side] != "" else 1.0) * (Tactic.EDGE if v > 0 else 1.0 / Tactic.EDGE if v < 0 else 1.0)
+		u.edge = (1.0 + know[u.side] * 0.006 if tac[u.side] != "" else 1.0) * (Tactic.EDGE[tac[u.side]] if v > 0 else 1.0 / Tactic.EDGE[tac[1 - u.side]] if v < 0 else 1.0)
 
 
 func _count(side: int, what: String, v: float = 1.0) -> void:
@@ -288,6 +295,7 @@ func next_round() -> void:
 			units.append(n)
 			_up[n.side] = [] as Array[Unit]
 			_team_mods(n)
+			_floor()
 			n.t = Tactic.ALL.get(tac[1], {})
 			_ev.append({"k": tick, "t": "enter", "a": n.i, "b": -1, "v": wave})
 	for u: Unit in units:

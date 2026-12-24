@@ -21,7 +21,7 @@ static func deliver(g: Game, id: String) -> bool:
 	if not can(g, id):
 		return false
 	match id:
-		"road": g.s["road"]["gold"] = true
+		"road": Road.gild(g)
 		"coach_10": Road.give(g, "scroll", 10)
 		"coach_40": Road.give(g, "scroll", 40)
 		"vial_10": Road.give(g, "vial", 10)

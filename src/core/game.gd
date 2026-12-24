@@ -84,6 +84,8 @@ static func from_save(d: Dictionary) -> Game:
 		d["market"] = []
 		d["lv"] = Renown.level(g)
 		Trade.stock(g)
+	if not d.get("event", {}).is_empty() and g.event_def().is_empty():      # a letter that no longer exists
+		d["event"] = {}
 	if Fate.rival(g).is_empty():
 		Fate.keep_rival(g)
 	if not d.has("quest"):
@@ -316,7 +318,7 @@ func add_bond(a: Dictionary, b: Dictionary, by: int) -> void:
 	if old < 50 and now >= 50:
 		log_day("heart", "%s و %s رفیق شدند. کنار هم بهتر دفاع می‌کنند." % [a["name"], b["name"]])
 	if old < 80 and now >= 80:
-		log_day("heart", "%s و %s حالا برادر هم‌رزم‌اند: فن دونفره باز شد!" % [a["name"], b["name"]])
+		log_day("heart", "%s و %s حالا برادر هم‌رزم‌اند. روی شن هوای هم را دارند." % [a["name"], b["name"]])
 		news("می‌گویند %s و %s با هم سوگند شن خورده‌اند." % [a["name"], b["name"]])
 	if old > -60 and now <= -60:
 		log_day("skull", "%s و %s دشمن شدند. کنار هم بد می‌جنگند." % [a["name"], b["name"]])
@@ -500,6 +502,7 @@ func _gain(g: Dictionary, stat: String, percent: int) -> void:
 		v = v * 150 / 100
 	if Glad.has(g, "sleepless"):
 		v = v * 125 / 100
+	v = v * (100 + Gift.sum(g, "learn")) / 100
 	if s["glads"].any(func(o: Dictionary) -> bool: return o != g and Glad.has(o, "teacher")):
 		v = v * 108 / 100
 	if int(g["age"]) >= 32:
@@ -533,7 +536,7 @@ func _inherit(g: Dictionary) -> void:
 		var good: bool = DB.trait_def(id)["kind"] == "good"
 		if good == (r <= 4) and not (id in g["traits"]) and g["traits"].size() < 4:
 			pool.append(["trait", id])
-	if r <= 4 and g["abil"].size() < 3:
+	if r <= 4 and g["abil"].size() < Gift.TRICKS and Gift.room(g) > 0:
 		for id: String in t["abil"]:
 			if not (id in g["abil"]) and (id != "net_trap" or g["cls"] == "retiarius"):
 				pool.append(["abil", id])
@@ -605,7 +608,10 @@ func buy_item(id: int) -> String:
 
 
 func sell_price(it: Dictionary) -> int:
-	return Items.price(it) * (10 + Items.dur(it) / 4) / 100 * (3 if Edict.is_on(self, "iron") else 2) / 2
+	var v: int = Items.price(it) * (10 + Items.dur(it) / 4) / 100
+	if it.has("hot"):                      # everybody knows where such things come from
+		return v / 2
+	return v * (3 if Edict.is_on(self, "iron") else 2) / 2
 
 
 ## Every fight wears gear down. Home-made things break, real ones only get weak until the smith fixes them.
@@ -1034,11 +1040,12 @@ func _after_fight(u: Battle.Unit, b: Battle, won: bool, died: bool, mine: bool, 
 		g["injury"] = {"part": Items.pick(rng, DB.c()["injuries"].keys()), "days": rng.range_int(2, 4)} if u.out == "down" else {}
 		change(g, "energy", -24)
 		change(g, "morale", 5 if won else -4)
-		Path.auto(g)
+		Gift.grow(rng, g)
 		return
 	_wear(g, notes)
-	if Path.due(g):
-		notes.push_front("%s آماده‌ی یک انتخاب است: در صفحه‌اش راهش را انتخاب کن." % g["name"])
+	for id: String in Gift.grow(rng, g):
+		notes.push_front("%s قابلیت تازه‌ای پیدا کرد: %s." % [g["name"], Gift.name(id)])
+		s["gifted"] = s.get("gifted", []) + [[g["id"], id]]
 	change(g, "energy", -26 - (8 if Glad.has(g, "showman") else 0))
 	change(g, "morale", 9 if won else -8)
 	change(g, "loyalty", (3 if won else 0) + (2 if won and g["wish"] in ["fame", "glory"] else 0))
@@ -1363,8 +1370,24 @@ func end_day() -> void:
 		s["glads"].append(g)
 		log_day("star", "%s فراموشت نکرده: جوان بااستعدادی به نام %s را با یک نامه فرستاده." % [s["gift_from"], g["name"]])
 	Renown.check(self)
+	_volunteer()
 	auto_lineup()
 	_morning()
+
+
+## A school that lost nearly everybody and cannot pay for new people is not finished: poor men come by themselves.
+func _volunteer() -> void:
+	if s["glads"].size() >= 2:
+		return
+	if s["market"].any(func(o: Dictionary) -> bool: return int(o["price"]) <= int(s["coins"]) and Trade.need(self, o["g"]) == 0):
+		return
+	var g: Dictionary = Glad.make(rng, _id(), tier(), 0, half())
+	_own_face(g, s["glads"])
+	_own_name(g)
+	for st: String in Glad.STATS:
+		g[st] = maxi(8, int(g[st]) - 8)
+	s["glads"].append(g)
+	log_day("team", "%s بی‌پول و گرسنه در زد: «جای خواب بده، برایت می‌جنگم.» حالا یکی از ماست." % g["name"])
 
 
 func _night() -> void:

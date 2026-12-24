@@ -16,4 +16,5 @@
 | Lion (assets/arena) | "Lion!" by Havoxious, sketchfab.com/3d-models/b90b63c7f9ea468c81285b5f5458ebd1, changed (fewer points, opening mouth, new skeleton, motions, colours) | CC BY 4.0 |
 | Signs on the flags (assets/ui/crest/sign_*) | Drawings by Lorc, Delapouite and other artists of game-icons.net (sources in tools/factory/ready/crest; bull, trident and bolt are our own), changed (raised in gold) | CC BY 3.0 |
 | Hand on the coins of fate (assets/ui/icons/mercy, death) | "Thumb up" by Delapouite, game-icons.net/1x1/delapouite/thumb-up.html, changed (raised in metal on a coin) | CC BY 3.0 |
+| Signs of the abilities (assets/ui/gifts.webp) | Drawings by Lorc, Delapouite, Skoll, sbed and Cathelineau of game-icons.net (which one is whose: tools/factory/ready/gift/list.txt), changed (raised in relief) | CC BY 3.0 |
 | Signs on the enamelled coins (assets/ui/icons/t_*, vial, scroll, books) | "Sprint", "Shield reflect", "Hourglass", "Potion ball", "Scroll unfurled" by Lorc; "Roman shield", "Encirclement", "Abacus" by Delapouite; game-icons.net, changed (raised in gold on a coin) | CC BY 3.0 |

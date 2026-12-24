@@ -79,9 +79,6 @@ func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
 	for lane: int in 2:
 		for i: int in Road.at(g):
 			Road.take(g, lane, i)
-	for x: Dictionary in g.s["glads"]:
-		if Path.due(x):
-			Path.learn(x, r.range_int(0, 1))
 	if not g.s["event"].is_empty() and kind != "lazy":
 		g.choose_event(r.range_int(0, g.event_def()["choices"].size() - 1))
 	if kind == "chaos":
@@ -253,14 +250,14 @@ func _check(g: Game, sd: int) -> void:
 			var it: Dictionary = x["gear"][slot]
 			if Items.slot(it) != slot:
 				_say("thing in the wrong slot", sd, g)
-			if ids.has("i%s" % it["id"]):
+			if int(it["id"]) != 0 and ids.has("i%s" % it["id"]):
 				_say("thing exists twice", sd, g)
 			ids["i%s" % it["id"]] = true
 		var d: Dictionary = Glad.derive(x)
 		if int(d["hp"]) <= 0 or int(d["dmg"]) <= 0 or int(d["speed"]) <= 0 or int(d["dodge"]) > 70:
 			_say("strange numbers", sd, g)
-		if Path.taken(x).size() > 3:
-			_say("too many paths", sd, g)
+		if Gift.used(x) > Gift.places(x) or Gift.places(x) > 7:
+			_say("too many abilities", sd, g)
 	for it: Dictionary in s["items"]:
 		if ids.has("i%s" % it["id"]):
 			_say("thing exists twice", sd, g)

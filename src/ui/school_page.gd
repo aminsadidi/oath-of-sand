@@ -112,7 +112,7 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 	box.add_child(au)
 	box.add_child(UI.button("سازندگان و سپاس", func() -> void:
 		var c: VBoxContainer = m.pop("سازندگان")
-		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Signs on the flags: Lorc, Delapouite and others, game-icons.net, CC BY 3.0 (raised in gold)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
+		for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Signs on the flags and abilities: Lorc, Delapouite, Skoll, sbed, Cathelineau and others, game-icons.net, CC BY 3.0 (raised in gold)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
 			var l: Label = UI.wrap("", 20)
 			l.text = t
 			l.text_direction = Control.TEXT_DIRECTION_LTR
@@ -122,6 +122,8 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 		App.game = null
 		App.wipe()
 		m.tab = "home"
+		m.sub.clear()
+		m.close_all()
 		Intro.build(m), "red"), "dark", 21))
 
 
@@ -158,14 +160,19 @@ static func _doctors(m: Main) -> void:
 		c.add_child(UI.wrap(d["desc"], 20, UI.SAND if open else UI.MUTED))
 		c.add_child(Card.stats([["%d٪" % d["fast"], "شانس درمان دوبرابر"], ["-%d٪" % d["save"], "خطر مرگ"], [str(Doctor.DAYS), "روز"]]))
 		if open:
-			var b: Button = UI.button(str(Doctor.cost(g, i)), func() -> void:
+			var sign: Callable = func() -> void:
 				var no: String = Doctor.hire(g, i)
 				if no != "":
 					m.toast(no, true)
 					return
 				App.sfx("purchase", -4.0)
 				App.save()
-				m.close(), "green", 27, "coin")
+				m.close()
+			var b: Button = UI.button(str(Doctor.cost(g, i)), func() -> void:
+				if not Doctor.now(g).is_empty() and int(g.s["doctor"]["grade"]) != i:
+					m.ask("عوض کردن پزشک", "%d روز از قرارداد %s مانده و از دست می‌رود." % [Doctor.left(g), Doctor.now(g)["name"]], "عوضش کن", sign)
+				else:
+					sign.call(), "green", 27, "coin")
 			b.disabled = Doctor.cost(g, i) > int(g.s["coins"])
 			c.add_child(b)
 		else:

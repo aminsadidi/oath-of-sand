@@ -6,6 +6,7 @@ const STATS: Array[String] = ["str", "agi", "end", "skl"]
 const SLOTS: Array[String] = ["weapon", "off", "helmet", "body", "arm", "hand", "legs", "feet"]
 const FACE_OF: Array = [["fury", ["blood", "rebel", "grudge"]], ["showman", ["fame", "showman", "muscle", "gold"]], ["cunning", ["trick", "thief", "gambler", "joker"]], ["stoic", ["calm", "noble", "oath", "devoted"]]]
 ## Typical attribute value of a decent fighter in league tier 1..5.
+const TALENT_PRICE: Array[int] = [-10, 5, 30, 80, 150]      ## percent on top of the worth of his strength
 const TIER_STAT: Array[int] = [22, 34, 47, 60, 73]
 
 
@@ -36,11 +37,7 @@ static func make(rng: Pcg32, id: int, tier: int, geared: int = 1, half: bool = f
 	rng.shuffle(pool)
 	g["traits"] = pool.slice(0, 2)
 	g["seen"] = [g["traits"][0]]
-	var ab: Array = c["abilities"].keys()
-	rng.shuffle(ab)
-	if cls != "retiarius":
-		ab.erase("net_trap")
-	g["abil"] = ab.slice(0, 1 + (1 if rng.range_int(1, 100) <= tier * 12 else 0))
+	Gift.birth(rng, g, tier)
 	g["face"] = nation + "_" + _face(rng, g)
 	g["marks"] = []
 	if geared > 0:
@@ -207,15 +204,17 @@ static func derive(g: Dictionary, smithy: int = 0) -> Dictionary:
 				d["hp"] = int(d["hp"]) * (100 + by) / 100
 			else:
 				d[v] += by
-	if g.has("path"):                                  # what he chose on his way up
-		for n: Array in Path.names(g):
-			for v: String in n[2]:
-				if v == "dmg":
-					mult += n[2][v]
-				elif v == "hp":
-					d["hp"] = int(d["hp"]) * (100 + int(n[2][v])) / 100
-				else:
-					d[v] += n[2][v]
+	for id: String in Gift.gifts(g):                   # what luck gave him, good or bad
+		var n: Dictionary = Gift.ALL[id][3]
+		for v: String in n:
+			if v == "dmg":
+				mult += n[v]
+			elif v == "hp":
+				d["hp"] = int(d["hp"]) * (100 + int(n[v])) / 100
+			elif d.has(v):
+				d[v] += n[v]
+	for v: String in ["armor", "block", "dodge", "crit", "precise"]:
+		d[v] = maxi(0, int(d[v]))
 	for t: Array in [["oath", 8], ["rebel", 10], ["blood", 10]]:
 		if has(g, t[0]):
 			mult += t[1]
@@ -238,9 +237,28 @@ static func power(g: Dictionary, smithy: int = 0) -> int:
 	return int(sqrt(ehp * dps) * 0.63)
 
 
-static func value(g: Dictionary) -> int:
+## What he is worth, made of parts so that the player can see why: [text, coins]
+static func worth(g: Dictionary) -> Array:
 	var o: int = overall(g)
-	var v: int = o * o / 5 + int(g["talent"]) * int(g["talent"]) * 6 + int(g["pop"]) + 20 * g["abil"].size()
+	var l: Array = [["قدرت پایه %d" % o, o * o / 5], ["استعداد %d ستاره" % g["talent"], int(g["talent"]) * 8 + o * o / 5 * TALENT_PRICE[clampi(int(g["talent"]), 1, 5) - 1] / 100], ["محبوبیت و شهرت", int(g["pop"]) + (Renown.of(g) - 1) * (8 + o / 4)]]
+	var v: int = 0
+	for x: Array in l:
+		v += int(x[1])
+	var k: int = v * (Gift.factor(g) - 100) / 100
+	l.append(["قابلیت‌ها و جای خالی", k])
+	var soul: int = 0
+	for id: String in g["traits"]:
+		if id in g["seen"]:
+			soul += {"good": 5, "bad": -5}.get(DB.trait_def(id)["kind"], 0)
+	l.append(["اخلاق", (v + k) * soul / 100])
+	v += k + (v + k) * soul / 100
 	if int(g["age"]) > 28:
-		v = v * maxi(30, 100 - (int(g["age"]) - 28) * 9) / 100
-	return maxi(25, v * (97 + 3 * Renown.of(g)) / 100)
+		l.append(["سن %d" % g["age"], v * maxi(30, 100 - (int(g["age"]) - 28) * 9) / 100 - v])
+	return l.filter(func(x: Array) -> bool: return int(x[1]) != 0)
+
+
+static func value(g: Dictionary) -> int:
+	var v: int = 0
+	for x: Array in worth(g):
+		v += int(x[1])
+	return maxi(25, v)

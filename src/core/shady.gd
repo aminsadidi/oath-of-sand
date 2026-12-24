@@ -57,6 +57,7 @@ static func buy(g: Game, i: int) -> String:
 		return "سکه کافی نیست."
 	m["l"][i]["sold"] = true
 	m["n"] = int(m["n"]) + 1
+	m["l"][i]["it"]["hot"] = true
 	g.s["items"].append(m["l"][i]["it"])
 	return ""
 

@@ -371,7 +371,7 @@ static func night(g: Game) -> void:
 static func _train(g: Game, t: Dictionary, b: Dictionary, w: int) -> void:
 	var cap: int = maxi(mid(g, int(b["lg"])) - 2, int(b["lv"])) + 2
 	for x: Dictionary in t["glads"]:
-		Path.auto(x)
+		Gift.grow(g.rng, x)
 		var tired: bool = int(x["energy"]) < 55
 		if not x["injury"].is_empty() or (tired and g.pct(w + 20)):
 			g.change(x, "energy", 32)

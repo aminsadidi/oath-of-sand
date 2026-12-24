@@ -29,7 +29,7 @@ static func open(m: Main, k: Dictionary, b: Battle, me: int) -> void:
 	var tl: Label = UI.wrap("", 25, UI.SAND, UI.BOLD)
 	h.add_child(UI.grow(tl))
 	box.add_child(h)
-	tl.text = "«سه چیز نبرد را به ما داد.»" if won else "«بنشین. می‌گویم کجا از دستمان رفت.»"
+	tl.text = "«خوب جنگیدیم. حالا بگذار بگویم چرا.»" if won else "«بنشین. می‌گویم کجا از دستمان رفت.»"
 	if b.flow.size() > 2:
 		var p: PanelContainer = UI.plate("panel", 14)
 		var c: VBoxContainer = UI.col(4)
@@ -112,16 +112,22 @@ static func _again(m: Main, box: VBoxContainer, k: Dictionary, b: Battle, me: in
 	box.add_child(say)
 	box.add_child(UI.button("فهمیدم", m.close, "gold", 28))
 	var odds: Dictionary = b.get_meta("odds", {})
+	var wins: Array = [0]
 	for id: String in Tactic.RING:
 		if not odds.has(id):
-			var w: int = 0
-			for i: int in Coach.TRIES:
+			wins[0] = 0                          # thought out beside the screen, so that nothing stutters
+			var task: int = WorkerThreadPool.add_task(func() -> void:
+				for i: int in Coach.TRIES:
+					wins[0] += int(Coach.again(k, me, id, i)))
+			while not WorkerThreadPool.is_task_completed(task):
 				await m.get_tree().process_frame
-				if not is_instance_valid(say):
-					return
-				w += int(Coach.again(k, me, id, i))
-				bars[id][0].value = float(w) / Coach.TRIES
-			odds[id] = w * 100 / Coach.TRIES
+				if is_instance_valid(say):
+					bars[id][0].value = float(wins[0]) / Coach.TRIES
+			WorkerThreadPool.wait_for_task_completion(task)
+			odds[id] = int(wins[0]) * 100 / Coach.TRIES
+			b.set_meta("odds", odds)
+			if not is_instance_valid(say):
+				return
 		bars[id][0].value = odds[id] / 100.0
 		bars[id][1].text = Fa.digits("%d٪" % odds[id])
 	b.set_meta("odds", odds)

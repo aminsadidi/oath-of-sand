@@ -15,7 +15,7 @@ func test_ring_holds_on_the_sand() -> void:
 	for t: String in Tactic.RING:
 		var rng: Pcg32 = Pcg32.new(8)
 		var won: int = 0
-		for f: int in 60:
+		for f: int in 90:
 			var a: Array = [Glad.make(rng, 1, 2, 2), Glad.make(rng, 2, 2, 2)]
 			var z: Array = a.duplicate(true)
 			z[0]["id"] = 3
@@ -24,7 +24,7 @@ func test_ring_holds_on_the_sand() -> void:
 			var b: Battle = Battle.new({"id": 1, "name": "", "glads": a, "orders": o, "bonds": {}, "tac": t}, {"id": 1, "name": "", "glads": z, "orders": o, "bonds": {}, "tac": Tactic.beats(t)}, f)
 			b.run_all()
 			won += int(b.winner == 0)
-		assert_int(won).override_failure_message("%s beats %s only %d of 60" % [t, Tactic.beats(t), won]).is_greater(31)
+		assert_int(won).override_failure_message("%s beats %s only %d of 90" % [t, Tactic.beats(t), won]).is_greater(46)
 
 
 func test_past_is_stable_and_grows() -> void:
@@ -54,23 +54,55 @@ func test_tactic_can_change_once() -> void:
 	assert_bool(b.winner in [0, 1]).is_true()
 
 
-func test_path_changes_numbers_for_good() -> void:
-	for cls: String in Path.ALL:
-		for step: int in 3:
-			for k: int in 2:
-				var x: Dictionary = Glad.make(Pcg32.new(3), 1, 3, 2)
-				x["cls"] = cls
-				x["gear"] = {}
-				x["wins"] = 60
-				x["str"] = 95
-				var was: Dictionary = Glad.derive(x)
-				x["path"] = [0, 0, 0].slice(0, step)
-				was = Glad.derive(x)
-				assert_bool(Path.due(x)).is_true()
-				assert_str(Path.learn(x, k)).is_empty()
-				assert_bool(Glad.derive(x) != was).override_failure_message("%s %d %d gives nothing" % [cls, step, k]).is_true()
-	var y: Dictionary = Glad.make(Pcg32.new(3), 1, 1, 0)
-	assert_str(Path.learn(y, 0)).is_not_empty()
+func test_every_gift_changes_something() -> void:
+	for id: String in Gift.ALL:
+		var x: Dictionary = Glad.make(Pcg32.new(3), 1, 3, 2)
+		x["cls"] = "secutor"
+		x["str"] = 95
+		x["gifts"] = []
+		var was: Dictionary = Glad.derive(x)
+		var plain: int = Gift.factor(x)
+		x["gifts"] = [id]
+		assert_bool(Glad.derive(x) != was or Gift.sum(x, "learn") != 0).override_failure_message(id + " gives nothing").is_true()
+		assert_bool(Gift.factor(x) < plain if Gift.rank(id) == 0 else Gift.factor(x) > plain).override_failure_message(id + " has no price").is_true()
+
+
+## Luck decides, places are limited, the gifted have more of them and cost far more.
+func test_gifts_come_by_luck_into_limited_places() -> void:
+	var r: Pcg32 = Pcg32.new(8)
+	var good: Array = [0, 0]
+	var price: Array = [0, 0]
+	var room: Array = [0, 0]
+	for i: int in 300:
+		var x: Dictionary = Glad.make(r, i, 2, 0)
+		var k: int = 0 if int(x["talent"]) <= 2 else 1 if int(x["talent"]) >= 4 else -1
+		x["wins"] = 90
+		Gift.grow(r, x)
+		assert_int(Gift.used(x)).is_less_equal(Gift.places(x))
+		assert_int(Gift.places(x)).is_between(2, 7)
+		if k < 0:
+			continue
+		good[k] += int(Gift.list(x).any(func(id: String) -> bool: return Gift.rank(id) >= 3))
+		if price[k] == 0 or k == 1:
+			price[k] = maxi(price[k], Glad.value(x))
+		room[k] = maxi(room[k], Gift.places(x))
+	assert_int(room[1]).is_greater(room[0])
+	assert_int(price[1]).is_greater(price[0] * 2)
+	var y: Dictionary = Glad.make(r, 999, 1, 0)
+	while Gift.give(r, y) != "":
+		pass
+	assert_int(Gift.room(y)).is_equal(0)
+
+
+## What an older save had chosen turns into gifts.
+func test_old_paths_become_gifts() -> void:
+	var x: Dictionary = Glad.make(Pcg32.new(4), 5, 1, 0)
+	x.erase("gifts")
+	x.erase("places")
+	x["path"] = [0, 1]
+	assert_int(Gift.gifts(x).size()).is_equal(2)
+	assert_bool(x.has("path")).is_false()
+	assert_int(Gift.used(x)).is_less_equal(Gift.places(x))
 
 
 func test_form_peaks_for_one_day() -> void:
@@ -147,3 +179,37 @@ func test_edicts() -> void:
 	assert_int(Edict.risk(g, 40)).is_equal(0)
 	g.s["edict"] = "blood"
 	assert_int(Edict.risk(g, 20)).is_equal(30)
+
+
+## The last ten days of a month: the golden lane goes on into the next month, once.
+func test_late_golden_road_counts_twice() -> void:
+	var g: Game = Game.start("x", 0, 0, 5)
+	while Road.left(g) > Road.LATE:
+		g.end_day()
+	Road.gild(g)
+	assert_bool(g.s["road"]["gold"]).is_true()
+	var month: int = g.s["road"].hash()
+	for i: int in Road.LATE + 1:
+		g.end_day()
+	assert_bool(g.s["road"].hash() != month and g.s["road"]["gold"]).is_true()
+	for i: int in 32:
+		g.end_day()
+	assert_bool(g.s["road"]["gold"]).is_false()
+
+
+## Everybody dead and the purse empty: somebody knocks at the door, so the game can go on.
+func test_empty_poor_school_gets_a_volunteer() -> void:
+	var g: Game = Game.start("x", 0, 0, 6)
+	g.s["glads"].clear()
+	g.s["coins"] = 0
+	g.end_day()
+	assert_int(g.s["glads"].size()).is_greater(0)
+
+
+## A letter from an older version that no longer exists must not lock the day.
+func test_unknown_event_is_dropped() -> void:
+	var g: Game = Game.start("x", 0, 0, 7)
+	g.s["event"] = {"id": "no_such_letter", "star": 0, "rand": 0, "rand2": 0}
+	var h: Game = Game.from_save(g.to_save().duplicate(true))
+	assert_bool(h.s["event"].is_empty()).is_true()
+	h.end_day()

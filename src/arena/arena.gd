@@ -526,15 +526,16 @@ func _aim(k: float) -> void:
 				var r: Vector3 = a.pos - mid
 				want = clampf(maxf(want, (absf(r.x) + 0.55) / side + r.z * 0.78), 6.2, 21.0)
 		if not _duel.is_empty():
-			mid = ((_duel[0] as Actor).pos + (_duel[1] as Actor).pos) / 2.0
-			want = 5.0 + (_duel[0] as Actor).pos.distance_to((_duel[1] as Actor).pos) * 0.5
+			# close, but not so close that the others fall out of the picture
+			mid = mid.lerp(((_duel[0] as Actor).pos + (_duel[1] as Actor).pos) / 2.0, 0.62)
+			want = lerpf(want, 5.0 + (_duel[0] as Actor).pos.distance_to((_duel[1] as Actor).pos) * 0.5, 0.55)
 	if _hold:                           # a little lower, the sheet covers the bottom of the screen
 		mid = _hold.pos + Vector3(0, -0.5, 1.15)
 		want = 6.3
 	elif _slow > 0.0 and _star:
 		mid = _star.pos
 		k = minf(1.0, k * 3.0)
-	_look = _look.lerp(mid + Vector3(0, 0.7, 0.3), k)
+	_look = _look.lerp(mid + Vector3(0, 0.7, 0.3 + (0.0 if _hold else _dist * 0.055)), k)      # the lower panel must not cover our own men
 	_dist = lerpf(_dist, want, k)
 	_shake = maxf(0.0, _shake - 0.012)
 	cam.position = _look + Vector3(0, 0.62, 0.78) * _dist + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake

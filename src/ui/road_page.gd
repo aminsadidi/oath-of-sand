@@ -123,6 +123,8 @@ static func store(m: Main, ids: Array, why: String, back: Callable = Callable())
 		var v: VBoxContainer = UI.grow(UI.col(4))
 		v.add_child(UI.bright(d["name"], 29, Color.WHITE, UI.TITLE))
 		v.add_child(UI.wrap(d["text"], 20, Color("eadbc0")))
+		if id == "road" and Road.left(g) <= Road.LATE and Store.can(g, id):
+			v.add_child(UI.wrap("فقط %d روز از این ماه مانده، پس ماه بعد هم رایگان رویش است." % Road.left(g), 20, UI.GOLD, UI.BOLD))
 		var b: Button = UI.button("%s تومان" % _price(d["toman"]), func() -> void: _buy(m, id), "green", 25)
 		b.disabled = not Store.can(g, id)
 		v.add_child(b)

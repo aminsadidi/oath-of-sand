@@ -69,6 +69,7 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 	v.offset_left = 18
 	v.offset_right = -18
 	v.offset_bottom = -18
+	v.add_child(GiftView.strip(x, 34, 2))
 	var n: Label = UI.bright(x["name"], 31, UI.SAND, UI.TITLE)
 	v.add_child(n)
 	v.add_child(UI.bright("%s، %s" % [DB.c()["classes"][x["cls"]]["name"], Renown.title(x)], 19, Color("d3b78e"), UI.BOLD))
@@ -112,8 +113,6 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 		ic.append("flag")
 	if g.promise_due(x):
 		ic.append("laurel")
-	if Path.due(x):
-		ic.append("star")
 	for id: String in ic:
 		marks.add_child(UI.icon(id, 46))
 	return c
@@ -170,104 +169,98 @@ static func card(x: Dictionary) -> PanelContainer:
 # ------------------------------------------------------------------ one gladiator
 
 static func open(m: Main, x: Dictionary, foreign: bool = false) -> void:
+	var g: Game = App.game
 	var box: VBoxContainer = m.pop(Glad.full_name(x), Callable() if foreign else m.refresh)
 	var room: DressRoom = DressRoom.make(x)
 	var draw: Array = [Callable()]
+	var at: Array = [0]
+	var hero: HBoxContainer = UI.row(8)            # he stands in the middle, his things hang on both sides
+	var sides: Array = [UI.col(4), UI.col(4)]
+	hero.add_child(sides[0])
+	room.custom_minimum_size.y = 470
+	hero.add_child(UI.grow(room))
+	hero.add_child(sides[1])
+	box.add_child(hero)
+	var head: VBoxContainer = UI.col(10)
+	box.add_child(head)
 	var body: VBoxContainer = UI.col(12)
+	box.add_child(body)
 	draw[0] = func() -> void:
 		if not is_instance_valid(body):
 			return
 		room.fighter.wear(x["gear"])
+		for i: int in 2:
+			UI.clear(sides[i])
+			for slot: String in Glad.SLOTS.slice(i * 4, i * 4 + 4):
+				sides[i].add_child(_slot(m, x, slot, foreign, draw[0]))
+		UI.clear(head)
+		_head(head, x)
+		head.add_child(Main.segments([["توانایی", "star"], ["اخلاق", "heart"]] if foreign else [["توانایی", "star"], ["تمرین", "dummy"], ["اخلاق", "heart"], ["تصمیم", "scroll"]], at[0], func(i: int) -> void:
+			at[0] = i
+			draw[0].call()))
 		UI.clear(body)
-		if not foreign:
-			if Path.due(x):
-				_choice(m, body, x, draw[0])
-			_gear(m, body, x, draw[0])
-		_numbers(body, x)
-		_soul(body, x, foreign)
-		if not foreign:
-			_work(m, body, x, draw[0])
-	var top: HBoxContainer = UI.row(12)
-	top.add_child(UI.grow(room))
-	var side: VBoxContainer = UI.col(8)
-	side.add_child(UI.portrait(x, 230))
-	side.add_child(UI.label("%s، %s" % [DB.c()["nations"][x["nation"]]["name"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.SAND, UI.BOLD))
-	side.add_child(UI.label("%d ساله، %d برد، %d باخت" % [x["age"], x["wins"], x["losses"]], 19, UI.MUTED))
-	var rk: HBoxContainer = UI.row(8)
-	rk.add_child(Card.level(Renown.of(x), 46))
-	rk.add_child(UI.label(Renown.title(x), 21, UI.GOLD, UI.BOLD))
-	side.add_child(rk)
-	var stars: HBoxContainer = UI.row(2)
-	for i: int in 5:
-		var st: TextureRect = UI.icon("star", 26)
-		st.modulate = Color.WHITE if i < int(x["talent"]) else Color(0.22, 0.18, 0.16)
-		stars.add_child(st)
-	side.add_child(stars)
-	top.add_child(side)
-	box.add_child(top)
-	box.add_child(body)
+		match at[0] if not foreign else at[0] * 2:
+			0:
+				body.add_child(GiftView.board(x))
+				_numbers(body, x)
+			1: _work(m, body, x, draw[0])
+			2: _soul(body, x, foreign)
+			3: _deeds(m, body, x, draw[0])
 	draw[0].call()
 
 
-static func _gear(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
-	var g: Game = App.game
-	var gr: GridContainer = GridContainer.new()
-	gr.columns = 4
-	gr.add_theme_constant_override("h_separation", 8)
-	gr.add_theme_constant_override("v_separation", 8)
-	for slot: String in Glad.SLOTS:
-		var c: VBoxContainer = UI.col(2)
-		var tile: Control
-		if x["gear"].has(slot):
-			tile = UI.item_pic(x["gear"][slot], 104)
-		else:
-			tile = PanelContainer.new()
-			tile.custom_minimum_size = Vector2(104, 104)
-			tile.add_theme_stylebox_override("panel", Plate.of("tile", 6, Color("6b5139")))
-			var n: int = g.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot).size()
-			var e: Label = UI.label("+%d" % n if n > 0 else "خالی", 24, UI.GOLD if n > 0 else UI.LINE, UI.BOLD)
-			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			tile.add_child(e)
-		tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		c.add_child(tile)
-		var l: Label = UI.label(DB.c()["slots"][slot], 18, UI.MUTED)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.add_child(l)
-		UI.grow(c)
-		gr.add_child(UI.tap(c, func() -> void: _choose(m, x, slot, redraw)))
-	box.add_child(gr)
+## Who he is in three lines: class, stars, level, worth, how he feels.
+static func _head(box: VBoxContainer, x: Dictionary) -> void:
+	var r: HBoxContainer = UI.row(12)
+	r.add_child(Card.level(Renown.of(x), 74))
+	var c: VBoxContainer = UI.grow(UI.col(0))
+	c.add_child(UI.label("%s، %s، %d ساله" % [DB.c()["classes"][x["cls"]]["name"], DB.c()["nations"][x["nation"]]["name"], x["age"]], 22, UI.SAND, UI.BOLD))
+	c.add_child(UI.label("%s، %d برد، %d باخت" % [Renown.title(x), x["wins"], x["losses"]], 19, UI.MUTED))
+	r.add_child(c)
+	var v: VBoxContainer = UI.col(0)
+	var stars: HBoxContainer = UI.row(1)
+	for i: int in 5:
+		var st: TextureRect = UI.icon("star", 28)
+		st.modulate = Color.WHITE if i < int(x["talent"]) else Color(0.22, 0.18, 0.16)
+		stars.add_child(st)
+	v.add_child(stars)
+	var mn: HBoxContainer = UI.row(6)
+	mn.add_child(UI.label("ارزش", 19, UI.MUTED))
+	mn.add_child(UI.label(str(Glad.value(x)), 24, UI.GOLD, UI.BOLD))
+	mn.add_child(UI.icon("coin", 28))
+	v.add_child(mn)
+	r.add_child(v)
+	box.add_child(r)
+	var b: HBoxContainer = UI.row(8)
+	for q: Array in [["bolt", "energy", UI.GOLD], ["smile", "morale", UI.GREEN], ["heart", "loyalty", Color("c8503c")]]:
+		b.add_child(UI.icon(q[0], 30))
+		b.add_child(UI.grow(UI.bar(int(x[q[1]]) / 100.0, q[2], 15)))
+	box.add_child(b)
+	if not x["injury"].is_empty():
+		box.add_child(UI.label("زخمی: %s، %d روز دیگر" % [DB.c()["injuries"][x["injury"]["part"]]["name"], x["injury"]["days"]], 21, UI.RED.lightened(0.4), UI.BOLD))
 
 
-## Two roads, one of them for good.
-static func _choice(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
-	var p: PanelContainer = UI.plate("panel_gold", 14)
-	var c: VBoxContainer = UI.col(10)
-	c.add_child(UI.bright("سطح %d: یک تخصص، برای همیشه" % Path.AT[Path.taken(x).size()], 26, UI.GOLD, UI.TITLE))
-	var r: HBoxContainer = UI.row(10)
-	var l: Array = Path.choices(x)
-	for k: int in 2:
-		var q: PanelContainer = UI.plate("panel", 12)
-		(q.get_theme_stylebox("panel") as Plate).wash = [Card.WINE, Card.BLUE][k]
-		var v: VBoxContainer = UI.col(6)
-		var h: Label = UI.bright(l[k][0], 25, Color.WHITE, UI.TITLE)
-		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(h)
-		var t: Label = UI.wrap(l[k][1], 20, Color("eadbc0"))
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		v.add_child(t)
-		v.add_child(UI.button("این", func() -> void: m.ask(l[k][0], "%s\n«%s» برای %s بسته می‌شود و راه برگشت نیست." % [l[k][1], l[1 - k][0], x["name"]], "انتخاب می‌کنم", func() -> void:
-			if Path.learn(x, k) == "":
-				App.sfx("power_up", -4.0)
-				App.save()
-				m.toast("%s: %s" % [x["name"], l[k][0]])
-				redraw.call()), "gold", 23))
-		q.add_child(v)
-		r.add_child(UI.grow(q))
-	c.add_child(r)
-	p.add_child(c)
-	box.add_child(p)
+static func _slot(m: Main, x: Dictionary, slot: String, foreign: bool, redraw: Callable) -> Control:
+	var c: VBoxContainer = UI.col(0)
+	var tile: Control
+	if x["gear"].has(slot):
+		tile = UI.item_pic(x["gear"][slot], 92)
+	else:
+		tile = PanelContainer.new()
+		tile.custom_minimum_size = Vector2(92, 92)
+		tile.add_theme_stylebox_override("panel", Plate.of("tile", 6, Color("6b5139")))
+		var n: int = 0 if foreign else App.game.s["items"].filter(func(it: Dictionary) -> bool: return Items.slot(it) == slot).size()
+		var e: Label = UI.label("+%d" % n if n > 0 else "خالی", 22, UI.GOLD if n > 0 else UI.LINE, UI.BOLD)
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tile.add_child(e)
+	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.add_child(tile)
+	var l: Label = UI.label(DB.c()["slots"][slot], 16, UI.MUTED)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	c.add_child(l)
+	return c if foreign else UI.tap(c, func() -> void: _choose(m, x, slot, redraw))
 
 
 ## Readiness: training fills it, one night of rest turns it into a peak for the next day.
@@ -348,12 +341,6 @@ static func _soul(box: VBoxContainer, x: Dictionary, foreign: bool) -> void:
 			_note(box, t["name"], "%s\n«%s»" % [t["desc"], t["quote"]], UI.GREEN if t["kind"] == "good" else UI.RED.lightened(0.25) if t["kind"] == "bad" else UI.GOLD)
 		else:
 			_note(box, "یک راز", "هنوز نمی‌دانی چه جور آدمی است. بعد از دو نبرد معلوم می‌شود.", UI.MUTED)
-	for id: String in x["abil"]:
-		_note(box, "فن: " + str(c["abilities"][id]["name"]), c["abilities"][id]["desc"], UI.BLUE)
-	for n: Array in Path.names(x):
-		_note(box, "تخصص: " + str(n[0]), n[1], UI.GOLD)
-	if not foreign and not Path.due(x) and Path.taken(x).size() < Path.AT.size():
-		_note(box, "تخصص بعدی", "در سطح %d. حالا سطح %d است." % [Path.AT[Path.taken(x).size()], Renown.of(x)], UI.MUTED)
 	for id: String in x.get("marks", []):
 		_note(box, "نشان شکار: " + str(c["marks"][id]["name"]), c["marks"][id]["desc"], UI.GOLD)
 	if foreign:
@@ -413,6 +400,19 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 			b.custom_minimum_size.y = 62
 			r2.add_child(UI.grow(b))
 		box.add_child(r2)
+
+
+## What the owner decides about him: reward, freedom, the trainer's stick, the market.
+static func _deeds(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) -> void:
+	var g: Game = App.game
+	var act: Callable = func(answer: String, good: String) -> void:
+		if answer != "":
+			m.toast(answer, true)
+		else:
+			m.toast(good)
+			App.save()
+			redraw.call()
+	box.add_child(price(x))
 	var q: HBoxContainer = UI.row(8)
 	q.add_child(UI.grow(UI.button("پاداش: %d سکه" % g.money(30), func() -> void: act.call(g.give_bonus(x), "%s خوشحال شد." % x["name"]), "dark", 20)))
 	if g.promise_due(x):
@@ -448,10 +448,29 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 	box.add_child(q2)
 
 
+## Why he costs what he costs.
+static func price(x: Dictionary) -> Control:
+	var p: PanelContainer = UI.plate("panel", 14)
+	var c: VBoxContainer = UI.col(6)
+	var h: HBoxContainer = UI.row(8)
+	h.add_child(UI.grow(UI.label("ارزش او در بازار", 24, UI.GOLD, UI.TITLE)))
+	h.add_child(UI.money(Glad.value(x), "coin", 28))
+	c.add_child(h)
+	c.add_child(GiftView.strip(x, 52, 5))
+	for q: Array in Glad.worth(x):
+		var r: HBoxContainer = UI.row(8)
+		r.add_child(UI.grow(UI.label(q[0], 20, UI.SAND)))
+		r.add_child(UI.label("%s%d" % ["+" if int(q[1]) > 0 else "−", absi(int(q[1]))], 21, Color("a8dc78") if int(q[1]) > 0 else Color("ff9a80"), UI.BOLD))
+		c.add_child(r)
+	p.add_child(c)
+	return p
+
+
 static func _sell(m: Main, x: Dictionary, redraw: Callable) -> void:
 	var g: Game = App.game
 	var b: VBoxContainer = m.pop("قیمت %s" % x["name"], redraw)
 	var gd: Dictionary = Trade.guide(g, x)
+	b.add_child(price(x))
 	b.add_child(Card.stats([[str(gd["low"]), "کف بازار"], [str(gd["mid"]), "معمول"], [str(gd["high"]), "سقف بازار"]]))
 	b.add_child(UI.wrap(("از روی %d معامله‌ی اخیر روی آدم‌هایی مثل او." % gd["n"] if int(gd["n"]) > 0 else "هنوز معامله‌ی کافی نشده؛ این حدس فروشنده‌هاست.") + " %d٪ کارمزد بازار کم می‌شود و وسایلش در انبار می‌ماند." % Trade.FEE, 21, UI.MUTED))
 	for q: Array in [["فروش سریع", int(gd["low"]) * 92 / 100], ["قیمت بازار", gd["mid"]], ["گران‌تر", gd["high"]], ["رؤیایی", int(gd["high"]) * 130 / 100]]:

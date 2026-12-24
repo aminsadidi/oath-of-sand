@@ -512,13 +512,18 @@ static func title(t: String, note: String = "") -> Control:
 ## Inner tabs of a page: a dark strip, the open one on gold. names: [text, icon]
 func tabs(page: String, names: Array, box: VBoxContainer) -> int:
 	var on: int = sub.get(page, 0)
+	box.add_child(segments(names, on, func(i: int) -> void:
+		sub[page] = i
+		go(page)))
+	return on
+
+
+static func segments(names: Array, on: int, pick: Callable) -> Control:
 	var p: PanelContainer = UI.plate("panel_dim", 7)
 	var r: HBoxContainer = UI.row(4)
 	p.add_child(r)
 	for i: int in names.size():
-		var b: Button = UI.button(names[i][0], func() -> void:
-			sub[page] = i
-			go(page), "gold" if i == on else "dark", 20, names[i][1])
+		var b: Button = UI.button(names[i][0], func() -> void: pick.call(i), "gold" if i == on else "dark", 20, names[i][1])
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.add_theme_constant_override("icon_max_width", 40)
@@ -531,5 +536,4 @@ func tabs(page: String, names: Array, box: VBoxContainer) -> int:
 			for k: String in ["icon_normal_color", "icon_hover_color"]:
 				b.add_theme_color_override(k, Color(0.72, 0.66, 0.60))
 		r.add_child(UI.grow(b))
-	box.add_child(p)
-	return on
+	return p

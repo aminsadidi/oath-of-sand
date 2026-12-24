@@ -246,6 +246,9 @@ static func _offer(m: Main, i: int) -> Control:
 	t.add_child(f)
 	r.add_child(t)
 	c.add_child(r)
+	var gr: HBoxContainer = UI.row(10)
+	gr.add_child(GiftView.strip(x, 62, 6))
+	c.add_child(UI.tap(gr, func() -> void: TeamPage.open(m, x, true)))
 	c.add_child(Card.stats(Glad.STATS.map(func(st: String) -> Array: return [str(x[st]), DB.c()["stats"][st]])))
 	var gd: Dictionary = Trade.guide(g, x)
 	var word: Array = ["ارزان", UI.GREEN.lightened(0.3)] if int(o["price"]) < int(gd["low"]) else ["گران", UI.RED.lightened(0.45)] if int(o["price"]) > int(gd["high"]) else ["منصفانه", UI.GOLD]

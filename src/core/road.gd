@@ -10,6 +10,7 @@ const FIGHT: int = 10
 const WIN: int = 8
 const MISSION: int = 12
 const BOUT: int = 6
+const LATE: int = 10
 const DRINK: int = 40                 ## energy in a vial
 ## [kind, amount]; coins grow with the league.
 const FREE: Array = [["coins", 40], ["vial", 1], ["coins", 50], ["scroll", 1], ["gems", 4], ["coins", 60], ["vial", 1], ["coins", 60], ["gems", 4], ["scroll", 1],
@@ -25,7 +26,14 @@ static func adopt(g: Game) -> void:
 
 
 static func _fresh(g: Game) -> void:
-	g.s["road"] = {"from": int(g.s["day"]), "pts": 0, "gold": false, "got": [[], []]}
+	var on: bool = bool(g.s.get("road", {}).get("next", false))
+	g.s["road"] = {"from": int(g.s["day"]), "pts": 0, "gold": on, "got": [[], []]}
+
+
+## Opens the golden lane. Whoever buys it in the last days of a month gets the next month as well.
+static func gild(g: Game) -> void:
+	g.s["road"]["gold"] = true
+	g.s["road"]["next"] = left(g) <= LATE
 
 
 static func left(g: Game) -> int:

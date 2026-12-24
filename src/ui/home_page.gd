@@ -52,6 +52,12 @@ static func build(m: Main, hub: Control) -> void:
 
 static func surprise(m: Main) -> void:
 	var g: Game = App.game
+	if not g.s.get("gifted", []).is_empty():
+		m.get_tree().create_timer(0.35).timeout.connect(func() -> void:
+			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
+				if not GiftView.news(m, func() -> void: surprise(m)):
+					surprise(m))
+		return
 	if g.s.has("lv_new"):
 		var lv: int = g.s["lv_new"]
 		g.s.erase("lv_new")
@@ -872,7 +878,10 @@ static func _result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, o
 	var title: String = "تمرین تمام شد" if own else "پیروزی!" if win else "شکست"
 	if out.has("cleared") and not own and not win and int(out["cleared"]) > 0:
 		title = "برگشتند، با دست پر"
-	var box: VBoxContainer = m.pop(title, m.refresh)
+	var box: VBoxContainer = m.pop(title, func() -> void:
+		m.refresh()
+		if m.tab == "home":
+			surprise(m))
 	box.add_child(_emblem("dummy" if own else "laurel" if win else "skull", win or own))
 	if win and not own:
 		Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.42), 90)

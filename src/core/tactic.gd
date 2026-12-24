@@ -4,7 +4,8 @@ extends RefCounted
 ## Every school has its habits; what it did in its last fights is known, what it does today is not.
 
 const RING: Array[String] = ["rush", "wear", "wall", "counter", "around"]
-const EDGE: float = 1.045             ## both ways: the better tactic hits harder, the worse one softer
+## What the better tactic of a pair gains, both ways: it hits harder, the worse one softer. Measured with tools/tactic_sim.gd so that all five are worth the same.
+const EDGE: Dictionary = {"rush": 1.064, "wear": 1.02, "wall": 1.045, "counter": 1.035, "around": 1.032}
 const LEVELS: Array[int] = [0, 3, 8, 16, 28, 45]      ## fights fought with a tactic -> how well the school knows it
 const KEEP: int = 5
 const ALL: Dictionary = {
