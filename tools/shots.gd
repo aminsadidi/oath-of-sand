@@ -151,6 +151,7 @@ func _run(k: int) -> void:
 			MarketPage._look(_m, g.s["shop"][0])
 			await _shot("15_look")
 			await _tab("market", 1, "16_store")
+			g.s["market"][0]["dear"] = true
 			await _tab("market", 2, "17_people")
 		2:
 			await _tab("league", 0, "20_table")
