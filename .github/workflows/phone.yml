@@ -46,6 +46,7 @@ jobs:
           sed -i 's/architectures\/x86_64=false/architectures\/x86_64=true/; s/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
           keytool -genkeypair -keystore /tmp/k -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=test"
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/k
+          echo -e '\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true' >> project.godot      # the way to every mistake
           mkdir -p build; export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/tmp/k GODOT_ANDROID_KEYSTORE_DEBUG_USER=test GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=testpass
           godot --headless --export-${{ matrix.build }} Android build/x.apk; tools/finish_apk.sh build/x.apk; test -s build/x.apk
       - uses: actions/upload-artifact@v4

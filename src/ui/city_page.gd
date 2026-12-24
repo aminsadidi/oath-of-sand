@@ -9,12 +9,11 @@ static func city(m: Main) -> void:
 		_paper(m, m.pop("شهر"))
 		return
 	var box: VBoxContainer = m.pop("شهر")
-	var body: VBoxContainer = UI.col(12)
 	var draw: Array = [Callable()]
 	draw[0] = func(on: int) -> void:
 		UI.clear(box)
 		box.add_child(Main.segments([["نبردهای امروز", "eye"], ["روزنامه", "flag"]], on, func(i: int) -> void: draw[0].call(i)))
-		body = UI.col(12)
+		var body: VBoxContainer = UI.col(12)
 		box.add_child(body)
 		if on == 0:
 			_others(m, body)

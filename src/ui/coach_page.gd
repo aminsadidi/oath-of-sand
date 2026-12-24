@@ -8,6 +8,7 @@ static func button(m: Main, k: Dictionary, b: Battle, me: int) -> Button:
 	var g: Game = App.game
 	var n: int = int(g.s["bag"]["scroll"])
 	var bt: Button = UI.button("چرا %s؟ تحلیل مربی (%d)" % ["بردی" if b.winner == me else "باختی", n], Callable(), "green", 25, "scroll")
+	var me_id: int = bt.get_instance_id()
 	bt.pressed.connect(func() -> void:
 		if b.has_meta("read"):
 			open(m, k, b, me)
@@ -17,7 +18,10 @@ static func button(m: Main, k: Dictionary, b: Battle, me: int) -> Button:
 			bt.text = Fa.digits("دوباره دیدن تحلیل")
 			open(m, k, b, me)
 		else:
-			RoadPage.store(m, ["coach_10", "coach_40"], "طومار تحلیل نداری. در مسیر رایگان راه افتخار ماهی تا سه تا هست.", func() -> void: bt.text = Fa.digits("چرا %s؟ تحلیل مربی (%d)" % ["بردی" if b.winner == me else "باختی", g.s["bag"]["scroll"]])))
+			RoadPage.store(m, ["coach_10", "coach_40"], "طومار تحلیل نداری. در مسیر رایگان راه افتخار ماهی تا سه تا هست.", func() -> void:
+				var again: Button = instance_from_id(me_id)       # the sheet with the button may be closed by now
+				if again:
+					again.text = Fa.digits("چرا %s؟ تحلیل مربی (%d)" % ["بردی" if b.winner == me else "باختی", g.s["bag"]["scroll"]])))
 	return bt
 
 

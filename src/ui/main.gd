@@ -497,15 +497,21 @@ func close() -> void:
 		return
 	var o: Control = _pops.pop_back()
 	var f: Callable = o.get_meta("closed")
-	o.queue_free()
+	_drop(o)
 	if f.is_valid():
 		f.call()
 
 
 func close_all() -> void:
 	for o: Control in _pops:
-		o.queue_free()
+		_drop(o)
 	_pops.clear()
+
+
+## A sheet lives on until the end of the frame; a second quick touch must not reach it any more.
+func _drop(o: Control) -> void:
+	o.hide()
+	o.queue_free()
 
 
 func ask(title: String, text: String, yes: String, call: Callable, kind: String = "gold") -> void:

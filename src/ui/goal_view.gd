@@ -85,9 +85,6 @@ static func _goal(
 	if done:
 		r.add_child(UI.icon("laurel", 62))
 	else:
-		var bt: Button = UI.button(prize, call, "gold", 25, icon)
-		bt.custom_minimum_size = Vector2(134, 66)
-		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if way.is_valid() and not ready:          # not done yet: what it pays, and the way there
 			var v: VBoxContainer = UI.col(4)
 			v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -96,12 +93,15 @@ static func _goal(
 			w.add_child(UI.label(prize, 22, UI.GOLD, UI.BOLD))
 			w.add_child(UI.icon(icon, 30))
 			v.add_child(w)
-			bt = UI.button("برو", way, "dark", 22)
-			bt.custom_minimum_size = Vector2(134, 58)
-			v.add_child(bt)
+			var go: Button = UI.button("برو", way, "dark", 22)
+			go.custom_minimum_size = Vector2(134, 58)
+			v.add_child(go)
 			r.add_child(v)
 			p.add_child(r)
 			return p
+		var bt: Button = UI.button(prize, call, "gold", 25, icon)
+		bt.custom_minimum_size = Vector2(134, 66)
+		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bt.disabled = not ready
 		if ready:
 			Fx.pulse(bt)

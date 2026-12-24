@@ -35,6 +35,8 @@ jobs:
             OLD=$(( (${{ matrix.n }} % 4) * (${{ matrix.n }} * 9 + k * 5) ))
             XDG_DATA_HOME=$PWD/out/d$k timeout $(( SECS + 90 )) godot --headless --path . res://tools/touch_player.tscn -- $S $SECS "" ${SIZES[$k]} $OLD > out/${S}_${SIZES[$k]}_$OLD.txt 2>&1 &
           done
+          S=$(( SALT + ${{ matrix.n }} )); Z=(720x1280 720x1600 960x1280 1200x1280 900x1280 720x1440)
+          XDG_DATA_HOME=$PWD/out/d9 timeout $(( SECS + 90 )) godot --headless --fixed-fps 20 --path . res://tools/fingers.tscn -- $S $SECS ${Z[$(( ${{ matrix.n }} % 6 ))]} > out/fingers_$S.txt 2>&1 &
           wait
           rm -rf out/d*
           tail -qn 3 out/*.txt

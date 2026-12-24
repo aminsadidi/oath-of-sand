@@ -21,10 +21,13 @@ static func today() -> int:
 
 
 ## On entering: a new school (or a save from before the clock) starts today and may fight its first fight whenever it is ready.
-static func begin(g: Game) -> void:
+## True if the date had to be put right.
+static func begin(g: Game) -> bool:
 	if not g.s.has("real") or int(g.s["real"]) > today() + 1:      # the second: the phone's date was wrong and is right again
 		g.s["real"] = today()
 		g.s["free_day"] = int(g.s["day"])
+		return true
+	return false
 
 
 ## How many nights have to be made up for. A school left for more than a season slept meanwhile.

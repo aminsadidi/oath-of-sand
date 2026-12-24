@@ -8,6 +8,8 @@ static func beat(m: Main) -> void:
 	var g: Game = App.game
 	if not g or not g.s.has("real") or m.has_meta("night") or not m._frame.visible or (not m._pops.is_empty() and m._pops.back().get_meta("locked")):
 		return
+	if Clock.begin(g):                        # the date of the phone was put right while the game was open
+		m.refresh()
 	if Clock.behind(g) > 0:
 		m.close_all()
 		end(m)
@@ -70,13 +72,16 @@ static func end(m: Main) -> void:
 	m.add_child(UI.full(dark))
 	m.create_tween().tween_property(dark, "color:a", 0.75, 0.25)
 	var nights: int = maxi(1, Clock.behind(g))
+	var tree: SceneTree = m.get_tree()               # the screen may be gone before the others have fought
 	for k: int in nights:
 		var l: Array[Battle] = Field.open_fights(g)
 		if not l.is_empty():
 			var task: int = Field.reckon(l)
 			while not WorkerThreadPool.is_group_task_completed(task):
-				await m.get_tree().process_frame
+				await tree.process_frame
 			WorkerThreadPool.wait_for_group_task_completion(task)
+			if not is_instance_valid(m):
+				return
 			Field.write_down(g, l)
 		Night.end_day(g)
 		g.s["real"] = int(g.s.get("real", Clock.today())) + 1

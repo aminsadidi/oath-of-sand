@@ -59,9 +59,7 @@ static func _arena(m: Main, box: VBoxContainer) -> void:
 		var need: int = Venue.NEED[lv - 1]
 		var open: bool = Renown.level(g) >= need
 		var going: bool = g.s["work"].get("id", "") == "arena"
-		var b: Button = _raise(m, "arena")
-		if not open:
-			b = UI.button("سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 23, "lock")
+		var b: Button = _raise(m, "arena") if open else UI.button("سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 23, "lock")
 		box.add_child(Main.title("قدم بعدی", "در حال ساخت" if going else ""))
 		var next: Control = Card.banner(_pic(lv + 1), Venue.NAMES[lv], "%d روز مانده" % g.s["work"]["days"] if going else "%d روز ساخت" % Works.build_days(g, "arena"), 230)
 		if not open:

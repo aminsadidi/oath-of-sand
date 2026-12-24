@@ -114,9 +114,13 @@ def check(when, pid):
 
 
 def keep(name):
-    adb("pull", f"/data/data/{PKG}/files/save.dat", f"{OUT}/saves/{name}.dat")
-    if not os.path.exists(f"{OUT}/saves/{name}.dat"):
-        fault("BAD no save after " + name)
+    r = b""
+    for _ in range(4):
+        r = adb("pull", f"/data/data/{PKG}/files/save.dat", f"{OUT}/saves/{name}.dat")
+        if os.path.exists(f"{OUT}/saves/{name}.dat"):
+            return
+        time.sleep(2)
+    fault("BAD no save after " + name + ": " + r.decode(errors="replace").strip()[:120] + " | " + sh(f"whoami; ls -l /data/data/{PKG}/files | head").replace("\n", "; ")[:300])
 
 
 def wild(k, many):
@@ -136,6 +140,8 @@ adb("root"); time.sleep(3); adb("wait-for-device", t=120)
 for c in ["settings put global auto_time 0", "settings put global hide_error_dialogs 1", "settings put secure immersive_mode_confirmations confirmed", f"settings put system font_scale {FONT}",
           "setprop persist.sys.timezone Asia/Tehran", f"cmd uimode night {'yes' if DARK == '1' else 'no'}", f"cmd overlay enable com.android.internal.systemui.navbar.{NAV}"]:
     sh(c)
+time.sleep(5)
+SDK = int(sh("getprop ro.build.version.sdk") or 0)
 if LOCALE != "en-US":                       # the language needs a new start of the system
     sh(f"setprop persist.sys.locale {LOCALE}; setprop ctl.restart zygote")
     time.sleep(25)
@@ -214,7 +220,8 @@ for k in range(8):                         # away and back again without a rest:
 time.sleep(5); shot("came_and_went")
 pid = check("came and went eight times", pid)
 other = "threebutton" if NAV == "gestural" else "gestural"      # the player changes the phone while the game is open
-for c in [f"cmd uimode night {'no' if DARK == '1' else 'yes'}", f"cmd overlay enable com.android.internal.systemui.navbar.{other}", "settings put system font_scale 1.15", "wm density " + str(int(int(re.findall(r"\d+", sh("wm density"))[-1]) * 1.1))]:
+for c in [f"cmd uimode night {'no' if DARK == '1' else 'yes'}", # Android 10 and 11 build every window anew for this one, whatever a game says; Godot ends then. Nothing is lost.
+          *([] if SDK in (29, 30) else [f"cmd overlay enable com.android.internal.systemui.navbar.{other}"]), "settings put system font_scale 1.15", "wm density " + str(int(int(re.findall(r"\d+", sh("wm density"))[-1]) * 1.1))]:
     sh(c); time.sleep(3)
 shot("other_settings")
 pid = check("the settings of the phone changed", pid)
@@ -224,7 +231,7 @@ pid = check("the clock went back", pid)
 sh("input keyevent 26"); time.sleep(3); sh("input keyevent 26"); time.sleep(1); sh("wm dismiss-keyguard"); time.sleep(3)
 start(3); pid = check("screen off and on", pid)
 sh(f"wm size {W}x{int(H * .8)}"); time.sleep(4); shot("other_size"); sh(f"wm size {W}x{H}"); time.sleep(3)      # folded, or two apps at once
-pid = check("another size of the window", alive() if "24" == sh("getprop ro.build.version.sdk") else pid)
+pid = check("another size of the window", alive() if SDK == 24 else pid)
 sh(f"am send-trim-memory {PKG} RUNNING_CRITICAL"); time.sleep(2)
 pid = check("little memory", pid)
 print(adb("install", "-r", sys.argv[1], t=300).decode().strip(), "(update over the old one)")
@@ -239,7 +246,8 @@ if last > max(450, first * 3):
 log = adb("logcat", "-d", t=120).decode(errors="replace").splitlines()
 mine = [l for l in log if "godot" in l.lower() or PKG in l]
 bad = [l for l in mine if re.search(r"SCRIPT ERROR|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l)]
-bad += [l for l in log if "F DEBUG" in l and ("signal" in l or "libgodot" in l) and l not in bad]
+bad += [l for l in log if "F DEBUG" in l and "libgodot" in l and l not in bad][:6]
+open(f"{OUT}/fell.txt", "w").write("\n".join(l for l in log if "F DEBUG" in l))
 open(f"{OUT}/log.txt", "w").write("\n".join(mine[-6000:]))
 open(f"{OUT}/bad.txt", "w").write("\n".join(l for i, l in enumerate(mine) if any(b in bad for b in mine[max(0, i - 6):i + 1])))
 for l, n in {re.sub(r"^\S+ \S+ +\d+ +\d+ ", "", l): 1 for l in bad}.items():

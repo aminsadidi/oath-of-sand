@@ -49,7 +49,11 @@ func _ready() -> void:
 	Clock.at += 90 * Clock.DAY
 	await _wait(9.0)
 	_is("three months away: one season passed", int(g.s["day"]) == day + Game.DAYS and int(g.s["season"]) == 2)
+	_m.close_all()
 	Clock.at -= 40 * Clock.DAY
+	await _wait(2.5)
+	_is("a date put right while the game is open", Clock.is_free(App.game) and Clock.behind(App.game) == 0)
+	Clock.at -= 20 * Clock.DAY
 	await _kill()
 	_is("a wrong date put right does not lock the school", Clock.is_free(App.game) and Clock.behind(App.game) == 0)
 	print("clock: ", "all fine" if _bad == 0 else "%d BROKEN" % _bad)
