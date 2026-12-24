@@ -12,6 +12,7 @@ var _crowd: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _soon: Timer
+var warm: Warm
 
 
 func _ready() -> void:
@@ -20,6 +21,8 @@ func _ready() -> void:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
+	warm = Warm.new()
+	add_child(warm)
 
 
 func sfx(id: String, db: float = -6.0, pitch: float = 1.0) -> void:
@@ -98,6 +101,17 @@ func mark() -> void:
 		add_child(_soon)
 	if game:
 		_soon.start()
+
+
+## Out of the game. On a phone it only steps aside, as phones expect: closing the engine by hand can end in
+## "the app has stopped" on older Androids, and this way it is back at once.
+func leave() -> void:
+	save()
+	if Engine.has_singleton("AndroidRuntime"):
+		var a: Object = Engine.get_singleton("AndroidRuntime").getActivity()
+		if a and a.moveTaskToBack(true):
+			return
+	get_tree().quit()
 
 
 func has_save() -> bool:

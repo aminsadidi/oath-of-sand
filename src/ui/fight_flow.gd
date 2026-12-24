@@ -7,6 +7,9 @@ static func open(m: Main, pair: Array, watching: bool) -> void:
 	if m.has_meta("night"):
 		return
 	var g: Game = App.game
+	if not watching and not Field.can_field(g):
+		m.toast("هیچ‌کس سرپا نیست که بجنگد.")
+		return
 	if not watching:
 		g.s["live"] = {"pair": pair.duplicate()}
 		App.save()

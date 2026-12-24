@@ -47,9 +47,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: small, api: 28, size: 720x1280, density: 320, ram: 1536 }
-          - { name: tall, api: 34, size: 1080x2400, density: 420, ram: 3072 }
-          - { name: tablet, api: 31, size: 1200x1600, density: 240, ram: 2048 }
+          - { name: small, api: 28, size: 720x1280, density: 320, ram: 1536, gpu: swangle_indirect }
+          - { name: tall, api: 34, size: 1080x2400, density: 420, ram: 3072, gpu: swangle_indirect }
+          - { name: tablet, api: 31, size: 1200x1600, density: 240, ram: 2048, gpu: swangle_indirect }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -65,7 +65,7 @@ jobs:
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | avdmanager create avd -n p -k "$I" --force
-          (emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory ${{ matrix.ram }} -skin ${{ matrix.size }} -cores 4 > emu.log 2>&1 &)
+          (emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory ${{ matrix.ram }} -skin ${{ matrix.size }} -cores 4 > emu.log 2>&1 &)
           timeout 200 adb wait-for-device || { cat emu.log; cp emu.log out/; exit 1; }
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.density }}; adb shell settings put system screen_off_timeout 1800000

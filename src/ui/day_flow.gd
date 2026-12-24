@@ -2,6 +2,10 @@ class_name DayFlow
 extends RefCounted
 ## What happens by itself: the clock beats, the hour of the fight comes, night falls, and news open one after another.
 
+## Microseconds a frame for reckoning the fights of the others: one night passes smoothly, a long absence quickly.
+const BUDGET: int = 9000
+const BUDGET_LATE: int = 45000
+
 
 ## Once a second: nights that passed, the hour of the fight, the last warning.
 static func beat(m: Main) -> void:
@@ -59,18 +63,26 @@ static func end(m: Main) -> void:
 	if m.has_meta("night") or not m._frame.visible:
 		return
 	m.set_meta("night", true)
-	var dark: ColorRect = ColorRect.new()            # night falls while the others fight, one bout a frame
+	var dark: ColorRect = ColorRect.new()            # night falls while the others fight, a little every frame
 	dark.color = Color(0.03, 0.02, 0.05, 0.0)
 	dark.mouse_filter = Control.MOUSE_FILTER_STOP
 	m.add_child(UI.full(dark))
 	m.create_tween().tween_property(dark, "color:a", 0.75, 0.25)
 	var nights: int = maxi(1, Clock.behind(g))
+	var budget: int = BUDGET if nights == 1 else BUDGET_LATE
+	var from: int = Time.get_ticks_usec()
 	for k: int in nights:
 		for p: Array in g.today().duplicate():
 			if not (0 in p) and not g.is_played(p):
-				await m.get_tree().process_frame
-				Field.play_pair(g, p)
-		await m.get_tree().process_frame
+				var b: Battle = Field.make_battle(g, p)
+				b.open()
+				while not b.run_on(maxi(1000, budget - (Time.get_ticks_usec() - from))):
+					await m.get_tree().process_frame
+					from = Time.get_ticks_usec()
+				Field.apply_battle(g, p, b, Field.verdict(g, b))
+		if Time.get_ticks_usec() - from > budget / 2:
+			await m.get_tree().process_frame
+			from = Time.get_ticks_usec()
 		Night.end_day(g)
 		g.s["real"] = int(g.s.get("real", Clock.today())) + 1
 	dark.queue_free()

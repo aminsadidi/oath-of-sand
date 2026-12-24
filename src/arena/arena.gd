@@ -13,6 +13,8 @@ const TICK: float = 0.1
 const LAND: float = 0.30             ## swing start -> blow lands
 const SPEAR: Array[String] = ["hasta", "trident"]
 
+static var _shaders: Dictionary = {}       ## code -> Shader
+static var _ground: NoiseTexture2D
 var b: Battle
 var me: int = 0                      ## side shown at the bottom
 var speed: float = 1.0
@@ -737,9 +739,12 @@ void fragment() {
 
 
 func _shader(code: String, p: Dictionary = {}) -> ShaderMaterial:
+	if not _shaders.has(code):               # the same words are the same program: built once, used in every fight
+		var s: Shader = Shader.new()
+		s.code = code
+		_shaders[code] = s
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = code
+	m.shader = _shaders[code]
 	for k: String in p:
 		m.set_shader_parameter(k, p[k])
 	return m
@@ -768,10 +773,10 @@ func _tier(r0: float, r1: float, y0: float, y1: float, mat: Material) -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## 0 village pit of planks .. 4 the Colosseum: higher walls, more steps, marble, more people.
-func _build_place(league: int) -> void:
-	var rich: int = 5 - ceili(league / 2.0)
-	var upper: bool = league % 2 == 1               # the better league of the two that share a kind of arena
+## The painted ground, the same for every arena. Costly to reckon, so it is kept.
+static func _sand() -> NoiseTexture2D:
+	if _ground:
+		return _ground
 	var n: FastNoiseLite = FastNoiseLite.new()
 	n.seed = 4
 	n.frequency = 0.03
@@ -786,9 +791,17 @@ func _build_place(league: int) -> void:
 	g.colors = PackedColorArray([Color(0.38, 0.29, 0.20), Color(0.43, 0.335, 0.235), Color(0.48, 0.385, 0.28)])
 	g.offsets = PackedFloat32Array([0.25, 0.5, 0.8])
 	tex.color_ramp = g
+	_ground = tex
+	return tex
+
+
+## 0 village pit of planks .. 4 the Colosseum: higher walls, more steps, marble, more people.
+func _build_place(league: int) -> void:
+	var rich: int = 5 - ceili(league / 2.0)
+	var upper: bool = league % 2 == 1               # the better league of the two that share a kind of arena
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(40, 40)
-	_add(plane, _shader(SAND, {"grain": tex, "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95), "dust": Vector3(0.86, 0.90, 0.98)}.get(_mood, Vector3.ONE)}))
+	_add(plane, _shader(SAND, {"grain": _sand(), "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95), "dust": Vector3(0.86, 0.90, 0.98)}.get(_mood, Vector3.ONE)}))
 	var wall: Color = [Color(0.40, 0.26, 0.15), Color(0.50, 0.36, 0.23), Color(0.60, 0.44, 0.31), Color(0.70, 0.58, 0.44), Color(0.82, 0.74, 0.62)][rich]
 	if upper:
 		wall = wall.lerp(Color(0.86, 0.78, 0.66), 0.22)

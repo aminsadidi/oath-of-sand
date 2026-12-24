@@ -27,8 +27,9 @@ static func _lsr(value: int, bits: int) -> int:
 func next_u32() -> int:
 	var old: int = state
 	state = old * MULTIPLIER + inc
-	var xorshifted: int = _lsr(old ^ _lsr(old, 18), 27) & MASK32
-	var rot: int = _lsr(old, 59)
+	# _lsr() written out: this runs thousands of times in a fight
+	var xorshifted: int = ((old ^ ((old >> 18) & 0x3FFFFFFFFFFF)) >> 27) & MASK32
+	var rot: int = (old >> 59) & 31
 	return ((xorshifted >> rot) | (xorshifted << ((-rot) & 31))) & MASK32
 
 

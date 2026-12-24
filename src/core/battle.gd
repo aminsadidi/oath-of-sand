@@ -58,6 +58,31 @@ class Unit:
 	var turned: bool = false ## on the way to an apple, back to the enemy
 	var t: Dictionary = {}   ## what the tactic of the side gives: dmg, speed, cost, block, dodge, back, drain, reply
 	var edge: float = 1.0    ## the tactic against the other tactic
+	# numbers from d, g and ord that are asked for every tick; see settle()
+	var full: float
+	var reach: float
+	var haste: float         ## how much of the wait for the next blow passes in a tick
+	var pace: float
+	var armor: float
+	var dmg: float
+	var style: String
+	var want: String         ## whom he goes for
+	var waits: Dictionary = {}   ## ability -> ticks between two uses
+
+
+	func settle() -> void:
+		full = float(d["stamina"])
+		reach = float(d["reach"])
+		haste = float(d["speed"]) / 100.0
+		pace = 0.75 + float(g["agi"]) / 130.0
+		armor = float(d["armor"])
+		dmg = float(d["dmg"])
+		style = ord.get("style", "bal")
+		want = ord.get("target", "near") if int(g["loyalty"]) >= 15 else "near"
+		for a: String in ab:
+			var wait: int = int(DB.c()["abilities"][a]["cd"])
+			if wait > 0:
+				waits[a] = wait
 
 
 var rng: Pcg32
@@ -199,6 +224,7 @@ func _unit(side: int, slot: int, count: int, g: Dictionary, ord: Dictionary) -> 
 	u.mult += float(g.get("peak", 0)) / 100.0
 	if g.get("weak", false):
 		u.mult -= 0.45
+	u.settle()
 	return u
 
 
@@ -513,7 +539,7 @@ func step() -> Array:
 
 
 func _act(u: Unit) -> void:
-	u.cd -= float(u.d["speed"]) / 100.0
+	u.cd -= u.haste
 	u.duo_cd -= 1
 	u.stun = u.stun - 1 if u.stun > 0 else u.stun
 	u.net = u.net - 1 if u.net > 0 else u.net
@@ -538,7 +564,7 @@ func _act(u: Unit) -> void:
 		return
 	if u.stun > 0:
 		return
-	u.st = minf(float(u.d["stamina"]), u.st + u.breath)
+	u.st = minf(u.full, u.st + u.breath)
 	if u.ab.has("second_wind") and not u.used.has("second_wind") and u.st < 15.0:
 		u.used["second_wind"] = true
 		u.st = float(u.d["stamina"])
@@ -551,24 +577,24 @@ func _act(u: Unit) -> void:
 		return
 	u.target = t.i
 	var dist: float = _dist(u, t)
-	_abilities(u, t, dist)
+	if not u.waits.is_empty():
+		_abilities(u, t, dist)
 	if u.out != "" or t.out != "" or winner >= 0:
 		return
-	if dist > float(u.d["reach"]):
+	if dist > u.reach:
 		if u.net == 0:
-			var sp: float = (0.75 + float(u.g["agi"]) / 130.0) * (0.7 if u.st < 12.0 else 1.0) * float(u.t.get("speed", 1.0))
-			if u.ord.get("style", "bal") == "def" and tick < 90:
+			var sp: float = u.pace * (0.7 if u.st < 12.0 else 1.0) * float(u.t.get("speed", 1.0))
+			if u.style == "def" and tick < 90:
 				sp *= 0.7
-			_move(u, t.x, t.y, minf(sp, dist - float(u.d["reach"]) + 0.5))
+			_move(u, t.x, t.y, minf(sp, dist - u.reach + 0.5))
 	elif u.cd <= 0.0 and u.disarm == 0:
-		var style: String = u.ord.get("style", "bal")
-		var cost: float = 7.0 + float(u.d["cd"]) * 0.25 + (2.0 if Glad.has(u.g, "showman") else 0.0) + (1.5 if style == "aggr" else 0.0)
+		var cost: float = 7.0 + float(u.d["cd"]) * 0.25 + (2.0 if Glad.has(u.g, "showman") else 0.0) + (1.5 if u.style == "aggr" else 0.0)
 		cost *= float(u.t.get("cost", 1.0))
 		if u.st < cost:
 			_count(u.side, "winded")
 			return
 		u.st -= cost
-		u.cd = float(u.d["cd"]) * (1.06 if style == "def" else 1.0)
+		u.cd = float(u.d["cd"]) * (1.06 if u.style == "def" else 1.0)
 		if u.brother >= 0 and u.duo_cd <= 0 and units[u.brother].out == "" and units[u.brother].fake == 0:
 			u.duo_cd = 130
 			_e("duo", u.i, u.brother)
@@ -577,16 +603,16 @@ func _act(u: Unit) -> void:
 				_strike(units[u.brother], t, 0.9, true)
 		else:
 			_strike(u, t, 1.0, false)
-	for o: Unit in units:
-		if o != u and o.out == "" and _dist(o, u) < 7.0 and u.net == 0:
+	if u.net > 0:
+		return
+	for o: Unit in units:                # nobody stands inside another
+		if absf(o.x - u.x) < 7.0 and o != u and o.out == "" and _dist(o, u) < 7.0:
 			_move(u, u.x + (u.x - o.x) + 0.1 * (u.i - o.i), u.y + (u.y - o.y) + 0.2 * (u.i - o.i), 0.5)
 
 
 func _abilities(u: Unit, t: Unit, dist: float) -> void:
-	for a: String in u.ab:
-		var cd: int = int(DB.c()["abilities"][a]["cd"])
-		if cd == 0:
-			continue
+	for a: String in u.waits:
+		var cd: int = u.waits[a]
 		u.ab[a] = int(u.ab[a]) - 1
 		if int(u.ab[a]) > 0:
 			continue
@@ -802,33 +828,34 @@ func _judge() -> void:
 
 
 func _pick_target(u: Unit) -> Unit:
-	var foes: Array[Unit] = []
-	for f: Unit in alive(1 - u.side):
-		if f.fake == 0 and not (f.i in u.shun):
-			foes.append(f)
-	if foes.is_empty():
-		for f: Unit in alive(1 - u.side):
-			if f.fake == 0:
-				foes.append(f)
-	if foes.is_empty():
-		return null
-	var loyal: bool = int(u.g["loyalty"]) >= 15
-	if loyal and focus[u.side] >= 0:
-		for f: Unit in foes:
-			if f.i == focus[u.side]:
-				return f
-	var want: String = u.ord.get("target", "near") if loyal else "near"
+	var foes: Array[Unit] = alive(1 - u.side)
+	var best: Unit = _best_of(foes, u, u.shun)
+	return best if best or u.shun.is_empty() else _best_of(foes, u, [])
+
+
+## The enemy this fighter goes for, leaving out whom he will not touch.
+func _best_of(foes: Array[Unit], u: Unit, shun: Array) -> Unit:
+	var marked: int = focus[u.side] if int(u.g["loyalty"]) >= 15 else -1
+	var friend: Unit = null
+	if u.want == "guard":
+		var ours: Array[Unit] = _side(u.side)
+		friend = ours[int(u.ord.get("mark", 0)) % ours.size()]
+		if friend == u or friend.out != "":
+			friend = null
 	var best: Unit = null
 	var best_v: float = 1e9
 	for f: Unit in foes:
-		var v: float = _dist(u, f)
-		match want:
-			"weak": v = v * 0.4 + f.hp / f.max_hp * 60.0 + float(f.d["armor"]) * 0.08
-			"strong": v = v * 0.4 - float(f.d["dmg"]) * 1.5
+		if f.fake > 0 or f.i in shun:
+			continue
+		if f.i == marked:
+			return f
+		var v: float = sqrt((u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y))
+		match u.want:
+			"near": pass
+			"weak": v = v * 0.4 + f.hp / f.max_hp * 60.0 + f.armor * 0.08
+			"strong": v = v * 0.4 - f.dmg * 1.5
 			"mark": v = v * 0.3 + (0.0 if f.slot == int(u.ord.get("mark", u.slot)) else 80.0)
-			"guard":
-				var al: Unit = _side(u.side)[int(u.ord.get("mark", 0)) % _side(u.side).size()]
-				v = _dist(al, f) if al != u and al.out == "" else v
+			"guard": v = _dist(friend, f) if friend else v
 		if f.i == u.target:
 			v -= 8.0
 		if v < best_v:
@@ -872,16 +899,23 @@ func death_chance(u: Unit, mercy: int = 0) -> int:
 	return clampi(c, 2, 45)
 
 
-## Runs to the end without a viewer. `auto` = the computer gives sensible orders between rounds.
+## Runs to the end without a viewer; the computer gives sensible orders between rounds.
 func run_all() -> void:
 	open()
-	while winner < 0:
+	run_on()
+
+
+## Goes on for this many microseconds (0 = to the end). True when it is over.
+func run_on(usec: int = 0) -> bool:
+	var from: int = Time.get_ticks_usec()
+	while winner < 0 and (usec == 0 or Time.get_ticks_usec() - from < usec):
 		step()
 		if round_over and winner < 0:
 			for s: int in 2:
 				auto_orders(s)
 			if winner < 0:
 				next_round()
+	return winner >= 0
 
 
 func auto_orders(s: int) -> void:

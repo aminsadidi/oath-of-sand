@@ -29,8 +29,10 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(m)
 	await get_tree().process_frame
 	print("first screen        %6.1f" % ((Time.get_ticks_usec() - t0) / 1000.0))
-	for k: int in 30:
+	t0 = Time.get_ticks_usec()
+	while not App.warm.done() and "cold" not in OS.get_cmdline_user_args():
 		await get_tree().process_frame
+	print("read ahead          %6.1f" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	for page: Array in [["home", 0], ["team", 0], ["market", 0], ["market", 1], ["market", 2], ["league", 0], ["league", 1], ["league", 2], ["school", 0], ["school", 1], ["school", 2]]:
 		m.sub[page[0]] = page[1]
 		var l: Array = []
@@ -65,8 +67,9 @@ func _ready() -> void:
 	for k: int in 240:
 		a2 = Time.get_ticks_usec()
 		await get_tree().process_frame
-		fr.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		fr.append((Time.get_ticks_usec() - a2) / 1000.0)
 	_say("arena, one frame", fr)
+	print("  slow frames: ", range(fr.size()).filter(func(k: int) -> bool: return fr[k] > 25.0).map(func(k: int) -> String: return "%d:%.0f" % [k, fr[k]]))
 	print("memory %d MB" % (OS.get_static_memory_usage() / 1048576))
 	get_tree().quit()
 

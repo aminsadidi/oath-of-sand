@@ -62,7 +62,7 @@ print(adb("install", "-r", sys.argv[1], t=200).decode().strip())
 start()
 pid = check("first start", alive())
 shot("intro")
-tap(W / 2, 400 * U)                    # the name; the keyboard comes up
+tap(W / 2, H - 885 * U)                    # the name; the keyboard comes up
 shot("keyboard")
 sh("input text Sparta")
 time.sleep(1)
@@ -82,7 +82,9 @@ for i, n in enumerate(["home", "team", "market", "league", "school"]):
 pid = check("all pages", pid)
 sh("input keyevent 4"); time.sleep(1); shot("back_1")
 sh("input keyevent 4"); time.sleep(1); shot("back_2")
-sh("input keyevent 4"); time.sleep(1)
+tap(W / 2, H / 2 + 43 * U, 3); shot("left")      # "out of the game": it steps aside and is back at once
+check("left by its own button", pid)
+t = time.time(); start(); pid = check("came back", pid) or alive()
 if not alive():
     start(); pid = alive()
 tap(W - W * .1, H - 60 * U, 2)
@@ -90,6 +92,13 @@ shot("home_again")
 tap(W * .6, H - 200 * U, 3)            # to the arena
 shot("plan")
 memory("plan")
+for k in range(4):                     # down to the button that starts the fight
+    sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .2)} 200")
+time.sleep(1); shot("plan_end")
+tap(W * .5, H - 130 * U, 5); shot("gate")
+time.sleep(5); shot("arena"); time.sleep(6); shot("arena_later")
+memory("arena")
+pid = check("the first fight", pid) or (start() and alive())
 for k in range(3):                     # wild fingers, the home button, a call, the screen off
     r = sh(f"monkey -p {PKG} -s {W + k} --throttle 180 --pct-touch 78 --pct-motion 22 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 --pct-nav 0 --pct-majornav 0 --pct-trackball 0 --ignore-security-exceptions 450", t=300)
     if "CRASH" in r or "NOT RESPONDING" in r:
@@ -112,7 +121,7 @@ shot("after_kill")
 memory("end")
 g = sh(f"dumpsys gfxinfo {PKG} | head -30")
 log = adb("logcat", "-d").decode(errors="replace").splitlines()
-bad = [l for l in log if re.search(r"SCRIPT ERROR|FATAL|ANR in|signal \d+ \(SIG|USER ERROR|USER SCRIPT|lowmemorykiller.*oath", l)]
+bad = [l for l in log if re.search(r"SCRIPT ERROR|Program linking failed|FATAL|ANR in|signal \d+ \(SIG|USER ERROR|USER SCRIPT|lowmemorykiller.*oath", l)]
 open(f"{OUT}/log.txt", "w").write("\n".join(l for l in log if "godot" in l.lower() or l in bad))
 print("BAD LINES", len(bad))
 for l in dict.fromkeys(re.sub(r"^\S+ \S+ +\d+ +\d+ ", "", l) for l in bad):

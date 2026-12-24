@@ -64,6 +64,7 @@ func _ready() -> void:
 
 
 func enter() -> void:
+	App.warm.school(App.game)
 	UI.clear(_frame)
 	_seen.clear()
 	_bar = MarginContainer.new()
@@ -520,6 +521,7 @@ func toast(t: String, bad: bool = false) -> void:
 	add_child(_toast)
 	_toast.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 24)
 	_toast.offset_top = 120 + UI.notch()
+	_toast.offset_bottom = _toast.offset_top          # as tall as its words and no taller
 	_toast.pivot_offset = Vector2(size.x / 2.0, 30)
 	_toast.scale = Vector2(0.7, 0.7)
 	_toast.create_tween().tween_property(_toast, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -551,10 +553,11 @@ func _notification(what: int) -> void:
 				close()
 		elif App.game and tab != "home":
 			go("home")
-		elif App.game:
+		elif not App.game:
+			App.leave()
+		else:
 			ask("می‌روی؟", "همه‌چیز ذخیره شده. بچه‌ها منتظرت می‌مانند.", "خروج از بازی", func() -> void:
-				App.save()
-				get_tree().quit(), "dark")
+				App.leave(), "dark")
 
 
 static func title(t: String, note: String = "") -> Control:

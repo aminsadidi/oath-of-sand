@@ -39,6 +39,7 @@ static func open(battle: Battle, my_side: int, league: int, watching: bool = fal
 
 
 func _ready() -> void:
+	add_to_group("fight")
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var holder: SubViewportContainer = SubViewportContainer.new()
 	holder.stretch = true
