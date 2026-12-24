@@ -54,7 +54,8 @@ func _run() -> void:
 			FightFlow.open(m, g.my_pair(), false)
 			continue
 		elif randf() < 0.05 and not m._pops.is_empty() and not m._pops.back().find_children("*", "Button", true, false).is_empty():
-			m._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+			if App.game:
+				m._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 			if not m._pops.is_empty() or m._frame.visible:
 				continue
 		var l: Array = from.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.disabled and b.is_visible_in_tree() and b.text != "شروع دوباره")

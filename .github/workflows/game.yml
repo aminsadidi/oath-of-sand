@@ -43,7 +43,7 @@ jobs:
           [ -d ~/.local/share/godot/export_templates/4.8.stable ] || cp -r /root/.local/share/godot/export_templates/4.8.stable ~/.local/share/godot/export_templates/
       - run: godot --headless --import || true
       - name: Android tools
-        run: yes | sdkmanager --licenses > /dev/null; sdkmanager "platforms;android-36" "build-tools;36.1.0" > /dev/null
+        run: yes | sdkmanager --licenses > /dev/null; sdkmanager "platforms;android-36" "build-tools;36.1.0" > /dev/null; command -v python3 || (apt-get update -qq && apt-get install -yqq python3-minimal libpython3-stdlib > /dev/null)
       - name: Test key (kept between builds, so that a new test version installs over the old one; the store gets its own key)
         uses: actions/cache@v4
         with:

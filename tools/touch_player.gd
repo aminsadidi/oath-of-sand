@@ -112,7 +112,8 @@ func _step() -> void:
 			await _later()
 			return
 	if randf() < 0.05:
-		_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		if App.game:                      # before the first school it would leave the game
+			_m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 		await _wait(0.1)
 		return
 	if randf() < 0.02:

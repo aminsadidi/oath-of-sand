@@ -98,45 +98,46 @@ static func end(m: Main) -> void:
 	box.add_child(UI.button("صبح شد", m.close, "gold"))
 
 
+## The next thing somebody has to say, one at a time; each closes into the next.
 static func surprise(m: Main) -> void:
 	var g: Game = App.game
 	if not g.s.get("gifted", []).is_empty():
-		m.get_tree().create_timer(0.35).timeout.connect(func() -> void:
-			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
-				if not GiftView.news(m, func() -> void: surprise(m)):
-					surprise(m))
-		return
-	if g.s.has("away"):
-		var aw: Dictionary = g.s["away"]
+		_soon(m, 0.35, func() -> void:
+			if not GiftView.news(m, func() -> void: surprise(m)):
+				surprise(m))
+	elif g.s.has("away"):
+		var a: Dictionary = g.s["away"]
 		g.s.erase("away")
-		_away(m, aw)
-		return
-	if g.s.has("lv_new"):
-		var lv: int = g.s["lv_new"]
-		g.s.erase("lv_new")
-		m.get_tree().create_timer(0.4).timeout.connect(func() -> void:
-			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
+		_away(m, a)
+	elif g.s.has("lv_new"):
+		_soon(m, 0.4, func() -> void:
+			if g.s.has("lv_new"):
+				var lv: int = g.s["lv_new"]
+				g.s.erase("lv_new")
 				level_up(m, lv))
+	elif not Quest.begun(g):
 		return
-	if g.s.has("opening") and Quest.begun(g):
-		g.s.erase("opening")
-		m.get_tree().create_timer(0.4).timeout.connect(func() -> void:
-			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
+	elif g.s.has("opening"):
+		_soon(m, 0.4, func() -> void:
+			if g.s.erase("opening"):
 				opening(m))
-		return
-	var lt: Dictionary = Fate.letter(g)
-	if not lt.is_empty() and m.sub.get("letter", 0) != int(g.s["day"]) and Quest.begun(g):
+	elif not Fate.letter(g).is_empty() and m.sub.get("letter", 0) != int(g.s["day"]):
 		m.sub["letter"] = int(g.s["day"])
-		m.get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
-				letter(m, lt))
-		return
-	if g.s["event"].is_empty() or m.sub.get("event", 0) == int(g.s["day"]) or not Quest.begun(g):
-		return
-	m.sub["event"] = int(g.s["day"])
-	m.get_tree().create_timer(0.5).timeout.connect(func() -> void:
-		if m.tab == "home" and m._pops.is_empty() and not App.game.s["event"].is_empty() and m._frame.visible:
-			HomePage.event(m))
+		_soon(m, 0.5, func() -> void:
+			if not Fate.letter(g).is_empty():
+				letter(m, Fate.letter(g)))
+	elif not g.s["event"].is_empty() and m.sub.get("event", 0) != int(g.s["day"]):
+		m.sub["event"] = int(g.s["day"])
+		_soon(m, 0.5, func() -> void:
+			if not g.s["event"].is_empty():
+				HomePage.event(m))
+
+
+## After a moment, if the player still stands in the empty yard. Dies together with the screen.
+static func _soon(m: Main, sec: float, then: Callable) -> void:
+	m.create_tween().tween_callback(func() -> void:
+		if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
+			then.call()).set_delay(sec)
 
 
 ## The game was shut in the middle of a fight (a call, an empty battery, a clever owner):

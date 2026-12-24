@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func open(m: Main, pair: Array, watching: bool) -> void:
-	if m.has_meta("night"):
+	if m.has_meta("night") or not m._frame.visible:      # one fight at a time
 		return
 	var g: Game = App.game
 	if not watching and not Field.can_field(g):

@@ -113,6 +113,7 @@ static func _again(m: Main, box: VBoxContainer, k: Dictionary, b: Battle, me: in
 	box.add_child(UI.button("فهمیدم", m.close, "gold", 28))
 	var odds: Dictionary = b.get_meta("odds", {})
 	var wins: Array = [0]
+	var tree: SceneTree = m.get_tree()           # the screen may be gone before the thought is finished
 	for id: String in Tactic.RING:
 		if not odds.has(id):
 			wins[0] = 0                          # thought out beside the screen, so that nothing stutters
@@ -120,7 +121,7 @@ static func _again(m: Main, box: VBoxContainer, k: Dictionary, b: Battle, me: in
 				for i: int in Coach.TRIES:
 					wins[0] += int(Coach.again(k, me, id, i)))
 			while not WorkerThreadPool.is_task_completed(task):
-				await m.get_tree().process_frame
+				await tree.process_frame
 				if is_instance_valid(say):
 					bars[id][0].value = float(wins[0]) / Coach.TRIES
 			WorkerThreadPool.wait_for_task_completion(task)
