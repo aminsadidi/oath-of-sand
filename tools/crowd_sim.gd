@@ -35,7 +35,7 @@ func _life(seed_value: int, seasons: int, end: int) -> void:
 			g.s["gems"] = int(g.s["gems"]) + int(kind)
 			Exchange.to_coins(g, int(kind))
 		elif kind.begins_with("purse"):       # the same money spent on coins at once
-			g.s["coins"] = int(g.s["coins"]) + g.money(int(kind) * 11)
+			g.s["coins"] = int(g.s["coins"]) + g.money(int(kind) * 9)
 		elif kind.begins_with("use"):
 			g.s["gems"] = int(g.s["gems"]) + int(kind)
 		for d: int in Game.DAYS:
@@ -159,7 +159,7 @@ func _use(g: Game) -> void:
 	if not g.s["work"].is_empty() and int(g.s["work"]["days"]) * int(Game.COST["build"]) + keep < int(g.s["gems"]):
 		g.finish_build()
 	for x: Dictionary in g.s["glads"]:
-		if Gift.room(x) > 0 and g.vow_cost(x) + keep < int(g.s["gems"]):
+		if Gift.room(x) > 0 and int(g.s["sday"]) >= 10 and g.vow_cost(x) + keep < int(g.s["gems"])          # luck comes last:
 			g.vow(x)
 	var n: int = 0
 	while n < 6 and int(g.s["gems"]) > keep + 60 and int(g.s["coins"]) > g.money(300):

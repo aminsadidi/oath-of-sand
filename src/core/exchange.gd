@@ -5,12 +5,12 @@ extends RefCounted
 ## or diamonds gets more by buying that very thing. Prices grow with the league; after a change of league the worse
 ## of the two leagues counts for a season, so that nobody waits with full pockets for the promotion.
 
-const SELL: int = 10                 ## coins (lowest league) he pays for a diamond
-const BUY: int = 12                  ## and what he asks for one
+const SELL: int = 8                 ## coins (lowest league) he pays for a diamond
+const BUY: int = 10                  ## and what he asks for one
 
 
-const THING: int = 13                ## coins a diamond is worth when it buys a thing directly ...
-const MAN: Array[int] = [23, 2]      ## ... or a man (11.5: men can be sold again, a circle must not pay)
+const THING: int = 11                ## coins a diamond is worth when it buys a thing directly ...
+const MAN: Array[int] = [19, 2]      ## ... or a man (9.5: men can be sold again, a circle must not pay)
 
 
 ## Price in diamonds of something that costs so many coins.
