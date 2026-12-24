@@ -8,6 +8,10 @@ static func end_day(g: Game) -> void:
 	if not g.s["event"].is_empty():       # silence is an answer too, and rarely the right one
 		var t: String = Event.def(g)["title"]
 		g.log_day("news", "%s: تو جوابی ندادی و دیگران تصمیم گرفتند. %s" % [t, "، ".join(Event.choose(g, Event.def(g)["choices"].size() - 1).slice(1))])
+	var l: Array[Battle] = Field.open_fights(g)
+	if not l.is_empty():
+		WorkerThreadPool.wait_for_group_task_completion(Field.reckon(l))
+		Field.write_down(g, l)
 	for p: Array in g.today():
 		if not g.is_played(p):
 			var r: Dictionary = Field.play_pair(g, p)

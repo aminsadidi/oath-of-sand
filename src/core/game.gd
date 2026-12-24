@@ -15,7 +15,10 @@ const LAST: int = 10
 const POOR: String = "الماس کافی نیست."      ## the shell opens the diamond stall when it hears this
 const COST: Dictionary = {"camp": 8, "heal": 3, "shop": 5, "people": 10, "build": 6}
 const WEAPONS: Array[String] = ["gladius", "spatha", "sica", "hasta", "trident", "axe", "mace", "pugio"]
-const WEAR: Array[String] = ["net", "scutum", "scutum", "parma", "parma", "helmet_murmillo", "helmet_thraex", "helmet_open", "cuirass", "tunic", "tunic", "manica", "bracer", "gloves", "greaves", "trousers", "sandals"]
+const WEAR: Array[String] = [
+	"net", "scutum", "scutum", "parma", "parma", "helmet_murmillo", "helmet_thraex", "helmet_open", "cuirass", "tunic", "tunic",
+	"manica", "bracer", "gloves", "greaves", "trousers", "sandals",
+]
 const DEFAULT_ORDER: Dictionary = {"target": "near", "style": "bal", "yield": 15, "row": "front", "mark": 0}
 
 var s: Dictionary = {}

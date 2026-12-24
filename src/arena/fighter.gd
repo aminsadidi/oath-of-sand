@@ -3,7 +3,11 @@ extends Node3D
 ## A 3D gladiator put together from one Dictionary: body, skin, hair, beard, clothes and gear. No hand work per fighter.
 ## Meshes come from assets/arena/*.glb, which tools/factory builds.
 
-const HAIR: Dictionary = {"black": Color(0.035, 0.028, 0.025), "dark": Color(0.11, 0.065, 0.04), "brown": Color(0.23, 0.13, 0.07), "red": Color(0.50, 0.17, 0.05), "ginger": Color(0.62, 0.30, 0.10), "blond": Color(0.76, 0.55, 0.27), "white": Color(0.72, 0.69, 0.64), "grey": Color(0.36, 0.34, 0.32)}
+const HAIR: Dictionary = {
+	"black": Color(0.035, 0.028, 0.025), "dark": Color(0.11, 0.065, 0.04), "brown": Color(0.23, 0.13, 0.07),
+	"red": Color(0.50, 0.17, 0.05), "ginger": Color(0.62, 0.30, 0.10), "blond": Color(0.76, 0.55, 0.27),
+	"white": Color(0.72, 0.69, 0.64), "grey": Color(0.36, 0.34, 0.32),
+}
 ## Look of one tier: metal, metal roughness, trim, cloth, leather, wood, shield face, crest
 const TIER: Array = [
 	[Color(0.42, 0.27, 0.18), 0.85, Color(0.36, 0.25, 0.17), Color(0.50, 0.43, 0.32), Color(0.24, 0.16, 0.10), Color(0.36, 0.25, 0.16), Color(0.40, 0.29, 0.19), Color(0.30, 0.22, 0.16)],
@@ -14,7 +18,11 @@ const TIER: Array = [
 ]
 const SHIELDS: Array[String] = ["scutum", "parma", "board"]
 ## Item type -> parts of the body model that show it.
-const WORN: Dictionary = {"cuirass": ["cuirass", "cuirass_trim", "skirt", "loin", "belt"], "tunic": ["tunic", "skirt_long", "loin", "belt"], "trousers": ["trousers"], "greaves": ["greaves"], "manica": ["manica"], "bracer": ["bracer"], "gloves": ["gloves"], "sandals": ["sandals"], "wraps": ["wraps"]}
+const WORN: Dictionary = {
+	"cuirass": ["cuirass", "cuirass_trim", "skirt", "loin", "belt"], "tunic": ["tunic", "skirt_long", "loin", "belt"],
+	"trousers": ["trousers"], "greaves": ["greaves"], "manica": ["manica"], "bracer": ["bracer"], "gloves": ["gloves"],
+	"sandals": ["sandals"], "wraps": ["wraps"],
+}
 
 static var _scenes: Dictionary = {}
 static var _gear: Dictionary = {}
@@ -198,7 +206,10 @@ func _grain(s: StandardMaterial3D, slot: String) -> void:
 	s.normal_scale = g[2]
 
 
-const SKIN_TINT: Dictionary = {"pale": Color(0.88, 0.80, 0.77), "fair": Color(0.86, 0.73, 0.65), "olive": Color(0.74, 0.60, 0.49), "tan": Color(0.62, 0.47, 0.36), "brown": Color(1.2, 1.0, 0.85), "dark": Color(0.95, 0.87, 0.80), "black": Color(0.72, 0.68, 0.66)}
+const SKIN_TINT: Dictionary = {
+	"pale": Color(0.88, 0.80, 0.77), "fair": Color(0.86, 0.73, 0.65), "olive": Color(0.74, 0.60, 0.49),
+	"tan": Color(0.62, 0.47, 0.36), "brown": Color(1.2, 1.0, 0.85), "dark": Color(0.95, 0.87, 0.80), "black": Color(0.72, 0.68, 0.66),
+}
 
 
 ## Animals answer the same names with their own motions.

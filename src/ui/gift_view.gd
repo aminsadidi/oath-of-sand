@@ -6,7 +6,13 @@ const TONE: Array[Color] = [Color("9c3324"), Color("7d6a50"), Color("2b77a8"), C
 const INK: Array[Color] = [Color("ff9a80"), Color("d9c6a2"), Color("8fd0f2"), Color("d3a6ff"), Color("ffcf5c")]
 const SHEET: Texture2D = preload("res://assets/ui/gifts.webp")
 const CELL: int = 88
-const ORDER: Array[String] = ["net_trap", "shield_wall", "riposte", "last_breath", "play_dead", "roar", "charge", "deep_cut", "war_cry", "second_wind", "disarm", "whirl", "hard_skin", "quick_feet", "lungs", "neck", "sharp_eye", "steady", "wrist", "heavy", "wall", "ram", "stride", "root", "spike", "sickle", "wave", "reach", "pupil", "darling", "rage", "castle", "dance", "butcher", "hunter", "shadow", "ox", "mars", "hercules", "mercury", "medusa", "immortal", "k_murmillo", "k_thraex", "k_hoplomachus", "k_secutor", "k_retiarius", "wound", "slow", "breath", "knee", "grip", "blind", "guard", "lazy", "unlucky", "glass", "cog"]
+const ORDER: Array[String] = [
+	"net_trap", "shield_wall", "riposte", "last_breath", "play_dead", "roar", "charge", "deep_cut", "war_cry", "second_wind",
+	"disarm", "whirl", "hard_skin", "quick_feet", "lungs", "neck", "sharp_eye", "steady", "wrist", "heavy", "wall", "ram", "stride",
+	"root", "spike", "sickle", "wave", "reach", "pupil", "darling", "rage", "castle", "dance", "butcher", "hunter", "shadow", "ox",
+	"mars", "hercules", "mercury", "medusa", "immortal", "k_murmillo", "k_thraex", "k_hoplomachus", "k_secutor", "k_retiarius",
+	"wound", "slow", "breath", "knee", "grip", "blind", "guard", "lazy", "unlucky", "glass", "cog",
+]
 const STONE: String = "shader_type canvas_item;
 uniform vec4 tone : source_color; uniform float full = 1.0;
 float oct(vec2 p) { p = abs(p); return max(max(p.x, p.y), (p.x + p.y) * 0.735); }

@@ -3,8 +3,14 @@ extends Control
 ## The shell: background, top bar, page, bottom tabs, pop-ups. Each page is a script with build(main, box).
 
 const TABS: Array = [["home", "خانه", "home"], ["team", "تیم", "team"], ["market", "بازار", "shop"], ["league", "لیگ", "league"], ["school", "مدرسه", "dummy"]]
-const COLORS: Array[Color] = [Color("a3261c"), Color("d29a2e"), Color("2f6f8f"), Color("4f7a35"), Color("6d3f8c"), Color("d8cbb2"), Color("2a2426"), Color("6b1a2e"), Color("1f6b62"), Color("b5602a")]
-const MOOD: Dictionary = {"home": Color(0.36, 0.20, 0.10, 0.55), "team": Color(0.44, 0.13, 0.12, 0.62), "market": Color(0.12, 0.30, 0.42, 0.66), "league": Color(0.34, 0.25, 0.07, 0.62), "school": Color(0.10, 0.32, 0.27, 0.62)}
+const COLORS: Array[Color] = [
+	Color("a3261c"), Color("d29a2e"), Color("2f6f8f"), Color("4f7a35"), Color("6d3f8c"), Color("d8cbb2"), Color("2a2426"),
+	Color("6b1a2e"), Color("1f6b62"), Color("b5602a"),
+]
+const MOOD: Dictionary = {
+	"home": Color(0.36, 0.20, 0.10, 0.55), "team": Color(0.44, 0.13, 0.12, 0.62), "market": Color(0.12, 0.30, 0.42, 0.66),
+	"league": Color(0.34, 0.25, 0.07, 0.62), "school": Color(0.10, 0.32, 0.27, 0.62),
+}
 const PLACE: Dictionary = {"team": "places/barracks", "market": "places/market", "league": "places/arena_1", "school": "places/smithy"}
 
 var tab: String = "home"
@@ -388,10 +394,31 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 	p.add_child(c)
 	o.set_meta("closed", closed)
 	o.set_meta("locked", not can_close)
-	var head: Control = Control.new()          # red ribbon over the upper edge
+	c.add_child(_ribbon(title, can_close))
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	c.add_child(sc)
+	var box: VBoxContainer = UI.col(12)
+	UI.grow(box)
+	sc.add_child(box)
+	var fit: Callable = func() -> void: sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, size.y - 250.0 - UI.notch())
+	box.minimum_size_changed.connect(fit)
+	fit.call()
+	_pops.append(o)
+	o.modulate.a = 0.0
+	create_tween().tween_property(o, "modulate:a", 1.0, 0.12)
+	p.resized.connect(func() -> void: p.pivot_offset = p.size / 2.0)
+	p.scale = Vector2(0.86, 0.86)
+	p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return box
+
+
+## The red ribbon over the upper edge of a sheet, with its name and the cross.
+func _ribbon(title: String, can_close: bool) -> Control:
+	var head: Control = Control.new()
 	head.mouse_filter = MOUSE_FILTER_IGNORE
 	head.custom_minimum_size.y = 20
-	c.add_child(head)
 	var rb: PanelContainer = PanelContainer.new()
 	rb.mouse_filter = MOUSE_FILTER_IGNORE
 	var rs: Plate = Plate.of("ribbon", 4)
@@ -419,23 +446,7 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 		x.offset_top = -62
 		x.offset_right = 36
 		x.offset_bottom = 0
-	var sc: ScrollContainer = ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	c.add_child(sc)
-	var box: VBoxContainer = UI.col(12)
-	UI.grow(box)
-	sc.add_child(box)
-	var fit: Callable = func() -> void: sc.custom_minimum_size.y = minf(box.get_combined_minimum_size().y, size.y - 250.0 - UI.notch())
-	box.minimum_size_changed.connect(fit)
-	fit.call()
-	_pops.append(o)
-	o.modulate.a = 0.0
-	create_tween().tween_property(o, "modulate:a", 1.0, 0.12)
-	p.resized.connect(func() -> void: p.pivot_offset = p.size / 2.0)
-	p.scale = Vector2(0.86, 0.86)
-	p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	return box
+	return head
 
 
 ## Round metal button with a picture; badge = small red mark with a number or sign.

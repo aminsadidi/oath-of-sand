@@ -10,7 +10,10 @@ const LUCK: int = 55                                     ## chance of one with e
 const TRICKS: int = 3
 ## Weights of flaw, plain, rare, epic, legendary by talent 1..5.
 const ODDS: Array = [[34, 48, 15, 3, 0], [30, 44, 20, 5, 1], [26, 38, 25, 9, 2], [22, 31, 28, 15, 4], [18, 24, 29, 20, 9]]
-const TRICK_RANK: Dictionary = {"play_dead": 1, "roar": 1, "charge": 1, "deep_cut": 1, "net_trap": 2, "shield_wall": 2, "riposte": 2, "war_cry": 2, "second_wind": 2, "last_breath": 3, "disarm": 3, "whirl": 3}
+const TRICK_RANK: Dictionary = {
+	"play_dead": 1, "roar": 1, "charge": 1, "deep_cut": 1, "net_trap": 2, "shield_wall": 2, "riposte": 2, "war_cry": 2,
+	"second_wind": 2, "last_breath": 3, "disarm": 3, "whirl": 3,
+}
 ## id: [name, what it does, rank, numbers, only for this class]
 const ALL: Dictionary = {
 	"hard_skin": ["پوست کلفت", "زره +۱۲", 1, {"armor": 12}],

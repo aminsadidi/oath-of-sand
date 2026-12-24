@@ -24,6 +24,7 @@ A gladiator-school manager in Persian. Godot 4.8, typed GDScript, portrait 720 w
 ## Before a change is finished
 1. `tools/fingerprint.sh` before and after: rewriting must not change its line; a change of rules must.
 2. All tests in `test/` (gdUnit4), `tools/clock_check.tscn`, `tools/resume_check.tscn`, `tools/home_check.tscn -- 720x1280 20`.
-3. `tools/touch_player.tscn` plays with real touches. On GitHub: change `.github/touch.txt` (60 phones) or `.github/phone.txt` (installed on Android).
+3. `tools/speed.tscn` before and after when something may have become slower (compare on the same machine).
+4. `tools/touch_player.tscn` plays with real touches. On GitHub: change `.github/touch.txt` (60 phones) or `.github/phone.txt` (installed on Android).
 
 For cleaning up, use the agent in `.claude/agents/code-simplifier.md` (Anthropic, Apache 2.0).

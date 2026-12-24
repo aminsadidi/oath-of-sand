@@ -3,7 +3,10 @@ extends RefCounted
 ## The account book: where the money of a season came from and went to, the balance of every day,
 ## and what the city expects from the school this season.
 
-const KINDS: Dictionary = {"fight": "نبردها", "mission": "مأموریت‌ها", "gift": "جایزه و هدیه", "sale": "فروش", "food": "غذا", "train": "تمرین", "buy": "خرید", "build": "ساخت و تعمیر", "staff": "درمان و کادر", "swap": "صرافی", "other": "متفرقه"}
+const KINDS: Dictionary = {
+	"fight": "نبردها", "mission": "مأموریت‌ها", "gift": "جایزه و هدیه", "sale": "فروش", "food": "غذا", "train": "تمرین",
+	"buy": "خرید", "build": "ساخت و تعمیر", "staff": "درمان و کادر", "swap": "صرافی", "other": "متفرقه",
+}
 const KEEP: int = 40
 
 

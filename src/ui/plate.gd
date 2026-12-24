@@ -6,7 +6,10 @@ extends StyleBox
 const FINE: float = 0.5
 const KIT: Texture2D = preload("res://assets/ui/kit.webp")
 const GRAIN: Texture2D = preload("res://assets/ui/grain.webp")
-const GRAINY: Dictionary = {"panel": 0.2, "panel_gold": 0.2, "panel_red": 0.24, "panel_dim": 0.2, "sheet": 0.22, "strip": 0.18, "tile": 0.15, "gold": 0.14, "dark": 0.15, "red": 0.15}
+const GRAINY: Dictionary = {
+	"panel": 0.2, "panel_gold": 0.2, "panel_red": 0.24, "panel_dim": 0.2, "sheet": 0.22, "strip": 0.18, "tile": 0.15, "gold": 0.14,
+	"dark": 0.15, "red": 0.15,
+}
 
 static var mood: Color = Color.TRANSPARENT    ## the part of the game we are in colours its panels a little
 static var _meta: Dictionary = {}

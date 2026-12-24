@@ -539,13 +539,7 @@ func step() -> Array:
 
 
 func _act(u: Unit) -> void:
-	u.cd -= u.haste
-	u.duo_cd -= 1
-	u.stun = u.stun - 1 if u.stun > 0 else u.stun
-	u.net = u.net - 1 if u.net > 0 else u.net
-	u.disarm = u.disarm - 1 if u.disarm > 0 else u.disarm
-	u.wall = u.wall - 1 if u.wall > 0 else u.wall
-	u.scare = u.scare - 1 if u.scare > 0 else u.scare
+	_wear_off(u)
 	if u.bleed > 0.0:
 		var b: float = minf(u.bleed, u.max_hp * 0.004)
 		u.bleed -= b
@@ -553,21 +547,14 @@ func _act(u: Unit) -> void:
 		if u.out != "":
 			return
 	if u.fake > 0:
-		u.fake -= 1
-		if u.fake == 0:
-			var near: Unit = _pick_target(u)
-			if near:
-				u.x = near.x + (6.0 if near.side == 1 else -6.0)
-				u.y = clampf(near.y + 5.0, 4.0, H - 4.0)
-				_e("rise", u.i, near.i)
-				_strike(u, near, 1.7, true)
+		_lie_still(u)
 		return
 	if u.stun > 0:
 		return
 	u.st = minf(u.full, u.st + u.breath)
-	if u.ab.has("second_wind") and not u.used.has("second_wind") and u.st < 15.0:
+	if u.st < 15.0 and u.ab.has("second_wind") and not u.used.has("second_wind"):
 		u.used["second_wind"] = true
-		u.st = float(u.d["stamina"])
+		u.st = u.full
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12)
 		_e("second_wind", u.i)
 	if _fetch(u):
@@ -582,30 +569,69 @@ func _act(u: Unit) -> void:
 	if u.out != "" or t.out != "" or winner >= 0:
 		return
 	if dist > u.reach:
-		if u.net == 0:
-			var sp: float = u.pace * (0.7 if u.st < 12.0 else 1.0) * float(u.t.get("speed", 1.0))
-			if u.style == "def" and tick < 90:
-				sp *= 0.7
-			_move(u, t.x, t.y, minf(sp, dist - u.reach + 0.5))
-	elif u.cd <= 0.0 and u.disarm == 0:
-		var cost: float = 7.0 + float(u.d["cd"]) * 0.25 + (2.0 if Glad.has(u.g, "showman") else 0.0) + (1.5 if u.style == "aggr" else 0.0)
-		cost *= float(u.t.get("cost", 1.0))
-		if u.st < cost:
-			_count(u.side, "winded")
-			return
-		u.st -= cost
-		u.cd = float(u.d["cd"]) * (1.06 if u.style == "def" else 1.0)
-		if u.brother >= 0 and u.duo_cd <= 0 and units[u.brother].out == "" and units[u.brother].fake == 0:
-			u.duo_cd = 130
-			_e("duo", u.i, u.brother)
-			_strike(u, t, 1.35, true)
-			if t.out == "":
-				_strike(units[u.brother], t, 0.9, true)
-		else:
-			_strike(u, t, 1.0, false)
+		_approach(u, t, dist)
+	elif u.cd <= 0.0 and u.disarm == 0 and not _swing(u, t):
+		return
+	if u.net == 0:
+		_make_room(u)
+
+
+## One tick less of everything that passes.
+func _wear_off(u: Unit) -> void:
+	u.cd -= u.haste
+	u.duo_cd -= 1
+	u.stun = maxi(0, u.stun - 1)
+	u.net = maxi(0, u.net - 1)
+	u.disarm = maxi(0, u.disarm - 1)
+	u.wall = maxi(0, u.wall - 1)
+	u.scare = maxi(0, u.scare - 1)
+
+
+## Playing dead: when the time is up he stands behind the nearest enemy.
+func _lie_still(u: Unit) -> void:
+	u.fake -= 1
+	if u.fake > 0:
+		return
+	var near: Unit = _pick_target(u)
+	if near:
+		u.x = near.x + (6.0 if near.side == 1 else -6.0)
+		u.y = clampf(near.y + 5.0, 4.0, H - 4.0)
+		_e("rise", u.i, near.i)
+		_strike(u, near, 1.7, true)
+
+
+func _approach(u: Unit, t: Unit, dist: float) -> void:
 	if u.net > 0:
 		return
-	for o: Unit in units:                # nobody stands inside another
+	var sp: float = u.pace * (0.7 if u.st < 12.0 else 1.0) * float(u.t.get("speed", 1.0))
+	if u.style == "def" and tick < 90:
+		sp *= 0.7
+	_move(u, t.x, t.y, minf(sp, dist - u.reach + 0.5))
+
+
+## An ordinary blow, together with a sworn brother when he is there. False = out of breath.
+func _swing(u: Unit, t: Unit) -> bool:
+	var cost: float = 7.0 + float(u.d["cd"]) * 0.25 + (2.0 if Glad.has(u.g, "showman") else 0.0) + (1.5 if u.style == "aggr" else 0.0)
+	cost *= float(u.t.get("cost", 1.0))
+	if u.st < cost:
+		_count(u.side, "winded")
+		return false
+	u.st -= cost
+	u.cd = float(u.d["cd"]) * (1.06 if u.style == "def" else 1.0)
+	if u.brother < 0 or u.duo_cd > 0 or units[u.brother].out != "" or units[u.brother].fake > 0:
+		_strike(u, t, 1.0, false)
+		return true
+	u.duo_cd = 130
+	_e("duo", u.i, u.brother)
+	_strike(u, t, 1.35, true)
+	if t.out == "":
+		_strike(units[u.brother], t, 0.9, true)
+	return true
+
+
+## Nobody stands inside another.
+func _make_room(u: Unit) -> void:
+	for o: Unit in units:
 		if absf(o.x - u.x) < 7.0 and o != u and o.out == "" and _dist(o, u) < 7.0:
 			_move(u, u.x + (u.x - o.x) + 0.1 * (u.i - o.i), u.y + (u.y - o.y) + 0.2 * (u.i - o.i), 0.5)
 
@@ -668,88 +694,126 @@ func _abilities(u: Unit, t: Unit, dist: float) -> void:
 		u.ab[a] = cd if ok else 5
 
 
+## One blow. `sure` = cannot be guarded, dodged or blocked.
 func _strike(u: Unit, t: Unit, power: float, sure: bool) -> void:
 	if t.out != "" or t.fake > 0:
 		return
 	if not sure:
-		for m: Unit in alive(t.side):
-			if m != t and Glad.has(m.g, "devoted") and m.stun == 0 and m.fake == 0 and _dist(m, t) < 24.0 and rng.range_int(1, 100) <= 22:
-				_e("guard", m.i, t.i)
-				m.saves += 1
-				t = m
-				break
-		var dodge: float = float(t.d["dodge"]) - float(u.d["precise"]) + float(t.t.get("dodge", 0.0))
-		if t.net > 0 or t.stun > 0 or t.eat > 0 or t.turned:
-			dodge = 0.0
-		if rng.range_int(1, 1000) <= int(clampf(dodge, 0.0, 45.0) * 10.0):
-			_e("dodge", t.i, u.i)
-			_count(t.side, "dodge")
-			_reply(t, u)
+		t = _guard_of(t)
+		if _dodged(u, t) or _blocked(u, t):
 			return
-		var block: float = float(t.d["block"]) + float(t.t.get("block", 0.0)) + t.block_add + (25.0 if t.wall > 0 else 0.0)
-		match str(t.ord.get("style", "bal")):
-			"def": block += 6.0
-			"aggr": block -= 3.0
-		if Glad.has(t.g, "calm") and t.hp < t.max_hp * 0.3:
-			block += 15.0
-		if t.stun > 0 or t.eat > 0 or t.turned:
-			block *= 0.3
-		if rng.range_int(1, 1000) <= int(clampf(block, 0.0, 70.0) * 10.0):
-			t.st = maxf(0.0, t.st - 2.0)
-			_e("block", t.i, u.i)
-			_count(t.side, "block")
-			if t.ab.has("riposte") and rng.range_int(1, 100) <= 40 and _dist(t, u) <= float(t.d["reach"]) + 6.0:
-				_e("riposte", t.i, u.i)
-				_strike(t, u, 0.7, true)
-			else:
-				_reply(t, u)
-			return
-	var dmg: float = float(u.d["dmg"]) * power * u.mult * float(rng.range_int(82, 118)) / 100.0
-	var classes: Dictionary = DB.c()["classes"]
-	if u.g.has("beast") or t.g.has("beast"):
-		pass
-	elif classes[u.g["cls"]]["beats"] == t.g["cls"]:
-		dmg *= 1.14
-	elif classes[t.g["cls"]]["beats"] == u.g["cls"]:
-		dmg *= 0.92
-	match str(u.ord.get("style", "bal")):
-		"aggr": dmg *= 1.09
-		"def": dmg *= 0.95
-	dmg *= u.edge * float(u.t.get("dmg", 1.0))
-	var others: int = 0
-	for m: Unit in alive(u.side):
-		if m != u and m.target == t.i and m.fake == 0 and _dist(m, t) <= float(m.d["reach"]) + 2.0:
-			others += 1
-	if others > 0:
-		dmg /= 1.0 + CROWDED * others
-	elif t.target != u.i and t.target >= 0:
-		dmg *= BEHIND * float(u.t.get("back", 1.0))
-	if Glad.has(u.g, "loner") and alive(u.side).size() == 1 and size > 1 and not short[u.side]:
-		dmg *= 1.3
-	if Glad.has(t.g, "muscle"):
-		dmg *= 0.92
-	if u.scare > 0:
-		dmg *= 0.8
-	dmg *= 1.0 + cheer[u.side] / 100.0 * MAX_CROWD / 100.0 * (2.0 if u.ab.has("roar") else 1.0)
-	if t.eat > 0 or t.turned:
-		dmg *= APPLE_OPEN
-	if str(t.g["nick"]).begins_with("قاتل ") and int(teams[u.side]["id"]) == Game.ME:
-		dmg *= 1.07                      # everybody remembers whose killer that is
+	var dmg: float = float(u.d["dmg"]) * power * u.mult * float(rng.range_int(82, 118)) / 100.0 * _school_edge(u, t)
+	dmg *= _place_edge(u, t)
+	dmg *= _state_edge(u, t)
 	var crit: bool = rng.range_int(1, 100) <= int(u.d["crit"])
 	if crit:
 		dmg *= 1.75
 		crits[u.side] += 1
-	var armor: float = float(t.d["armor"]) * (100.0 - minf(80.0, float(u.d["pierce"]))) / 100.0
-	dmg *= 300.0 / (300.0 + armor)
+	dmg *= 300.0 / (300.0 + t.armor * (100.0 - minf(80.0, float(u.d["pierce"]))) / 100.0)
+	_land(u, t, dmg, crit)
+
+
+## A devoted friend close by sometimes steps in between. Returns who is hit in the end.
+func _guard_of(t: Unit) -> Unit:
+	for m: Unit in alive(t.side):
+		if m != t and Glad.has(m.g, "devoted") and m.stun == 0 and m.fake == 0 and _dist(m, t) < 24.0 and rng.range_int(1, 100) <= 22:
+			_e("guard", m.i, t.i)
+			m.saves += 1
+			return m
+	return t
+
+
+func _dodged(u: Unit, t: Unit) -> bool:
+	var dodge: float = float(t.d["dodge"]) - float(u.d["precise"]) + float(t.t.get("dodge", 0.0))
+	if t.net > 0 or t.stun > 0 or t.eat > 0 or t.turned:
+		dodge = 0.0
+	if rng.range_int(1, 1000) > int(clampf(dodge, 0.0, 45.0) * 10.0):
+		return false
+	_e("dodge", t.i, u.i)
+	_count(t.side, "dodge")
+	_reply(t, u)
+	return true
+
+
+func _blocked(u: Unit, t: Unit) -> bool:
+	var block: float = float(t.d["block"]) + float(t.t.get("block", 0.0)) + t.block_add + (25.0 if t.wall > 0 else 0.0)
+	match t.style:
+		"def": block += 6.0
+		"aggr": block -= 3.0
+	if Glad.has(t.g, "calm") and t.hp < t.max_hp * 0.3:
+		block += 15.0
+	if t.stun > 0 or t.eat > 0 or t.turned:
+		block *= 0.3
+	if rng.range_int(1, 1000) > int(clampf(block, 0.0, 70.0) * 10.0):
+		return false
+	t.st = maxf(0.0, t.st - 2.0)
+	_e("block", t.i, u.i)
+	_count(t.side, "block")
+	if t.ab.has("riposte") and rng.range_int(1, 100) <= 40 and _dist(t, u) <= t.reach + 6.0:
+		_e("riposte", t.i, u.i)
+		_strike(t, u, 0.7, true)
+	else:
+		_reply(t, u)
+	return true
+
+
+## Kind of fighter against kind of fighter, the order he has, and the tactic.
+func _school_edge(u: Unit, t: Unit) -> float:
+	var k: float = 1.0
+	if not u.g.has("beast") and not t.g.has("beast"):
+		var classes: Dictionary = DB.c()["classes"]
+		if classes[u.g["cls"]]["beats"] == t.g["cls"]:
+			k = 1.14
+		elif classes[t.g["cls"]]["beats"] == u.g["cls"]:
+			k = 0.92
+	match u.style:
+		"aggr": k *= 1.09
+		"def": k *= 0.95
+	return k * u.edge * float(u.t.get("dmg", 1.0))
+
+
+## Three around one get in each other's way; a blow from behind hurts more.
+func _place_edge(u: Unit, t: Unit) -> float:
+	var others: int = 0
+	for m: Unit in alive(u.side):
+		if m != u and m.target == t.i and m.fake == 0 and _dist(m, t) <= m.reach + 2.0:
+			others += 1
+	if others > 0:
+		return 1.0 / (1.0 + CROWDED * others)
+	if t.target != u.i and t.target >= 0:
+		return BEHIND * float(u.t.get("back", 1.0))
+	return 1.0
+
+
+## Nature, fear, the crowd, an apple in the hand, an old account.
+func _state_edge(u: Unit, t: Unit) -> float:
+	var k: float = 1.0
+	if Glad.has(u.g, "loner") and alive(u.side).size() == 1 and size > 1 and not short[u.side]:
+		k *= 1.3
+	if Glad.has(t.g, "muscle"):
+		k *= 0.92
+	if u.scare > 0:
+		k *= 0.8
+	k *= 1.0 + cheer[u.side] / 100.0 * MAX_CROWD / 100.0 * (2.0 if u.ab.has("roar") else 1.0)
+	if t.eat > 0 or t.turned:
+		k *= APPLE_OPEN
+	if str(t.g["nick"]).begins_with("قاتل ") and int(teams[u.side]["id"]) == Game.ME:
+		k *= 1.07                        # everybody remembers whose killer that is
+	return k
+
+
+## The blow went through: bleeding, stun, breath, a lost apple, the crowd.
+func _land(u: Unit, t: Unit, dmg: float, crit: bool) -> void:
+	var what: String = "crit" if crit else "hit"
 	if int(u.d["bleed"]) > 0:
 		t.bleed += dmg * float(u.d["bleed"]) / 100.0
 	if int(u.d["stun"]) > 0 and rng.range_int(1, 100) <= int(u.d["stun"]):
 		t.stun = maxi(t.stun, 12)
 		_e("stun", u.i, t.i)
 	u.dealt += minf(dmg, t.hp)
-	_count(u.side, "crit" if crit else "hit")
+	_count(u.side, what)
 	t.st = maxf(0.0, t.st - float(u.t.get("drain", 0.0)))
-	_e("crit" if crit else "hit", u.i, t.i, int(maxf(1.0, dmg)))
+	_e(what, u.i, t.i, int(maxf(1.0, dmg)))
 	if t.eat > 0 and rng.range_int(1, 100) <= (100 if crit else 60):
 		t.eat = 0
 		_e("apple_lost", t.i, u.i)
@@ -902,20 +966,13 @@ func death_chance(u: Unit, mercy: int = 0) -> int:
 ## Runs to the end without a viewer; the computer gives sensible orders between rounds.
 func run_all() -> void:
 	open()
-	run_on()
-
-
-## Goes on for this many microseconds (0 = to the end). True when it is over.
-func run_on(usec: int = 0) -> bool:
-	var from: int = Time.get_ticks_usec()
-	while winner < 0 and (usec == 0 or Time.get_ticks_usec() - from < usec):
+	while winner < 0:
 		step()
 		if round_over and winner < 0:
 			for s: int in 2:
 				auto_orders(s)
 			if winner < 0:
 				next_round()
-	return winner >= 0
 
 
 func auto_orders(s: int) -> void:

@@ -6,7 +6,10 @@ signal picked(x: Dictionary)
 
 const EYE: Vector3 = Vector3(0, 3.9, 0)
 const TILT: float = -19.0
-const SPOTS: Array = [[Vector3(-0.86, 0, -8.7), 90.0], [Vector3(0.86, 0, -8.7), -90.0], [Vector3(1.9, 0, -12.4), 20.0], [Vector3(-2.15, 0, -11.2), 60.0], [Vector3(-0.9, 0, -13.6), 10.0], [Vector3(2.0, 0, -10.0), -25.0]]
+const SPOTS: Array = [
+	[Vector3(-0.86, 0, -8.7), 90.0], [Vector3(0.86, 0, -8.7), -90.0], [Vector3(1.9, 0, -12.4), 20.0],
+	[Vector3(-2.15, 0, -11.2), 60.0], [Vector3(-0.9, 0, -13.6), 10.0], [Vector3(2.0, 0, -10.0), -25.0],
+]
 
 var _box: Control
 var _bg: TextureRect

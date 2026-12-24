@@ -2,7 +2,10 @@ class_name BoutPage
 extends RefCounted
 ## Training bouts: choosing, preparing, fighting.
 
-const BOUT_FACE: Dictionary = {"wolves": "beast_wolf", "bear": "beast_bear", "lions": "beast_lion", "hunt": "beast_lion", "rookies": "gaul_rookie", "pros": "nubian_brute"}
+const BOUT_FACE: Dictionary = {
+	"wolves": "beast_wolf", "bear": "beast_bear", "lions": "beast_lion", "hunt": "beast_lion", "rookies": "gaul_rookie",
+	"pros": "nubian_brute",
+}
 
 
 static func cycle(o: Dictionary, key: String, list: Array, name: String, redraw: Callable, mixed: bool = false) -> Control:

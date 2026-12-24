@@ -348,62 +348,10 @@ func _intro() -> void:
 	var w: float = size.x if size.x > 0.0 else 720.0
 	var mid: float = (size.y if size.y > 0.0 else 1280.0) * 0.5
 	var tw: Tween = create_tween().set_parallel()
-	if get_meta("place").has("name"):          # whose sand this is
-		var pl: PanelContainer = UI.plate("panel_dim", 14)
-		var pv: VBoxContainer = UI.col(-2)
-		for q: Array in [[get_meta("place")["name"], 30, Color("ffe3a0"), UI.TITLE], [get_meta("place").get("note", ""), 20, UI.SAND, UI.BOLD]]:
-			if q[0] != "":
-				var ql: Label = UI.bright(q[0], q[1], q[2], q[3])
-				ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				pv.add_child(ql)
-		pl.add_child(pv)
-		o.add_child(pl)
-		pl.size.x = w - 150.0
-		pl.position = Vector2(75.0, mid + 470.0)
-		pl.modulate.a = 0.0
-		tw.tween_property(pl, "modulate:a", 1.0, 0.4)
+	if get_meta("place").has("name"):
+		tw.tween_property(_whose_sand(o, w, mid), "modulate:a", 1.0, 0.4)
 	for k: int in 2:
-		var side: int = me if k == 0 else 1 - me
-		var p: PanelContainer = UI.plate("panel_gold" if k == 0 else "panel_red", 22)
-		var c: VBoxContainer = UI.col(10)
-		var gap: Control = Control.new()          # room for the sword in the middle
-		gap.custom_minimum_size.y = 34
-		if k == 0:
-			c.add_child(gap)
-		var id: int = int(b.teams[side]["id"])
-		var hr: HBoxContainer = UI.row(14)
-		hr.alignment = BoxContainer.ALIGNMENT_CENTER
-		hr.layout_direction = LAYOUT_DIRECTION_RTL
-		if App.game and (id == Game.ME or not Bots.find(App.game, id).is_empty()):
-			hr.add_child(Crest.make(Crest.mine() if id == Game.ME else Crest.of(b.teams[side]["name"]), 96))
-		hr.add_child(Fx.title(b.teams[side]["name"], 50))
-		c.add_child(hr)
-		var f: HBoxContainer = UI.row(8)
-		f.alignment = BoxContainer.ALIGNMENT_CENTER
-		var l: Array = b.units.filter(func(u: Battle.Unit) -> bool: return u.side == side)
-		for u: Battle.Unit in l:
-			f.add_child(UI.portrait(u.g, 150 if l.size() < 4 else 112, UI.GOLD if k == 0 else UI.RED.lightened(0.3)))
-		c.add_child(f)
-		if k == 1 and not watch and App.game and int(b.teams[side]["id"]) == int(Fate.rival(App.game).get("team", -9)):
-			var ta: Label = UI.bright("%s: «%s»" % [Fate.rival(App.game)["owner"], ["امروز تمامش می‌کنم.", "نگاه کن و یاد بگیر.", "کاش سپر بزرگ‌تری می‌خریدی."].pick_random()], 24, Color("ffb49a"))
-			ta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			var rv: Control = UI.portrait({"face": "@rival", "name": ""}, 96, UI.RED.lightened(0.3))
-			var rr: HBoxContainer = UI.row(12)
-			rr.alignment = BoxContainer.ALIGNMENT_CENTER
-			rr.add_child(rv)
-			rr.add_child(ta)
-			c.add_child(rr)
-		if b.tac[side] != "":                    # the secret is out
-			var tr: HBoxContainer = UI.row(10)
-			tr.alignment = BoxContainer.ALIGNMENT_CENTER
-			tr.layout_direction = LAYOUT_DIRECTION_RTL
-			tr.add_child(UI.icon(Tactic.icon(b.tac[side]), 64))
-			var v2: int = Tactic.versus(b.tac[side], b.tac[1 - side])
-			tr.add_child(UI.bright(Tactic.name(b.tac[side]) + ("، دست بالا" if v2 > 0 else ""), 29, Color("b9ea86") if v2 > 0 else UI.SAND, UI.TITLE))
-			c.add_child(tr)
-		if k == 1:
-			c.add_child(gap)
-		p.add_child(c)
+		var p: PanelContainer = _board(me if k == 0 else 1 - me, k == 0)
 		o.add_child(p)
 		p.size.x = w - 30.0
 		p.position = Vector2(w if k == 0 else -w, mid + 8.0)
@@ -431,6 +379,69 @@ func _intro() -> void:
 		arena.begin())
 
 
+## The name of the place, faint at first. Returns the plate.
+func _whose_sand(o: Control, w: float, mid: float) -> Control:
+	var place: Dictionary = get_meta("place")
+	var p: PanelContainer = UI.plate("panel_dim", 14)
+	var c: VBoxContainer = UI.col(-2)
+	for q: Array in [[place["name"], 30, Color("ffe3a0"), UI.TITLE], [place.get("note", ""), 20, UI.SAND, UI.BOLD]]:
+		if q[0] != "":
+			var l: Label = UI.bright(q[0], q[1], q[2], q[3])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(l)
+	p.add_child(c)
+	o.add_child(p)
+	p.size.x = w - 150.0
+	p.position = Vector2(75.0, mid + 470.0)
+	p.modulate.a = 0.0
+	return p
+
+
+## One school before the fight: name, faces, a word of the rival, the tactic.
+func _board(side: int, mine: bool) -> PanelContainer:
+	var p: PanelContainer = UI.plate("panel_gold" if mine else "panel_red", 22)
+	var c: VBoxContainer = UI.col(10)
+	var gap: Control = Control.new()          # room for the sword in the middle
+	gap.custom_minimum_size.y = 34
+	if mine:
+		c.add_child(gap)
+	var id: int = int(b.teams[side]["id"])
+	var hr: HBoxContainer = UI.row(14)
+	hr.alignment = BoxContainer.ALIGNMENT_CENTER
+	hr.layout_direction = LAYOUT_DIRECTION_RTL
+	if App.game and (id == Game.ME or not Bots.find(App.game, id).is_empty()):
+		hr.add_child(Crest.make(Crest.mine() if id == Game.ME else Crest.of(b.teams[side]["name"]), 96))
+	hr.add_child(Fx.title(b.teams[side]["name"], 50))
+	c.add_child(hr)
+	var f: HBoxContainer = UI.row(8)
+	f.alignment = BoxContainer.ALIGNMENT_CENTER
+	var l: Array = b.units.filter(func(u: Battle.Unit) -> bool: return u.side == side)
+	for u: Battle.Unit in l:
+		f.add_child(UI.portrait(u.g, 150 if l.size() < 4 else 112, UI.GOLD if mine else UI.RED.lightened(0.3)))
+	c.add_child(f)
+	if not mine and not watch and App.game and int(b.teams[side]["id"]) == int(Fate.rival(App.game).get("team", -9)):
+		var ta: Label = UI.bright("%s: «%s»" % [Fate.rival(App.game)["owner"], ["امروز تمامش می‌کنم.", "نگاه کن و یاد بگیر.", "کاش سپر بزرگ‌تری می‌خریدی."].pick_random()], 24, Color("ffb49a"))
+		ta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var rv: Control = UI.portrait({"face": "@rival", "name": ""}, 96, UI.RED.lightened(0.3))
+		var rr: HBoxContainer = UI.row(12)
+		rr.alignment = BoxContainer.ALIGNMENT_CENTER
+		rr.add_child(rv)
+		rr.add_child(ta)
+		c.add_child(rr)
+	if b.tac[side] != "":                    # the secret is out
+		var tr: HBoxContainer = UI.row(10)
+		tr.alignment = BoxContainer.ALIGNMENT_CENTER
+		tr.layout_direction = LAYOUT_DIRECTION_RTL
+		tr.add_child(UI.icon(Tactic.icon(b.tac[side]), 64))
+		var v2: int = Tactic.versus(b.tac[side], b.tac[1 - side])
+		tr.add_child(UI.bright(Tactic.name(b.tac[side]) + ("، دست بالا" if v2 > 0 else ""), 29, Color("b9ea86") if v2 > 0 else UI.SAND, UI.TITLE))
+		c.add_child(tr)
+	if not mine:
+		c.add_child(gap)
+	p.add_child(c)
+	return p
+
+
 # ------------------------------------------------------------------ orders between rounds
 
 func _orders() -> void:
@@ -450,14 +461,7 @@ func _orders() -> void:
 	var c: VBoxContainer = UI.col(12)
 	c.add_child(UI.bright("دسته‌ی %d از پا افتاد!" % b.wave if won else "پایان راند %d" % b.round_no, 40, UI.GOLD, UI.TITLE))
 	if won:
-		var names: Dictionary = {}
-		for x: Dictionary in b.waves[0]:
-			var k: String = x["name"] if x.has("beast") else "گلادیاتور"
-			names[k] = int(names.get(k, 0)) + 1
-		var tx: PackedStringArray = []
-		for k: String in names:
-			tx.append("%d %s" % [names[k], k])
-		c.add_child(UI.wrap("پشت دروازه: %s. اگر همین‌جا تمامش کنی، جایزه‌ی %d از %d دسته را می‌گیری." % ["، ".join(tx), b.cleared, b.cleared + b.waves.size()], 24, UI.SAND, UI.BOLD))
+		c.add_child(_behind_the_gate())
 	c.add_child(UI.wrap("یک دستور بده. از هر دستور در کل مبارزه فقط یک بار می‌شود استفاده کرد.", 22, UI.MUTED))
 	if not b.used_orders[me].has("shout"):
 		c.add_child(UI.label("فریاد بزن: نفس کامل و کمی جان", 24, UI.SAND, UI.BOLD))
@@ -467,43 +471,12 @@ func _orders() -> void:
 		c.add_child(_who(1 - me, "focus"))
 	if not won and b.tac[me] != "" and b.tac[1 - me] != "" and not b.used_orders[me].has("tactic"):
 		c.add_child(UI.label("نقشه را عوض کن؛ آن‌ها «%s» هستند" % Tactic.name(b.tac[1 - me]), 24, UI.SAND, UI.BOLD))
-		var tr: HBoxContainer = UI.row(8)
-		for i: int in Tactic.RING.size():
-			var id: String = Tactic.RING[i]
-			var vs: int = Tactic.versus(id, b.tac[1 - me])
-			var tp: PanelContainer = UI.plate("panel_gold" if vs > 0 else "panel_red" if vs < 0 else "panel", 6)
-			var tv: VBoxContainer = UI.col(0)
-			var ti: TextureRect = UI.icon(Tactic.icon(id), 64)
-			ti.size_flags_horizontal = SIZE_SHRINK_CENTER
-			tv.add_child(ti)
-			var tl: Label = UI.label("حالا" if id == b.tac[me] else Tactic.name(id), 17, UI.SAND, UI.BOLD)
-			tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			tv.add_child(tl)
-			tp.add_child(tv)
-			if id == b.tac[me]:
-				tp.modulate = Color(0.6, 0.56, 0.54)
-				tr.add_child(UI.grow(tp))
-			else:
-				tr.add_child(UI.grow(UI.tap(tp, func() -> void:
-					if b.order(me, "tactic", i):
-						_say("نقشه عوض شد: %s" % Tactic.name(id))
-					_next())))
-		c.add_child(tr)
+		c.add_child(_other_plans())
 	var r: HBoxContainer = UI.row(12)
 	var on: Button = UI.button("دروازه را باز کنید!" if won else "ادامه بدهند", _next, "gold")
 	r.add_child(UI.grow(on))
-	if get_meta("place").get("timed", false):          # the crowd does not wait for ever
-		var t: Timer = Timer.new()
-		t.set_meta("n", THINK)
-		t.autostart = true
-		on.text = Fa.digits("ادامه بدهند (%d)" % THINK)
-		t.timeout.connect(func() -> void:
-			t.set_meta("n", int(t.get_meta("n")) - 1)
-			on.text = Fa.digits("ادامه بدهند (%d)" % t.get_meta("n"))
-			if int(t.get_meta("n")) <= 0:
-				t.stop()
-				_next())
-		_sheet.add_child(t)
+	if get_meta("place").get("timed", false):
+		_hurry(on)
 	r.add_child(UI.grow(UI.button("بس است؛ برگردید" if won else "تسلیم؛ جانشان مهم‌تر است", func() -> void:
 		b.order(me, "yield")
 		_next(), "red", 21)))
@@ -513,6 +486,59 @@ func _orders() -> void:
 	p.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE, PRESET_MODE_MINSIZE, 16)
 	p.grow_vertical = GROW_DIRECTION_BEGIN
 	p.minimum_size_changed.connect(func() -> void: p.set_deferred("offset_top", p.offset_bottom - p.get_combined_minimum_size().y))
+
+
+## Who comes next, and what is won by stopping here.
+func _behind_the_gate() -> Label:
+	var names: Dictionary = {}
+	for x: Dictionary in b.waves[0]:
+		var k: String = x["name"] if x.has("beast") else "گلادیاتور"
+		names[k] = int(names.get(k, 0)) + 1
+	var tx: PackedStringArray = []
+	for k: String in names:
+		tx.append("%d %s" % [names[k], k])
+	return UI.wrap("پشت دروازه: %s. اگر همین‌جا تمامش کنی، جایزه‌ی %d از %d دسته را می‌گیری." % ["، ".join(tx), b.cleared, b.cleared + b.waves.size()], 24, UI.SAND, UI.BOLD)
+
+
+## The ring of tactics as a row; one touch changes the plan of the fight.
+func _other_plans() -> HBoxContainer:
+	var tr: HBoxContainer = UI.row(8)
+	for i: int in Tactic.RING.size():
+		var id: String = Tactic.RING[i]
+		var vs: int = Tactic.versus(id, b.tac[1 - me])
+		var tp: PanelContainer = UI.plate("panel_gold" if vs > 0 else "panel_red" if vs < 0 else "panel", 6)
+		var tv: VBoxContainer = UI.col(0)
+		var ti: TextureRect = UI.icon(Tactic.icon(id), 64)
+		ti.size_flags_horizontal = SIZE_SHRINK_CENTER
+		tv.add_child(ti)
+		var tl: Label = UI.label("حالا" if id == b.tac[me] else Tactic.name(id), 17, UI.SAND, UI.BOLD)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tv.add_child(tl)
+		tp.add_child(tv)
+		if id == b.tac[me]:
+			tp.modulate = Color(0.6, 0.56, 0.54)
+			tr.add_child(UI.grow(tp))
+		else:
+			tr.add_child(UI.grow(UI.tap(tp, func() -> void:
+				if b.order(me, "tactic", i):
+					_say("نقشه عوض شد: %s" % Tactic.name(id))
+				_next())))
+	return tr
+
+
+## The crowd does not wait for ever: the seconds run on the button.
+func _hurry(on: Button) -> void:
+	var t: Timer = Timer.new()
+	t.set_meta("n", THINK)
+	t.autostart = true
+	on.text = Fa.digits("ادامه بدهند (%d)" % THINK)
+	t.timeout.connect(func() -> void:
+		t.set_meta("n", int(t.get_meta("n")) - 1)
+		on.text = Fa.digits("ادامه بدهند (%d)" % t.get_meta("n"))
+		if int(t.get_meta("n")) <= 0:
+			t.stop()
+			_next())
+	_sheet.add_child(t)
 
 
 func _who(side: int, kind: String) -> Control:

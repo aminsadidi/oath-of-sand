@@ -4,7 +4,10 @@ extends RefCounted
 
 const STATS: Array[String] = ["str", "agi", "end", "skl"]
 const SLOTS: Array[String] = ["weapon", "off", "helmet", "body", "arm", "hand", "legs", "feet"]
-const FACE_OF: Array = [["fury", ["blood", "rebel", "grudge"]], ["showman", ["fame", "showman", "muscle", "gold"]], ["cunning", ["trick", "thief", "gambler", "joker"]], ["stoic", ["calm", "noble", "oath", "devoted"]]]
+const FACE_OF: Array = [
+	["fury", ["blood", "rebel", "grudge"]], ["showman", ["fame", "showman", "muscle", "gold"]],
+	["cunning", ["trick", "thief", "gambler", "joker"]], ["stoic", ["calm", "noble", "oath", "devoted"]],
+]
 ## Typical attribute value of a decent fighter in league tier 1..5.
 const TALENT_PRICE: Array[int] = [-10, 5, 30, 80, 150]      ## percent on top of the worth of his strength
 const TIER_STAT: Array[int] = [22, 34, 47, 60, 73]

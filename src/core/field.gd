@@ -29,6 +29,28 @@ static func play_pair(g: Game, pair: Array) -> Dictionary:
 	return apply_battle(g, pair, b, verdict(g, b))
 
 
+## The fights of others that are still open today, ready to be reckoned.
+static func open_fights(g: Game) -> Array[Battle]:
+	var l: Array[Battle] = []
+	for p: Array in g.today():
+		if not (0 in p) and not g.is_played(p):
+			var b: Battle = make_battle(g, p)
+			b.set_meta("pair", p)
+			l.append(b)
+	return l
+
+
+## Reckons them all at the same time, one on each core: a fight only reads the school and has dice of its own.
+## Returns the task to wait for; afterwards write_down() puts the results into the save, always in the same order.
+static func reckon(l: Array[Battle]) -> int:
+	return WorkerThreadPool.add_group_task(func(i: int) -> void: l[i].run_all(), l.size(), -1, true)
+
+
+static func write_down(g: Game, l: Array[Battle]) -> void:
+	for b: Battle in l:
+		apply_battle(g, b.get_meta("pair"), b, verdict(g, b))
+
+
 ## What giving up costs, for the warning on the screen.
 static func quit_fine(g: Game) -> int:
 	return mini(int(g.s["coins"]), g.money(60))
