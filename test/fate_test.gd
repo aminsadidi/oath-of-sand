@@ -23,21 +23,46 @@ func test_every_sky_has_an_end() -> void:
 			assert_bool(b.winner in [0, 1]).is_true()
 
 
-func test_goals_pay_once() -> void:
+func test_missions_three_at_a_time() -> void:
 	var g: Game = Game.start("الف", 0, 0, 4)
-	assert_int(Fate.goals(g).size()).is_equal(3)
-	assert_bool(Fate.claim_goal(g, "win").is_empty()).is_true()
-	for k: String in ["win", "buy", "wear"]:
-		Fate.mark(g, k)
+	var l: Array = Quest.open(g)
+	assert_int(l.size()).is_equal(3)
+	assert_bool(Quest.claim(g, l[0]["n"]).is_empty()).is_true()          # nothing done yet
+	Fate.mark(g, "buy")
 	var c: int = g.s["coins"]
-	var gems: int = g.s["gems"]
-	for k: String in ["win", "buy", "wear"]:
-		assert_bool(Fate.claim_goal(g, k).is_empty()).is_false()
-		assert_bool(Fate.claim_goal(g, k).is_empty()).is_true()
-	assert_int(g.s["coins"]).is_greater(c)
-	assert_int(g.s["gems"]).is_equal(gems + 3)
-	g.end_day()
-	assert_int(int(g.s["did"].get("win", 0))).is_equal(0)
+	var paid: int = Quest.claim(g, l[0]["n"])["coins"]
+	assert_int(int(g.s["coins"])).is_equal(c + paid)
+	assert_bool(Quest.claim(g, l[0]["n"]).is_empty()).is_true()          # paid once, then gone
+	var n: Array = Quest.open(g).map(func(x: Dictionary) -> int: return x["n"])
+	assert_array(n).is_equal([3, 1, 2])
+
+
+func test_prizes_never_shrink() -> void:
+	var last: int = 0
+	for c: Array in Quest.CHAIN:
+		assert_int(c[2]).is_greater_equal(last)
+		last = c[2]
+	for e: Array in Quest.ENDLESS:
+		assert_int(e[3]).is_greater_equal(250)
+
+
+func test_missions_never_end_and_get_harder() -> void:
+	var g: Game = Game.start("الف", 0, 0, 4)
+	g.s["quest"] = {"next": Quest.CHAIN.size(), "claimed": 9, "on": []}
+	Quest._fill(g)
+	var first: Dictionary = Quest.open(g)[0]
+	assert_int(first["have"]).is_equal(0)
+	var last: int = 0
+	for i: int in 200:
+		for e: Array in Quest.ENDLESS:
+			Fate.mark(g, e[0], 60)
+		for x: Dictionary in Quest.open(g):
+			Quest.claim(g, x["n"])
+			if (int(x["n"]) - Quest.CHAIN.size()) % Quest.ENDLESS.size() == 0:
+				assert_int(x["need"]).is_greater_equal(last)
+				last = x["need"]
+		assert_int(Quest.open(g).size()).is_equal(3)
+	assert_int(last).is_greater(int(first["need"]))
 
 
 func test_honours_go_up_in_steps() -> void:
@@ -208,10 +233,10 @@ func test_saves_from_before_still_play() -> void:
 		g.end_day()
 	var old: Dictionary = bytes_to_var(var_to_bytes(g.to_save()))
 	var s: Dictionary = old["s"] if old.has("s") else old
-	for k: String in ["seed", "did", "paid", "stat", "ach", "rival", "soon", "past_events", "best_league"]:
+	for k: String in ["seed", "quest", "stat", "ach", "rival", "soon", "past_events", "best_league"]:
 		s.erase(k)
 	var n: Game = Game.from_save(old)
-	assert_int(Fate.goals(n).size()).is_equal(3)
+	assert_int(Quest.open(n).size()).is_equal(3)
 	assert_int(Fate.honours(n).size()).is_equal(Fate.HONOURS.size())
 	Fate.letter(n)
 	for d: int in Game.DAYS:

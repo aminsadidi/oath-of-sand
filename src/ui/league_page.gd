@@ -22,7 +22,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var s: Dictionary = g.s
 	box.add_child(Main.title(DB.c()["leagues"][int(s["league"]) - 1]["name"], "فصل %d" % s["season"]))
-	if m.tabs("league", ["جدول", "جام", "برنامه", "راه روم"], box) != 0:
+	if m.tabs("league", [["جدول", "laurel"], ["جام", "trophy"], ["برنامه", "clock"], ["راه روم", "flag"]], box) != 0:
 		if m.sub["league"] == 1:
 			_cup(m, box)
 		elif m.sub["league"] == 3:
@@ -148,6 +148,10 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 
 static func _plan(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
+	var at_home: Array = []
+	for d: int in range(1, Game.DAYS + 1):
+		if not g.is_cup(d) and g.s["fixtures"][g.round_of(d)].any(func(p: Array) -> bool: return int(p[0]) == 0):
+			at_home.append(d)
 	for d: int in range(1, Game.DAYS + 1):
 		var now: bool = d == int(g.s["sday"])
 		var past: bool = d < int(g.s["sday"])
@@ -160,12 +164,14 @@ static func _plan(m: Main, box: VBoxContainer) -> void:
 					foe = g.s["teams"][p[1 - p.find(0)]]
 					who = foe["name"]
 			note = HomePage.versus(g.size_of(d))
+		var home: bool = d in at_home
 		var pn: PanelContainer = UI.panel(Color("3d2f14") if now else UI.PANEL.darkened(0.3) if past else UI.PANEL, 12)
 		var r: HBoxContainer = UI.row(12)
 		r.add_child(UI.label("روز %d" % d, 23, UI.GOLD if now else UI.MUTED, UI.BOLD))
 		r.add_child(UI.cup(int(g.s["league"]), 50) if foe.is_empty() else badge(foe, 50))
 		r.add_child(UI.wrap(who, 24, UI.MUTED if past else UI.GOLD if g.is_cup(d) else UI.SAND, UI.BOLD))
 		r.add_child(UI.label(note, 21, UI.MUTED))
+		r.add_child(UI.chip("مرکزی" if foe.is_empty() else "خانه" if home else "مهمان", UI.GOLD if home and not past else UI.PANEL_2, Color("2a1607") if home and not past else UI.MUTED, 18))
 		pn.add_child(r)
 		box.add_child(pn if foe.is_empty() else UI.tap(pn, func() -> void: _team(m, foe)))
 

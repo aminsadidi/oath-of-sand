@@ -14,7 +14,7 @@ static func build(m: Main, box: VBoxContainer) -> void:
 		for x: Dictionary in g.s["glads"]:
 			n += g.auto_equip(x)
 		m.did("", "%d وسیله پوشیده شد." % n if n > 0 else "وسیله‌ی بهتری در انبار نیست."), "dark", 21)))
-	r.add_child(UI.grow(UI.button("تمرین برای همه", func() -> void:
+	r.add_child(UI.grow(UI.button("تمرین همه، هر نفر %d سکه" % g.train_cost(), func() -> void:
 		for x: Dictionary in g.s["glads"]:
 			if int(x["camp"]) == 0 and x["train"] == "rest" and int(x["energy"]) >= 45:
 				x["train"] = _weakest(x)
@@ -71,7 +71,7 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 	v.offset_bottom = -18
 	var n: Label = UI.bright(x["name"], 31, UI.SAND, UI.TITLE)
 	v.add_child(n)
-	v.add_child(UI.bright("%s، %d ساله" % [DB.c()["classes"][x["cls"]]["name"], x["age"]], 19, Color("d3b78e"), UI.BOLD))
+	v.add_child(UI.bright("%s، %s" % [DB.c()["classes"][x["cls"]]["name"], Renown.title(x)], 19, Color("d3b78e"), UI.BOLD))
 	for q: Array in [["bolt", "energy", UI.GOLD], ["smile", "morale", UI.GREEN]]:
 		var r: HBoxContainer = UI.row(6)
 		r.add_child(UI.icon(q[0], 26))
@@ -90,6 +90,10 @@ static func poster(x: Dictionary, h: int = 404) -> Control:
 	pw.offset_right = 74
 	pw.offset_top = -6
 	pw.offset_bottom = 72
+	var lv: Control = UI.chip("سطح %d" % Renown.of(x), UI.GOLD, UI.GOLD, 18)
+	lv.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	c.add_child(lv)
+	lv.position = Vector2(10, 78)
 	var marks: VBoxContainer = UI.col(4)
 	marks.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	c.add_child(marks)
@@ -185,6 +189,10 @@ static func open(m: Main, x: Dictionary, foreign: bool = false) -> void:
 	side.add_child(UI.portrait(x, 230))
 	side.add_child(UI.label("%s، %s" % [DB.c()["nations"][x["nation"]]["name"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.SAND, UI.BOLD))
 	side.add_child(UI.label("%d ساله، %d برد، %d باخت" % [x["age"], x["wins"], x["losses"]], 19, UI.MUTED))
+	var rk: HBoxContainer = UI.row(8)
+	rk.add_child(Card.level(Renown.of(x), 46))
+	rk.add_child(UI.label(Renown.title(x), 21, UI.GOLD, UI.BOLD))
+	side.add_child(rk)
 	var stars: HBoxContainer = UI.row(2)
 	for i: int in 5:
 		var st: TextureRect = UI.icon("star", 26)
@@ -324,7 +332,7 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 	elif g.busy(x) != "":
 		box.add_child(UI.wrap("در مدرسه نیست. %d روز دیگر برمی‌گردد." % (int(x["away"]) - int(g.s["day"])), 23, UI.GOLD, UI.BOLD))
 	else:
-		box.add_child(UI.label("تمرین هر شب", 25, UI.GOLD, UI.TITLE))
+		box.add_child(UI.label("تمرین هر شب، %d سکه" % g.train_cost(), 25, UI.GOLD, UI.TITLE))
 		var r: HBoxContainer = UI.row(6)
 		for st: String in Glad.STATS + ["rest"]:
 			var b: Button = UI.button("استراحت" if st == "rest" else DB.c()["stats"][st], func() -> void:
@@ -379,12 +387,25 @@ static func _work(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 static func _sell(m: Main, x: Dictionary, redraw: Callable) -> void:
 	var g: Game = App.game
 	var b: VBoxContainer = m.pop("قیمت %s" % x["name"], redraw)
-	b.add_child(UI.wrap("شب خریدارها می‌آیند. ده درصد مالیات کم می‌شود و وسایلش در انبار می‌ماند.", 22, UI.MUTED))
-	for k: int in [80, 100, 125, 160]:
-		var price: int = Glad.value(x) * k / 100
-		b.add_child(UI.button("%d سکه، شانس فروش %d٪" % [price, g.sale_chance(x, price)], func() -> void:
+	var gd: Dictionary = Trade.guide(g, x)
+	b.add_child(Card.stats([[str(gd["low"]), "کف بازار"], [str(gd["mid"]), "معمول"], [str(gd["high"]), "سقف بازار"]]))
+	b.add_child(UI.wrap(("از روی %d معامله‌ی اخیر روی آدم‌هایی مثل او." % gd["n"] if int(gd["n"]) > 0 else "هنوز معامله‌ی کافی نشده؛ این حدس فروشنده‌هاست.") + " %d٪ کارمزد بازار کم می‌شود و وسایلش در انبار می‌ماند." % Trade.FEE, 21, UI.MUTED))
+	for q: Array in [["فروش سریع", int(gd["low"]) * 92 / 100], ["قیمت بازار", gd["mid"]], ["گران‌تر", gd["high"]], ["رؤیایی", int(gd["high"]) * 130 / 100]]:
+		var price: int = int(q[1])
+		var card: PanelContainer = UI.plate("panel_gold" if q[0] == "قیمت بازار" else "panel", 14)
+		var h: HBoxContainer = UI.row(12)
+		var t: VBoxContainer = UI.col(0)
+		UI.grow(t)
+		t.add_child(UI.label(q[0], 24, UI.SAND, UI.BOLD))
+		t.add_child(UI.label("شانس امشب %d٪، به تو می‌رسد %d" % [g.sale_chance(x, price), price * (100 - Trade.FEE) / 100], 20, UI.MUTED))
+		h.add_child(t)
+		var bt: Button = UI.button(str(price), func() -> void:
 			var no: String = g.list_for_sale(x, price)
 			if no != "":
 				m.toast(no, true)
 				return
-			m.close(), "dark", 24))
+			m.close(), "green", 25, "coin")
+		bt.custom_minimum_size = Vector2(170, 68)
+		h.add_child(bt)
+		card.add_child(h)
+		b.add_child(card)

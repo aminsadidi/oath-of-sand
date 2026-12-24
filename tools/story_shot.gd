@@ -7,7 +7,7 @@ func _ready() -> void:
 	App.sound = false
 	App.game = Game.start("لودوس شیر", 7, 2, 21)
 	var g: Game = App.game
-	g.s["tut"] = 6
+	g.s["quest"]["claimed"] = 6
 	g.s["league"] = 6
 	g.s["best_league"] = 5
 	g.s["sday"] = 8

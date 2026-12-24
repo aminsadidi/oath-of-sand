@@ -234,4 +234,4 @@ static func value(g: Dictionary) -> int:
 	var v: int = o * o / 5 + int(g["talent"]) * int(g["talent"]) * 6 + int(g["pop"]) + 20 * g["abil"].size()
 	if int(g["age"]) > 28:
 		v = v * maxi(30, 100 - (int(g["age"]) - 28) * 9) / 100
-	return maxi(25, v)
+	return maxi(25, v * (97 + 3 * Renown.of(g)) / 100)

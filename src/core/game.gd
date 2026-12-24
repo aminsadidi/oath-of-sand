@@ -25,11 +25,11 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 	var g: Game = Game.new()
 	g.rng = Pcg32.new(seed_value)
 	g.s = {
-		"v": 4, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": LAST,
+		"v": 5, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": LAST,
 		"coins": 120, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
-		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "stands": 0}, "work": {},
+		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "arena": 0}, "work": {},
 		"trainers": [], "camp_slots": 1, "teams": [], "fixtures": [], "lineup": [], "orders": [], "played": [],
-		"news": [], "hall": [], "event": {}, "report": [], "season_end": {}, "next": 10, "titles": 0, "tut": 0, "seed": seed_value & 0xffffff,
+		"news": [], "hall": [], "event": {}, "report": [], "season_end": {}, "next": 10, "titles": 0, "lv": 1, "doctor": {}, "deals": [], "seed": seed_value & 0xffffff,
 	}
 	for i: int in 6:
 		var n: Dictionary = Glad.make(g.rng, g._id(), 1, 0)
@@ -42,6 +42,7 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 	g._new_season()
 	g.auto_lineup()
 	g._morning()
+	Quest.begin(g)
 	g.news("مدرسه‌ی «%s» درهایش را باز کرد. شش تازه‌کار با دست خالی، یک تکه چوب و کلی رؤیا." % school)
 	return g
 
@@ -71,8 +72,21 @@ static func from_save(d: Dictionary) -> Game:
 	if int(d["v"]) < 4:                 # the other schools got owners and a past
 		d["v"] = 4
 		Bots.adopt(g)
+	if int(d["v"]) < 5:                 # the stands became an arena of one's own
+		d["v"] = 5
+		d["build"]["arena"] = mini(4, int(d["build"].get("stands", 0)))
+		d["build"].erase("stands")
+		if d["work"].get("id", "") == "stands":
+			d["work"] = {} if int(d["build"]["arena"]) >= 4 else {"id": "arena", "days": d["work"]["days"]}
+		d["doctor"] = {}
+		d["deals"] = []
+		d["market"] = []
+		d["lv"] = Renown.level(g)
+		Trade.stock(g)
 	if Fate.rival(g).is_empty():
 		Fate.keep_rival(g)
+	if not d.has("quest"):
+		Quest.adopt(g)
 	return g
 
 
@@ -646,13 +660,7 @@ func sell_item(id: int) -> void:
 
 
 func stock_market() -> void:
-	s["market"] = []
-	for i: int in 5:
-		var g: Dictionary = Glad.make(rng, _id(), tier(), 0, half())
-		_own_face(g, s["glads"] + s["market"].map(func(m: Dictionary) -> Dictionary: return m["g"]))
-		var from: Dictionary = Items.pick(rng, s["teams"].slice(1))
-		g["former"] = from["id"]
-		s["market"].append({"g": g, "price": Glad.value(g) * rng.range_int(88, 125) / 100, "from": from["name"], "scouted": false})
+	Trade.stock(self)
 
 
 func scout(i: int) -> String:
@@ -666,12 +674,17 @@ func scout(i: int) -> String:
 func buy_glad(i: int) -> String:
 	if s["glads"].size() >= capacity():
 		return "خوابگاه پر است. ارتقا بده یا یکی را بفروش."
+	var g: Dictionary = s["market"][i]["g"]
+	var lv: int = Trade.need(self, g)
+	if lv > 0:
+		return "برای لیگ تو زیادی قوی است." if lv == 99 else "از سطح %d مدرسه می‌توانی بخری‌اش." % lv
 	if not pay(s["market"][i]["price"]):
 		return "سکه کافی نیست."
-	var g: Dictionary = s["market"][i]["g"]
+	Trade.note(self, g, int(s["market"][i]["price"]))
 	g["bought"] = s["day"]
 	s["market"].remove_at(i)
 	s["glads"].append(g)
+	Fate.mark(self, "hire")
 	news("«%s» %s را خرید." % [s["school"], Glad.full_name(g)])
 	return ""
 
@@ -686,34 +699,12 @@ func list_for_sale(g: Dictionary, price: int) -> String:
 
 
 func sale_chance(g: Dictionary, price: int) -> int:
-	return clampi(185 - price * 100 / Glad.value(g), 5, 90)
+	return Trade.chance(self, g, price)
 
 
 func _sales() -> void:
-	for g: Dictionary in s["glads"].duplicate():
-		if int(g.get("sale", 0)) <= 0 or s["glads"].size() <= 3:
-			continue
-		if pct(sale_chance(g, g["sale"])):
-			var net: int = int(g["sale"]) * 90 / 100
-			var buyers: Array = s["teams"].slice(1).filter(func(o: Dictionary) -> bool: return not o["glads"].any(func(x: Dictionary) -> bool: return x["face"] == g["face"]))
-			var t: Dictionary = Items.pick(rng, buyers if not buyers.is_empty() else s["teams"].slice(1))
-			_remove(g, "sold")
-			g.erase("sale")
-			g["former"] = ME
-			g["camp"] = 0
-			g["train"] = "rest"
-			_arm(g)
-			t["glads"].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Glad.power(a) > Glad.power(b))
-			if Grudge.is_foe(self, t["glads"].back()):
-				t["glads"].push_front(t["glads"].pop_back())
-			t["glads"].pop_back()
-			t["glads"].append(g)
-			Bots.note(self, Bots.find(self, int(t["id"])), "%s را از «%s» خرید." % [g["name"], s["school"]])
-			s["coins"] = int(s["coins"]) + net
-			log_day("coin", "%s به «%s» فروخته شد: %d سکه (بعد از ۱۰٪ مالیات)." % [g["name"], t["name"], net])
-			news("%s حالا برای «%s» می‌جنگد." % [Glad.full_name(g), t["name"]])
-		else:
-			log_day("coin", "کسی برای %s پیشنهاد نداد." % g["name"])
+	Trade.sales(self)
+	Trade.night(self)
 
 
 func _arm(g: Dictionary) -> void:
@@ -723,17 +714,25 @@ func _arm(g: Dictionary) -> void:
 # ---------------------------------------------------------------- buildings
 
 func build_cost(id: String) -> int:
+	if id == "arena":
+		return Venue.COST[mini(3, int(s["build"][id]))]
 	return [120, 300, 700, 1500, 3200][mini(4, int(s["build"][id]))]
 
 
 func build_days(id: String) -> int:
-	return 1 + int(s["build"][id])
+	return 1 + int(s["build"][id]) + int(id == "arena")
+
+
+func build_max(id: String) -> int:
+	return 4 if id == "arena" else 5
 
 
 func build(id: String) -> String:
 	if not s["work"].is_empty():
 		return "بنّاها سرشان شلوغ است."
-	if int(s["build"][id]) >= 5:
+	if id == "arena" and int(s["build"][id]) < 4 and Renown.level(self) < Venue.NEED[int(s["build"][id])]:
+		return "از سطح %d مدرسه باز می‌شود." % Venue.NEED[int(s["build"][id])]
+	if int(s["build"][id]) >= build_max(id):
 		return "به آخرین سطح رسیده."
 	if not pay(build_cost(id)):
 		return "سکه کافی نیست."
@@ -754,6 +753,10 @@ func _built() -> void:
 	var id: String = s["work"]["id"]
 	s["build"][id] = int(s["build"][id]) + 1
 	s["work"] = {}
+	if id == "arena":
+		log_day("star", "ورزشگاه تازه آماده شد: %s با %d صندلی." % [Venue.NAMES[Venue.mine(self) - 1], Venue.SEATS[Venue.mine(self) - 1]])
+		news("«%s» %s تازه‌اش را باز کرد." % [s["school"], Venue.NAMES[Venue.mine(self) - 1]])
+		return
 	log_day("star", "%s به سطح %d رسید." % [DB.c()["buildings"][id]["name"], s["build"][id]])
 
 
@@ -869,7 +872,10 @@ func side_team(idx: int) -> Dictionary:
 ## The fight for a pair of today's fixtures. The same pair always gets the same seed.
 func make_battle(pair: Array) -> Battle:
 	var sd: int = int(s["season"]) * 100003 + int(s["day"]) * 1009 + int(pair[0]) * 31 + int(pair[1])
-	return Battle.new(side_team(pair[0]), side_team(pair[1]), sd, {"hour": hour_of(pair), "size": size_today(), "sky": Fate.sky(self)})
+	var v: Dictionary = Venue.of(self, pair)
+	var home: Dictionary = side_team(pair[0])
+	home["roar"] = 0 if is_cup() else Venue.roar(int(v["level"]))
+	return Battle.new(home, side_team(pair[1]), sd, {"hour": hour_of(pair), "size": size_today(), "sky": Fate.sky(self)})
 
 
 ## Nobody fit to fight means giving up.
@@ -915,7 +921,7 @@ func give_up() -> void:
 func death_risk(b: Battle, u: Battle.Unit, mercy: int = 0) -> int:
 	var c: int = b.death_chance(u, mercy)
 	if c > 0 and int(b.teams[u.side]["id"]) == ME:
-		c = maxi(0, c - int(s["build"]["infirmary"]) * 2)
+		c = maxi(0, c - int(s["build"]["infirmary"]) * 2 - Doctor.saves(self))
 		if int(s["season"]) == 1:
 			c = c / 2
 	return c
@@ -1041,8 +1047,13 @@ func _ran(win: bool) -> void:
 func _my_result(pair: Array, b: Battle, me: int, out: Dictionary) -> void:
 	var win: bool = out["win"]
 	var c: int = money(135 if win else 70) * (100 if is_cup() else 80 + size_today() * 10) / 100 + int(s["fame"]) / 2
+	var gate: int = Venue.gate(self, pair)
+	if gate > 0:
+		c += gate
+		out["notes"].push_front(("بلیت‌فروشی خانه: %d تماشاگر، +%d سکه" % [Venue.people(self, pair), gate]) if not is_cup() else "سهم تو از بلیت میدان مرکزی: +%d سکه" % gate)
 	s["coins"] += c
 	s["fame"] = maxi(0, int(s["fame"]) + (6 if win else -1))
+	Renown.check(self)
 	_ran(win)
 	var word: String = _settle(win)
 	if word != "":
@@ -1090,35 +1101,6 @@ func play_pair(pair: Array) -> Dictionary:
 # ---------------------------------------------------------------- first steps
 
 ## The guide on the home page: [text, page to open]. Empty when it is finished.
-const STEPS: Array = [
-	["از بازار یک سلاح دست‌ساز یا لباس بخر", "market"],
-	["وسیله را تن یکی از گلادیاتورها کن", "team"],
-	["برای یکی از نیمکت‌نشین‌ها تمرین بگذار", "team"],
-	["اولین نبردت را ببر یا بباز؛ فقط برو به میدان", "home"],
-	["روز را تمام کن", "home"],
-	["یکی از ساختمان‌های مدرسه را ارتقا بده", "school"],
-]
-
-
-func step_done() -> bool:
-	match int(s["tut"]):
-		0: return s["items"].size() + s["glads"].reduce(func(n: int, g: Dictionary) -> int: return n + g["gear"].size(), 0) >= 2
-		1: return s["glads"].any(func(g: Dictionary) -> bool: return not g["gear"].is_empty())
-		2: return s["glads"].any(func(g: Dictionary) -> bool: return g["train"] != "rest")
-		3: return int(s["teams"][0]["w"]) + int(s["teams"][0]["l"]) > 0 or int(s["day"]) > 1
-		4: return int(s["day"]) > 1
-		5: return not s["work"].is_empty() or s["build"].values().any(func(v: int) -> bool: return v > 0)
-	return false
-
-
-func claim_step() -> int:
-	if int(s["tut"]) >= STEPS.size() or not step_done():
-		return 0
-	s["tut"] = int(s["tut"]) + 1
-	s["coins"] = int(s["coins"]) + 25
-	return 25
-
-
 # ---------------------------------------------------------------- the day
 
 func _morning() -> void:
@@ -1301,6 +1283,11 @@ func _effects(fx: Array, lines: Array) -> void:
 				lines.append("%s %s: %+d" % [names[p[0]], "همه" if p[1] == "all" else who[0].get("name", ""), int(f[1])])
 
 
+## Oil, sand and wooden swords for one gladiator and one night.
+func train_cost() -> int:
+	return money(3)
+
+
 func food_cost() -> int:
 	var n: int = 0
 	for g: Dictionary in s["glads"]:
@@ -1330,8 +1317,6 @@ func end_day() -> void:
 		s["sday"] += 1
 		s["played"] = []
 	s["day"] += 1
-	s["did"] = {}
-	s["paid"] = []
 	s["best_league"] = mini(int(s["league"]), int(s.get("best_league", LAST)))
 	s["gems"] += 2
 	if int(s.get("gift_day", 0)) == int(s["day"]) and s["glads"].size() < capacity():
@@ -1342,16 +1327,13 @@ func end_day() -> void:
 		g["loyalty"] = 85
 		s["glads"].append(g)
 		log_day("star", "%s فراموشت نکرده: جوان بااستعدادی به نام %s را با یک نامه فرستاده." % [s["gift_from"], g["name"]])
-	s["top_fame"] = maxi(int(s["fame"]), int(s.get("top_fame", 0)))
+	Renown.check(self)
 	auto_lineup()
 	_morning()
 
 
 func _night() -> void:
-	var inc: int = int(s["build"]["stands"]) * money(14)
-	if inc > 0:
-		s["coins"] += inc
-		log_day("coin", "سکوهای تماشا: +%d سکه" % inc)
+	Doctor.night(self)
 	var food: int = food_cost()
 	if not pay(food):
 		s["coins"] = 0
@@ -1365,8 +1347,14 @@ func _night() -> void:
 		s["work"]["days"] -= 1
 		if int(s["work"]["days"]) <= 0:
 			_built()
+	s["spent"] = 0
+	s["idle"] = 0
 	for g: Dictionary in s["glads"].duplicate():
 		_night_of(g)
+	if int(s["spent"]) > 0:
+		log_day("coin", "خرج تمرین: -%d سکه" % s["spent"])
+	if int(s["idle"]) > 0:
+		log_day("dummy", "پول تمرین %d نفر نرسید؛ استراحت کردند." % s["idle"])
 	for t: Dictionary in s["teams"].slice(1):
 		for g: Dictionary in t["glads"]:
 			if not g["injury"].is_empty():
@@ -1385,17 +1373,23 @@ func _night_of(g: Dictionary) -> void:
 		_camp_day(g)
 		_inherit(g)
 	elif g["train"] != "rest" and g["injury"].is_empty() and int(g["energy"]) >= 12 and int(g["sulk"]) == 0:
-		_gain(g, g["train"], 100)
-		change(g, "energy", -12)
-		_inherit(g)
+		if pay(train_cost()):
+			_gain(g, g["train"], 100)
+			change(g, "energy", -12)
+			_inherit(g)
+			s["spent"] = int(s.get("spent", 0)) + train_cost()
+		else:
+			rest += 14
+			s["idle"] = int(s.get("idle", 0)) + 1
 	else:
 		rest += 14
 	change(g, "energy", rest)
 	if Glad.overall(g) > before:
 		log_day("sword", "%s پیشرفت کرد (قدرت کلی %d)." % [g["name"], Glad.overall(g)], g["id"])
 	g["sulk"] = maxi(0, int(g["sulk"]) - 1)
+	Renown.night(self, g)
 	if not g["injury"].is_empty():
-		g["injury"]["days"] -= 1
+		g["injury"]["days"] -= 2 if Doctor.helps(self) else 1
 		if int(g["injury"]["days"]) <= 0:
 			g["injury"] = {}
 			log_day("heart", "%s خوب شد." % g["name"], g["id"])

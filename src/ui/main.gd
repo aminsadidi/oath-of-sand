@@ -170,7 +170,28 @@ func _tab_button(t: Array) -> Control:
 	p.add_child(l)
 	l.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	l.offset_top = -36
+	if not on and _waits(t[0]):
+		var dot: Panel = Panel.new()
+		dot.mouse_filter = MOUSE_FILTER_IGNORE
+		dot.add_theme_stylebox_override("panel", UI.box(Color("e8321f"), 11, Color("ffd9c8"), 0, 2))
+		p.add_child(dot)
+		dot.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+		dot.offset_left = 16
+		dot.offset_right = 38
+		dot.offset_top = 6
+		dot.offset_bottom = 28
 	return UI.tap(p, func() -> void: go(t[0]))
+
+
+## A red dot only when there is something worth doing behind the tab.
+func _waits(id: String) -> bool:
+	var g: Game = App.game
+	match id:
+		"team":
+			return g.s["glads"].any(func(x: Dictionary) -> bool: return g.promise_due(x) or (x["gear"].is_empty() and not g.s["items"].is_empty()))
+		"school":
+			return Fate.waiting(g) > 0 or Doctor.now(g).is_empty() and Doctor.cost(g, 0) <= int(g.s["coins"]) and g.s["glads"].any(func(x: Dictionary) -> bool: return not x["injury"].is_empty())
+	return false
 
 
 func _top() -> void:
@@ -184,15 +205,26 @@ func _top() -> void:
 	st.content_margin_bottom = 18
 	p.add_theme_stylebox_override("panel", st)
 	var r: HBoxContainer = UI.row(12)
-	r.add_child(Crest.make(Crest.mine(), 74))
-	var c: VBoxContainer = UI.col(-2)
+	var lv: int = Renown.level(App.game)
+	var cr: Control = Control.new()
+	cr.custom_minimum_size = Vector2(82, 78)
+	cr.layout_direction = LAYOUT_DIRECTION_LTR
+	cr.add_child(Crest.make(Crest.mine(), 74))
+	var coin: Control = Card.level(lv, 42)
+	cr.add_child(coin)
+	coin.position = Vector2(46, 40)
+	r.add_child(UI.tap(cr, func() -> void: _levels()))
+	var c: VBoxContainer = UI.col(0)
 	UI.grow(c)
-	var n: Label = UI.bright(s["school"], 29, UI.SAND, UI.TITLE)
+	var n: Label = UI.bright(s["school"], 27, UI.SAND, UI.TITLE)
 	n.clip_text = true
 	c.add_child(n)
-	c.add_child(UI.label("%s، روز %d از %d" % [DB.c()["leagues"][int(s["league"]) - 1]["name"], int(s["sday"]), Game.DAYS], 19, Color("d3b78e")))
-	r.add_child(c)
-	for k: Array in [["fame", "laurel"], ["coins", "coin"], ["gems", "gem"]]:
+	c.add_child(UI.bar(Renown.part(App.game), UI.GOLD, 12))
+	var where: Label = UI.label("%s، روز %d از %d" % [DB.c()["leagues"][int(s["league"]) - 1]["name"], int(s["sday"]), Game.DAYS], 18, Color("d3b78e"))
+	where.clip_text = true
+	c.add_child(where)
+	r.add_child(UI.tap(c, func() -> void: _levels()))
+	for k: Array in [["coins", "coin"], ["gems", "gem"]]:
 		var b: PanelContainer = PanelContainer.new()
 		var bs: Plate = Plate.of("chip", 5)
 		bs.content_margin_left = 6
@@ -220,6 +252,46 @@ func _top() -> void:
 	_bar.add_child(p)
 
 
+## The road of fame: what every level of the school opens.
+func _levels() -> void:
+	if not _pops.is_empty():
+		return
+	var g: Game = App.game
+	var now: int = Renown.level(g)
+	var box: VBoxContainer = pop("شهرت مدرسه")
+	var hp: PanelContainer = UI.plate("panel_gold", 16)
+	var h: HBoxContainer = UI.row(16)
+	h.add_child(Card.level(now, 104))
+	var c: VBoxContainer = UI.col(6)
+	UI.grow(c)
+	c.add_child(UI.bright(Renown.TITLES[now - 1], 34, UI.GOLD, UI.TITLE))
+	c.add_child(UI.bar(Renown.part(g), UI.GOLD, 20))
+	c.add_child(UI.label("شهرت %d%s" % [Renown.top(g), " از %d" % Renown.SCHOOL[now] if now < Renown.SCHOOL.size() else ""], 20, UI.SAND, UI.BOLD))
+	h.add_child(c)
+	hp.add_child(h)
+	box.add_child(hp)
+	box.add_child(UI.wrap("برد، جام و نبرد تمرینی کامل شهرت می‌آورد. سطح هیچ‌وقت پایین نمی‌آید. هر سطح: %d سکه و ۵ الماس." % Renown.present(g), 20, UI.MUTED))
+	for lv: int in range(maxi(2, now), Renown.SCHOOL.size() + 1):
+		var p: PanelContainer = UI.plate("panel" if lv <= now + 1 else "panel_dim", 12)
+		var r: HBoxContainer = UI.row(14)
+		var k: Control = Card.level(lv, 62)
+		if lv > now:
+			k.modulate = Color(0.55, 0.5, 0.48)
+		r.add_child(k)
+		var t: VBoxContainer = UI.col(2)
+		UI.grow(t)
+		t.add_child(UI.label("%s، شهرت %d" % [Renown.TITLES[lv - 1], Renown.SCHOOL[lv - 1]], 23, UI.GOLD if lv <= now else UI.SAND, UI.BOLD))
+		for o: Array in Renown.opens(lv):
+			var q: HBoxContainer = UI.row(8)
+			q.add_child(UI.icon(o[0], 32))
+			q.add_child(UI.wrap(o[1], 20, UI.SAND if lv <= now + 1 else UI.MUTED))
+			t.add_child(q)
+		r.add_child(t)
+		r.add_child(UI.icon("laurel" if lv <= now else "lock", 40))
+		p.add_child(r)
+		box.add_child(p)
+
+
 ## Coins jump from the finger into the purse.
 func reward(kind: String, from: Vector2 = Vector2.INF) -> void:
 	var to: Control = _money.get("gems" if kind == "gem" else "coins")
@@ -236,6 +308,10 @@ func pop(title: String, closed: Callable = Callable(), can_close: bool = true) -
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0.03, 0.02, 0.01, 0.72)
 	o.add_child(UI.full(dim))
+	if can_close:                             # a tap beside the sheet closes it
+		dim.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and not _pops.is_empty() and _pops.back() == o:
+				close())
 	var p: PanelContainer = UI.plate("sheet", 30)
 	o.add_child(p)
 	o.offset_top = UI.notch()
@@ -433,15 +509,27 @@ static func title(t: String, note: String = "") -> Control:
 	return r
 
 
-## Inner tabs of a page.
+## Inner tabs of a page: a dark strip, the open one on gold. names: [text, icon]
 func tabs(page: String, names: Array, box: VBoxContainer) -> int:
 	var on: int = sub.get(page, 0)
-	var r: HBoxContainer = UI.row(8)
+	var p: PanelContainer = UI.plate("panel_dim", 7)
+	var r: HBoxContainer = UI.row(4)
+	p.add_child(r)
 	for i: int in names.size():
-		var b: Button = UI.button(names[i], func() -> void:
+		var b: Button = UI.button(names[i][0], func() -> void:
 			sub[page] = i
-			go(page), "gold" if i == on else "dark", 23)
-		b.custom_minimum_size.y = 62
+			go(page), "gold" if i == on else "dark", 20, names[i][1])
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.add_theme_constant_override("icon_max_width", 40)
+		b.add_theme_constant_override("h_separation", 0)
+		b.custom_minimum_size.y = 104
+		if i != on:
+			for st: String in ["normal", "hover"]:
+				b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			b.add_theme_color_override("font_color", UI.MUTED)
+			for k: String in ["icon_normal_color", "icon_hover_color"]:
+				b.add_theme_color_override(k, Color(0.72, 0.66, 0.60))
 		r.add_child(UI.grow(b))
-	box.add_child(r)
+	box.add_child(p)
 	return on

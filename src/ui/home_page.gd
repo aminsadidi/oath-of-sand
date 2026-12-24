@@ -17,8 +17,8 @@ static func build(m: Main, hub: Control) -> void:
 	top.offset_left = 14
 	top.offset_right = -14
 	top.offset_top = 6
-	_guide(m, top)
-	var y: float = 118.0 if int(g.s["tut"]) < Game.STEPS.size() else 16.0
+	_missions(m, top)
+	var y: float = 200.0
 	var right: VBoxContainer = UI.col(5)
 	var left: VBoxContainer = UI.col(5)
 	for c: VBoxContainer in [right, left]:
@@ -37,9 +37,7 @@ static func build(m: Main, hub: Control) -> void:
 	right.add_child(Main.medal("flag", 82, func() -> void: _paper(m), "روزنامه"))
 	if not _rest(g).is_empty():
 		right.add_child(Main.medal("eye", 82, func() -> void: _others(m), "تماشا"))
-	left.add_child(Main.medal("target", 82, func() -> void: _bouts(m), "تمرینی", "" if Bout.done_today(g) or Bout.ready(g).is_empty() else "۱"))
-	var n: int = Fate.waiting(g)
-	left.add_child(Main.medal("star", 82, func() -> void: _goals(m), "هدف‌ها", str(n) if n > 0 else ""))
+	left.add_child(Main.medal("target", 82, func() -> void: _bouts(m), "تمرینی", "" if Bout.done_today(g) or Bout.ready(g).is_empty() or not Bout.list().any(func(d: Dictionary) -> bool: return Bout.open(g, d) and Bout.cost(g, d) <= int(g.s["coins"])) else "۱"))
 	left.add_child(Main.medal("trophy", 82, func() -> void:
 		m.sub["league"] = 1
 		m.go("league"), "جام"))
@@ -55,19 +53,54 @@ static func build(m: Main, hub: Control) -> void:
 
 static func surprise(m: Main) -> void:
 	var g: Game = App.game
+	if g.s.has("lv_new"):
+		var lv: int = g.s["lv_new"]
+		g.s.erase("lv_new")
+		m.get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
+				_level_up(m, lv))
+		return
 	var lt: Dictionary = Fate.letter(g)
-	if not lt.is_empty() and m.sub.get("letter", 0) != int(g.s["day"]) and int(g.s["tut"]) > 0:
+	if not lt.is_empty() and m.sub.get("letter", 0) != int(g.s["day"]) and Quest.begun(g):
 		m.sub["letter"] = int(g.s["day"])
 		m.get_tree().create_timer(0.5).timeout.connect(func() -> void:
 			if m.tab == "home" and m._pops.is_empty() and m._frame.visible:
 				_letter(m, lt))
 		return
-	if g.s["event"].is_empty() or m.sub.get("event", 0) == int(g.s["day"]) or int(g.s["tut"]) == 0:
+	if g.s["event"].is_empty() or m.sub.get("event", 0) == int(g.s["day"]) or not Quest.begun(g):
 		return
 	m.sub["event"] = int(g.s["day"])
 	m.get_tree().create_timer(0.5).timeout.connect(func() -> void:
 		if m.tab == "home" and m._pops.is_empty() and not App.game.s["event"].is_empty() and m._frame.visible:
 			_event(m))
+
+
+## The school became more famous: a coin of the new level and what is open now.
+static func _level_up(m: Main, lv: int) -> void:
+	var g: Game = App.game
+	App.sfx("win", -6.0)
+	var box: VBoxContainer = m.pop("سطح تازه!", func() -> void: surprise(m))
+	var h: Control = _emblem("laurel", true)
+	box.add_child(h)
+	var coin: Control = Card.level(lv, 96)
+	h.add_child(coin)
+	coin.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	coin.offset_left = -48
+	coin.offset_right = 48
+	coin.offset_top = -48
+	coin.offset_bottom = 48
+	Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.35), 90)
+	var t: Label = Fx.title("مدرسه‌ی %s" % Renown.TITLES[lv - 1], 44)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	for o: Array in Renown.opens(lv):
+		var p: PanelContainer = UI.plate("panel", 12)
+		var r: HBoxContainer = UI.row(12)
+		r.add_child(UI.icon(o[0], 48))
+		r.add_child(UI.wrap(o[1], 23, UI.SAND, UI.BOLD))
+		p.add_child(r)
+		box.add_child(p)
+	box.add_child(UI.button("عالی: +%d سکه، ۵ الماس" % Renown.present(g), m.close, "gold", 28))
 
 
 ## A few words from the sworn rival.
@@ -89,46 +122,62 @@ static func _letter(m: Main, lt: Dictionary) -> void:
 	c.add_child(UI.button("توی میدان جوابت را می‌دهم" if lt["mood"] == "taunt" else "بعداً می‌بینمت", m.close, "red", 27))
 
 
-## Today's three goals and the lasting honours.
+## The three open missions.
 static func _goals(m: Main) -> void:
-	var box: VBoxContainer = m.pop("هدف‌ها و افتخارها", m.refresh)
+	var box: VBoxContainer = m.pop("مأموریت‌ها", m.refresh)
 	var draw: Array = [Callable()]
 	draw[0] = func() -> void:
 		var g: Game = App.game
 		UI.clear(box)
-		box.add_child(Main.title("هدف‌های امروز", "هر سه: ۳ الماس"))
-		for x: Dictionary in Fate.goals(g):
-			box.add_child(_goal(x["text"], int(x["have"]), int(x["need"]), str(x["coins"]), "coin", x["got"], func() -> void:
-				var r: Dictionary = Fate.claim_goal(g, x["id"])
-				App.sfx("coins")
-				m.reward("coin")
-				if int(r.get("gems", 0)) > 0:
-					m.reward("gem")
-					App.sfx("gem")
-				m._top()
-				draw[0].call()))
-		box.add_child(Main.title("افتخارها"))
-		var l: Array = Fate.honours(g)
-		l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(a) > _near(b))
-		for x: Dictionary in l:
-			var p: Control = _goal("%s  %s" % [x["name"], "★".repeat(int(x["step"]))], int(x["have"]), int(x["need"]), str(x["gems"]), "gem", x["full"], func() -> void:
-				Fate.claim_honour(g, x["id"])
-				App.sfx("gem")
-				m.reward("gem")
-				m._top()
-				draw[0].call(), x["text"])
+		for x: Dictionary in Quest.open(g):
+			var p: Control = _goal(x["text"], x["have"], x["need"], str(x["coins"]), "coin", false, func() -> void:
+				_claim(m, x["n"])
+				draw[0].call(), "+%d الماس" % x["gems"] if int(x["gems"]) > 0 else "", x["icon"], func() -> void:
+				m.close_all()
+				if x["page"] != "home":
+					m.go(x["page"]))
 			box.add_child(p)
+		box.add_child(UI.wrap("جایزه را که بگیری، مأموریت بعدی جایش می‌آید.", 20, UI.MUTED))
 	draw[0].call()
+
+
+static func _claim(m: Main, n: int) -> void:
+	var r: Dictionary = Quest.claim(App.game, n)
+	if r.is_empty():
+		return
+	App.sfx("coins")
+	m.reward("coin")
+	if int(r["gems"]) > 0:
+		App.sfx("gem")
+		m.reward("gem")
+	App.save()
+	m._top()
+
+
+## Lasting honours, shown in the hall of memory.
+static func honours(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	var l: Array = Fate.honours(g)
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(a) > _near(b))
+	for x: Dictionary in l:
+		box.add_child(_goal("%s  %s" % [x["name"], "★".repeat(int(x["step"]))], int(x["have"]), int(x["need"]), str(x["gems"]), "gem", x["full"], func() -> void:
+			Fate.claim_honour(g, x["id"])
+			App.sfx("gem")
+			m.reward("gem")
+			App.save()
+			m.refresh(), x["text"]))
 
 
 static func _near(x: Dictionary) -> float:
 	return -1.0 if x["full"] else minf(1.0, float(x["have"]) / float(x["need"]))
 
 
-static func _goal(text: String, have: int, need: int, prize: String, icon: String, done: bool, call: Callable, note: String = "") -> Control:
+static func _goal(text: String, have: int, need: int, prize: String, icon: String, done: bool, call: Callable, note: String = "", pic: String = "", way: Callable = Callable()) -> Control:
 	var ready: bool = have >= need and not done
 	var p: PanelContainer = UI.plate("panel_gold" if ready else "panel_dim" if done else "panel", 14)
 	var r: HBoxContainer = UI.row(12)
+	if pic != "":
+		r.add_child(UI.icon(pic, 62))
 	var c: VBoxContainer = UI.col(5)
 	UI.grow(c)
 	c.add_child(UI.wrap(text, 24, UI.MUTED if done else UI.SAND, UI.BOLD))
@@ -145,6 +194,20 @@ static func _goal(text: String, have: int, need: int, prize: String, icon: Strin
 		var bt: Button = UI.button(prize, call, "gold", 25, icon)
 		bt.custom_minimum_size = Vector2(134, 66)
 		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if way.is_valid() and not ready:          # not done yet: what it pays, and the way there
+			var v: VBoxContainer = UI.col(4)
+			v.alignment = BoxContainer.ALIGNMENT_CENTER
+			var w: HBoxContainer = UI.row(6)
+			w.alignment = BoxContainer.ALIGNMENT_CENTER
+			w.add_child(UI.label(prize, 22, UI.GOLD, UI.BOLD))
+			w.add_child(UI.icon(icon, 30))
+			v.add_child(w)
+			bt = UI.button("برو", way, "dark", 22)
+			bt.custom_minimum_size = Vector2(134, 58)
+			v.add_child(bt)
+			r.add_child(v)
+			p.add_child(r)
+			return p
 		bt.disabled = not ready
 		if ready:
 			Fx.pulse(bt)
@@ -192,39 +255,45 @@ static func _paper(m: Main) -> void:
 		box.add_child(UI.wrap(n["t"], 22, UI.SAND))
 
 
-static func _guide(m: Main, box: VBoxContainer) -> void:
-	var g: Game = App.game
-	var i: int = g.s["tut"]
-	if i >= Game.STEPS.size():
-		return
-	var p: PanelContainer = UI.plate("panel_gold", 14)
-	var r: HBoxContainer = UI.row(12)
-	r.add_child(UI.portrait({"face": "@trainer", "name": "م"}, 84, UI.GOLD))
-	var c: VBoxContainer = UI.col(0)
-	UI.grow(c)
-	c.add_child(UI.label("قدم %d از %d" % [i + 1, Game.STEPS.size()], 18, UI.GOLD, UI.BOLD))
-	c.add_child(UI.wrap(Game.STEPS[i][0], 23, UI.SAND, UI.BOLD))
-	r.add_child(c)
-	var b: Button
-	if g.step_done():
-		b = UI.button("+۲۵", func() -> void:
-			m.reward("coin")
-			g.claim_step()
-			App.sfx("coins")
-			m.refresh(), "gold", 26, "coin")
-		Fx.pulse(b)
-	else:
-		b = UI.button("برو", func() -> void:
-			var to: String = Game.STEPS[i][1]
-			if to == "home":
-				m.toast("از تابلوی پایین شروع کن.")
+## The three open missions as small cards over the yard. A finished one glows; one tap takes the prize.
+static func _missions(m: Main, box: VBoxContainer) -> void:
+	var r: HBoxContainer = UI.row(8)
+	for x: Dictionary in Quest.open(App.game):
+		var p: PanelContainer = UI.plate("panel_gold" if x["ready"] else "panel", 10)
+		p.custom_minimum_size = Vector2(0, 150)
+		var c: VBoxContainer = UI.col(3)
+		var h: HBoxContainer = UI.row(4)
+		h.add_child(UI.icon(x["icon"], 38))
+		var gap: Control = UI.grow(Control.new())
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(gap)
+		h.add_child(UI.label(str(x["coins"]), 22, UI.GOLD, UI.BOLD))
+		h.add_child(UI.icon("coin", 28))
+		c.add_child(h)
+		var t: Label = UI.wrap(x["text"], 19, UI.SAND, UI.BOLD)
+		t.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		t.max_lines_visible = 2
+		c.add_child(t)
+		if x["ready"]:
+			var ok: Label = UI.bright("جایزه را بگیر", 20, UI.GOLD)
+			ok.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(ok)
+			Fx.pulse(ok, 1.06)
+		else:
+			var b: HBoxContainer = UI.row(6)
+			b.add_child(UI.grow(UI.bar(float(x["have"]) / float(x["need"]), UI.GOLD, 12)))
+			b.add_child(UI.label("%d/%d" % [x["have"], x["need"]], 17, UI.MUTED, UI.BOLD))
+			c.add_child(b)
+		p.add_child(c)
+		r.add_child(UI.tap(UI.grow(p), func() -> void:
+			if x["ready"]:
+				_claim(m, x["n"])
+				m.refresh()
 			else:
-				m.go(to), "dark", 23)
-	b.custom_minimum_size = Vector2(130, 64)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	r.add_child(b)
-	p.add_child(r)
-	box.add_child(p)
+				_goals(m)))
+	for q: Node in r.get_children():
+		(q as Control).size_flags_stretch_ratio = 1.0
+	box.add_child(r)
 
 
 ## Who comes to the door with which letter.
@@ -308,7 +377,7 @@ static func _event(m: Main) -> void:
 
 ## A letter that waits for an answer comes before the fight and before the night.
 static func _answered(m: Main) -> bool:
-	if App.game.s["event"].is_empty() or int(App.game.s["tut"]) == 0:
+	if App.game.s["event"].is_empty() or not Quest.begun(App.game):
 		return true
 	_event(m)
 	m.toast("اول جواب این را بده.", true)
@@ -351,6 +420,7 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 		return
 	if Fate.is_rival(g, pair[1 - pair.find(0)]):
 		c.add_child(UI.bright("رقیب قسم‌خورده‌ات، %s، تماشا می‌کند" % Fate.rival(g)["owner"], 22, Color("ff8a68")))
+	c.add_child(_venue(g, pair))
 	if Fate.sky(g) != "clear" or g.hour_of(pair) >= 21:
 		c.add_child(_sky(g))
 	var killer: Dictionary = Grudge.among(g, g.side_team(pair[1 - pair.find(0)]))
@@ -405,6 +475,22 @@ static func _quit(m: Main) -> void:
 		g.give_up()
 		App.save()
 		m.refresh(), "red")
+
+
+## Where today's fight is, and what the gate brings.
+static func _venue(g: Game, pair: Array) -> Control:
+	var v: Dictionary = Venue.of(g, pair)
+	var r: HBoxContainer = UI.row(8)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_child(UI.chip(["مهمان", "مرکزی", "خانه"][int(v["side"]) + 1], UI.GOLD if v["side"] == 1 else UI.PANEL_2, Color("2a1607") if v["side"] == 1 else UI.SAND, 19))
+	var n: Label = UI.label(v["name"], 21, UI.SAND, UI.BOLD)
+	n.clip_text = true
+	r.add_child(UI.grow(n))
+	var gate: int = Venue.gate(g, pair)
+	if gate > 0:
+		r.add_child(UI.label("بلیت +%d" % gate, 21, UI.GOLD, UI.BOLD))
+		r.add_child(UI.icon("coin", 32))
+	return r
 
 
 static func _side(t: Dictionary, note: String, mine: bool) -> Control:
@@ -608,7 +694,7 @@ const BOUT_FACE: Dictionary = {"wolves": "beast_wolf", "bear": "beast_bear", "li
 static func _bouts(m: Main) -> void:
 	var g: Game = App.game
 	var box: VBoxContainer = m.pop("نبرد تمرینی")
-	box.add_child(UI.wrap("تمرین امروز انجام شد. فردا دوباره." if Bout.done_today(g) else "روزی یک بار. هرچه مشهورتر شوی، حریف‌های تازه‌ای پیدا می‌شود. زخم و مرگ واقعی است.", 22, UI.MUTED))
+	box.add_child(UI.wrap("تمرین امروز انجام شد. فردا دوباره." if Bout.done_today(g) else "روزی یک بار. با هر سطح شهرت یک نبرد تازه باز می‌شود. زخم و مرگ واقعی است.", 22, UI.MUTED))
 	for d: Dictionary in Bout.list():
 		var on: bool = Bout.open(g, d)
 		var p: PanelContainer = UI.plate("panel" if on else "panel_dim", 14)
@@ -629,17 +715,17 @@ static func _bouts(m: Main) -> void:
 		if on:
 			c.add_child(UI.wrap(d["note"], 20, UI.GOLD, UI.BOLD))
 			if not Bout.done_today(g):
-				var b: Button = UI.button("آماده شو", func() -> void:
+				var b: Button = UI.button("آماده شو: %d" % Bout.cost(g, d), func() -> void:
 					m.close_all()
-					_prepare(m, d), "gold", 23)
+					_prepare(m, d), "green", 23, "coin")
 				b.custom_minimum_size.y = 62
+				b.disabled = Bout.cost(g, d) > int(g.s["coins"])
 				c.add_child(b)
 		else:
 			var f: HBoxContainer = UI.row(8)
 			f.add_child(UI.icon("lock", 30))
-			f.add_child(UI.grow(UI.bar(float(g.s["fame"]) / float(d["fame"]), UI.GOLD, 16)))
-			f.add_child(UI.label("%d / %d" % [g.s["fame"], d["fame"]], 19, UI.MUTED, UI.BOLD))
-			f.add_child(UI.icon("laurel", 28))
+			f.add_child(UI.grow(UI.bar(float(Renown.top(g)) / float(Renown.SCHOOL[int(d["level"]) - 1]), UI.GOLD, 16)))
+			f.add_child(UI.label("سطح %d مدرسه" % d["level"], 19, UI.SAND, UI.BOLD))
 			c.add_child(f)
 		r.add_child(c)
 		p.add_child(r)
@@ -705,7 +791,7 @@ static func _bout(m: Main, d: Dictionary, a: Array, z: Array, wooden: bool) -> v
 	g.s["live"] = {"bout": d["id"], "a": ids.call(a), "z": ids.call(z), "wooden": wooden}
 	App.save()
 	var b: Battle = Bout.battle(g, d, a, z, wooden)
-	_play(m, b, 0, false, func(dead: Array) -> Callable:
+	_play(m, b, 0, false, {"level": Venue.mine(g), "name": Venue.NAMES[Venue.mine(g) - 1], "note": "نبرد تمرینی در خانه"}, func(dead: Array) -> Callable:
 		g.s.erase("live")
 		var out: Dictionary = Bout.apply(g, d, b, dead)
 		return func() -> void: _result(m, b, 0, dead, out, d["id"] == "own"))
@@ -749,7 +835,9 @@ static func _open(m: Main, pair: Array, watching: bool) -> void:
 		App.save()
 	var b: Battle = g.make_battle(pair)
 	var me: int = maxi(0, pair.find(0))
-	_play(m, b, me, watching, func(dead: Array) -> Callable:
+	var v: Dictionary = Venue.of(g, pair)
+	v["note"] = "%d تماشاگر، خانه‌ی خودت" % Venue.people(g, pair) if v["side"] == 1 else "مهمان هستی؛ مردم طرف آن‌ها هستند" if v["side"] == -1 else ""
+	_play(m, b, me, watching, v, func(dead: Array) -> Callable:
 		if not watching:
 			g.s.erase("live")
 		var out: Dictionary = g.apply_battle(pair, b, dead)
@@ -762,10 +850,10 @@ static func _open(m: Main, pair: Array, watching: bool) -> void:
 
 
 ## Shows a fight and lets the crowd vote. done(dead) writes the result and returns what to show afterwards.
-static func _play(m: Main, b: Battle, me: int, watching: bool, done: Callable) -> void:
+static func _play(m: Main, b: Battle, me: int, watching: bool, place: Dictionary, done: Callable) -> void:
 	m._frame.visible = false
 	var g: Game = App.game
-	var s: BattleScreen = BattleScreen.open(b, me, int(g.s["league"]), watching)
+	var s: BattleScreen = BattleScreen.open(b, me, int(g.s["league"]), watching, place)
 	s.closed.connect(func(_r: Dictionary) -> void:
 		var fallen: Array = [] if watching else b.units.filter(func(u: Battle.Unit) -> bool: return int(b.teams[u.side]["id"]) == Game.ME and g.death_risk(b, u) > 0)
 		var mercy: Dictionary = {} if fallen.is_empty() else await s.vote(g, fallen)

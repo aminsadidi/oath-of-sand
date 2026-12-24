@@ -1,6 +1,6 @@
 class_name Fate
 extends RefCounted
-## What a day brings besides the fight itself: the sky over the arena, three goals, lasting honours and the sworn rival.
+## What a day brings besides the fight itself: the sky over the arena, lasting honours and the sworn rival.
 ## Everything is drawn from the date, never from the game's own dice, so it can be told a day ahead.
 
 const SKY: Dictionary = {
@@ -9,12 +9,6 @@ const SKY: Dictionary = {
 	"rain": ["باران", "زمین لیز است، بی‌کفش جاخالی نمی‌شود داد", 18],
 	"dust": ["باد شن", "بی‌کلاهخود چشم درست نمی‌بیند", 18],
 }
-
-const GOALS: Array = [
-	["win", "نبرد امروز را ببر", 1, 40], ["downs", "دو حریف را زمین بزن", 2, 35], ["clean", "نبرد را بدون زمین‌خوردن تمام کن", 1, 45],
-	["bout", "یک نبرد تمرینی برو", 1, 30], ["buy", "یک وسیله از فروشنده بخر", 1, 20], ["wear", "یک وسیله تن کسی کن", 1, 15],
-	["sell", "یک وسیله‌ی اضافه بفروش", 1, 20], ["cheer", "ده بار مردم را به تشویق بیاور", 10, 25], ["bonus", "به کسی پاداش بده", 1, 25], ["crits", "سه ضربه‌ی مرگبار بزن", 3, 35],
-]
 
 ## id, name, what is counted, steps, gems for each step
 const HONOURS: Array = [
@@ -29,7 +23,7 @@ const HONOURS: Array = [
 	["rival", "زبان رقیب بسته شد", "برد در برابر رقیب", [1, 5, 15], [5, 10, 20]],
 	["league", "به سوی کولوسئوم", "لیگ بالارفته", [1, 3, 6, 9], [10, 15, 25, 50]],
 	["days", "صاحب مدرسه", "روز سرپا ماندن", [7, 30, 100], [4, 8, 20]],
-	["goals", "وظیفه‌شناس", "هدف روزانه", [5, 30, 100], [4, 8, 20]],
+	["goals", "وظیفه‌شناس", "مأموریت انجام‌شده", [5, 30, 100], [4, 8, 20]],
 ]
 
 const OWNERS: Array = ["دروسوس", "کوئینتوس", "فاوستوس", "لنتولوس", "سرتوریوس", "مارکلوس"]
@@ -63,35 +57,11 @@ static func sky(g: Game, ahead: int = 0) -> String:
 
 # ------------------------------------------------------------------ counters
 
-## Something worth counting happened: for today's goals and for the honours.
+## Something worth counting happened: for missions and honours.
 static func mark(g: Game, what: String, n: int = 1) -> void:
-	for k: String in ["did", "stat"]:
-		if not g.s.has(k):
-			g.s[k] = {}
-		g.s[k][what] = int(g.s[k].get(what, 0)) + n
-
-
-static func goals(g: Game) -> Array:
-	var l: Array = GOALS.duplicate()
-	_dice(g, int(g.s["day"]), 29).shuffle(l)
-	if int(g.s["day"]) <= 2:
-		l = GOALS.filter(func(x: Array) -> bool: return x[0] in ["win", "buy", "wear"])
-	return l.slice(0, 3).map(func(x: Array) -> Dictionary:
-		return {"id": x[0], "text": x[1], "need": x[2], "have": mini(int(g.s.get("did", {}).get(x[0], 0)), x[2]), "coins": g.money(x[3]), "got": x[0] in g.s.get("paid", [])})
-
-
-static func claim_goal(g: Game, id: String) -> Dictionary:
-	for x: Dictionary in goals(g):
-		if x["id"] == id and int(x["have"]) >= int(x["need"]) and not x["got"]:
-			if not g.s.has("paid"):
-				g.s["paid"] = []
-			g.s["paid"].append(id)
-			g.s["coins"] = int(g.s["coins"]) + int(x["coins"])
-			mark(g, "goals")
-			var gems: int = 3 if g.s["paid"].size() == 3 else 0
-			g.s["gems"] = int(g.s["gems"]) + gems
-			return {"coins": x["coins"], "gems": gems}
-	return {}
+	if not g.s.has("stat"):
+		g.s["stat"] = {}
+	g.s["stat"][what] = int(g.s["stat"].get(what, 0)) + n
 
 
 static func count(g: Game, id: String) -> int:
@@ -121,9 +91,9 @@ static func claim_honour(g: Game, id: String) -> int:
 	return 0
 
 
-## How many rewards lie waiting.
+## How many honours lie waiting.
 static func waiting(g: Game) -> int:
-	return goals(g).filter(func(x: Dictionary) -> bool: return int(x["have"]) >= int(x["need"]) and not x["got"]).size() + honours(g).filter(func(x: Dictionary) -> bool: return not x["full"] and int(x["have"]) >= int(x["need"])).size()
+	return honours(g).filter(func(x: Dictionary) -> bool: return not x["full"] and int(x["have"]) >= int(x["need"])).size()
 
 
 ## After one of our own fights.
@@ -133,9 +103,12 @@ static func fought(g: Game, b: Battle, me: int, official: bool) -> void:
 	mark(g, "downs", downs)
 	mark(g, "beasts", b.units.filter(func(u: Battle.Unit) -> bool: return u.side != me and u.out == "down" and u.g.has("beast")).size())
 	mark(g, "crits", b.crits[me])
+	if official:
+		mark(g, "fights")
 	if official and won:
 		mark(g, "wins")
-		mark(g, "win")
+		if g.is_cup():
+			mark(g, "cupw")
 		if b.units.all(func(u: Battle.Unit) -> bool: return u.side != me or u.out == ""):
 			mark(g, "clean")
 

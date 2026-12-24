@@ -112,7 +112,7 @@ func _init(a: Dictionary, b: Dictionary, seed_value: int, opts: Dictionary = {})
 		var pop: int = 0
 		for g: Dictionary in gl:
 			pop += int(g["pop"])
-		cheer[side] = maxf(0.0, minf(45.0, 10.0 + pop * 3.0 / maxi(3, size) / 6.0) - float(teams[side].get("shame", 0)))
+		cheer[side] = maxf(0.0, minf(45.0, 10.0 + pop * 3.0 / maxi(3, size) / 6.0) - float(teams[side].get("shame", 0)) + float(teams[side].get("roar", 0)))
 	for u: Unit in units:
 		_team_mods(u)
 

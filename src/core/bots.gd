@@ -245,11 +245,14 @@ static func neighbours(g: Game) -> Array:
 	return out
 
 
+const HARD: int = 5                ## the most points over the usual level; reached step by step, one a league
+
+
 static func squad(g: Game, b: Dictionary, late: int) -> Array:
 	var gl: Array = b.get("glads", [])
 	var first: bool = int(g.s["season"]) == 1
 	var ws: int = int(g.s["world"]["ws"])
-	var level: int = Glad.TIER_STAT[0] - maxi(0, 6 - late) + clampi((int(b["lv"]) - 25) / 2, -2, 2) if first else int(b["lv"]) - 1 - wit(int(b["lg"]), b) / 30 - (0 if int(g.s["league"]) in g.s["been"] else maxi(0, 5 - late))
+	var level: int = Glad.TIER_STAT[0] - maxi(0, 6 - late) + clampi((int(b["lv"]) - 25) / 2, -2, 2) if first else int(b["lv"]) - 1 - wit(int(b["lg"]), b) / 30 + (-1 if int(g.s["league"]) == Game.LAST else mini(Game.LAST - int(g.s["league"]), HARD))          # a slope: each league a little harder than usual
 	if gl.is_empty():
 		for i: int in 6:
 			gl.append(recruit(g, gl, late / 4 if first else 1 + late / 4))
@@ -461,6 +464,7 @@ static func _trade(g: Game, t: Dictionary, b: Dictionary, w: int) -> void:
 		return
 	t["glads"].erase(worst)
 	t["glads"].append(n)
+	Trade.note(g, n, Glad.value(n) * g.rng.range_int(84, 122) / 100)
 	b["coins"] = maxi(0, int(b["coins"]) - cost)
 	note(g, b, "%s را فروخت و %s را خرید." % [worst["name"], n["name"]])
 

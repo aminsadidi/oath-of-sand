@@ -205,7 +205,9 @@ func test_giving_up_hurts() -> void:
 func test_every_bout() -> void:
 	for d: Dictionary in Bout.list():
 		var g: Game = Game.start("الف", 0, 0, 60)
-		assert_bool(Bout.open(g, d)).is_equal(int(d["fame"]) == 0)
+		assert_bool(Bout.open(g, d)).is_false()             # nothing is open on the first day
+		g.s["fame"] = Renown.SCHOOL[int(d["level"]) - 1]
+		assert_bool(Bout.open(g, d)).is_true()
 		var free: Array = Bout.ready(g)
 		assert_int(free.size()).is_equal(4)
 		for x: Dictionary in g.s["glads"]:

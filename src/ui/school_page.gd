@@ -4,57 +4,99 @@ extends RefCounted
 
 
 static func build(m: Main, box: VBoxContainer) -> void:
-	match m.tabs("school", ["ساختمان‌ها", "مربی‌ها", "یادبود"], box):
-		0: _buildings(m, box)
-		1: _trainers(m, box)
-		2: _hall(m, box)
+	match m.tabs("school", [["ورزشگاه", "league"], ["ساختمان‌ها", "hammer"], ["کادر", "medicine"], ["یادبود", "trophy"]], box):
+		0: _arena(m, box)
+		1: _buildings(m, box)
+		2: _staff(m, box)
+		3: _hall(m, box)
+
+
+static func _pic(level: int) -> String:
+	return "res://assets/art/places/arena_%d.webp" % (6 - level)          # the pictures count down to the greatest
+
+
+## Button for the next step of a building or the arena, or how long the builders still need.
+static func _raise(m: Main, id: String) -> Button:
+	var g: Game = App.game
+	var w: Dictionary = g.s["work"]
+	if w.get("id", "") == id:
+		return UI.button("تمامش کن: %d" % (int(w["days"]) * int(Game.COST["build"])), func() -> void: m.did(g.finish_build(), "ساخته شد!"), "dark", 23, "gem")
+	if int(g.s["build"][id]) >= g.build_max(id):
+		var full: Button = UI.button("کامل", func() -> void: pass, "dark", 23)
+		full.disabled = true
+		return full
+	var b: Button = UI.button(str(g.build_cost(id)), func() -> void:
+		if m.did(g.build(id), "بنّاها دست به کار شدند."):
+			App.sfx("purchase", -6.0), "green", 27, "coin")
+	b.disabled = not w.is_empty() or g.build_cost(id) > int(g.s["coins"])
+	return b
+
+
+## The own arena: how it looks, who comes, what it brings, and the next one.
+static func _arena(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	var lv: int = Venue.mine(g)
+	box.add_child(Card.banner(_pic(lv), Venue.NAMES[lv - 1], "ورزشگاه «%s»، سطح %d از ۵" % [g.s["school"], lv], 330))
+	var pair: Array = []
+	for p: Array in g.s["fixtures"][0]:
+		if 0 in p:
+			pair = p
+	var full: int = Venue.fill(g, pair)
+	box.add_child(Card.stats([[Fa.digits(str(Venue.SEATS[lv - 1])), "صندلی"], ["%d٪" % full, "پر می‌شود"], ["+%d" % (g.money(Venue.TICKETS[lv - 1]) * full / 100), "سکه، هر نبرد خانگی"]]))
+	var days: Array = Venue.home_days(g)
+	var hp: PanelContainer = UI.plate("panel", 14)
+	var hr: HBoxContainer = UI.row(12)
+	hr.add_child(UI.icon("home", 52))
+	hr.add_child(UI.grow(UI.wrap("نبردهای خانگی این فصل: روز %s" % "، ".join(days.map(func(d: int) -> String: return str(d))) if not days.is_empty() else "این فصل دیگر نبرد خانگی نداری.", 22, UI.SAND, UI.BOLD)))
+	hp.add_child(hr)
+	box.add_child(hp)
+	if lv < 5:
+		var need: int = Venue.NEED[lv - 1]
+		var open: bool = Renown.level(g) >= need
+		var going: bool = g.s["work"].get("id", "") == "arena"
+		var b: Button = _raise(m, "arena")
+		if not open:
+			b = UI.button("سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 23, "lock")
+		box.add_child(Main.title("قدم بعدی", "در حال ساخت" if going else ""))
+		var next: Control = Card.banner(_pic(lv + 1), Venue.NAMES[lv], "%d روز مانده" % g.s["work"]["days"] if going else "%d روز ساخت" % g.build_days("arena"), 230)
+		if not open:
+			next.modulate = Color(0.62, 0.58, 0.56)
+		box.add_child(next)
+		box.add_child(Card.stats([[Fa.digits(str(Venue.SEATS[lv])), "صندلی"], ["+%d" % (g.money(Venue.TICKETS[lv]) * full / 100), "سکه، هر نبرد خانگی"], ["+%d" % Venue.roar(lv + 1), "شور شروع نبرد"]]))
+		b.custom_minimum_size.y = 84
+		box.add_child(b)
+	box.add_child(UI.wrap("نیمی از نبردهای لیگ خانه‌ی توست و نیمی مهمانی. بلیت نبرد خانگی مال صاحبخانه است و مردمش از اول طرف او هستند. جام در میدان مرکزی است و هر مرحله به میدان بزرگ‌تری می‌رود. ستاره، رقیب، جایگاه و شهرت تماشاگر می‌آورند؛ باران نه.", 20, UI.MUTED))
+
+
+const WASH: Dictionary = {"yard": Card.GREEN, "infirmary": Card.TEAL, "barracks": Card.BROWN, "kitchen": Card.WINE, "smithy": Card.STEEL}
+
+
+## What a building gives at a level: [number, text]
+static func _gives(id: String, lv: int) -> Array:
+	match id:
+		"yard": return ["+%d٪" % (lv * 10), "رشد تمرین"]
+		"infirmary": return ["-%d٪" % (lv * 2), "خطر مرگ"]
+		"barracks": return [str(7 + lv), "تخت"]
+		"kitchen": return ["+%d" % (20 + lv * 3), "انرژی هر شب"]
+		"smithy": return ["+%d٪" % (lv * 2), "سلاح و زره"]
+	return ["", ""]
 
 
 static func _buildings(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var w: Dictionary = g.s["work"]
-	var pics: Dictionary = {"yard": "dummy", "infirmary": "medicine", "barracks": "bed", "kitchen": "food", "smithy": "anvil", "stands": "league"}
 	for id: String in DB.c()["buildings"]:
+		if id == "arena":
+			continue
 		var d: Dictionary = DB.c()["buildings"][id]
 		var lv: int = g.s["build"][id]
-		var p: PanelContainer = UI.panel(UI.PANEL, 14)
-		var r: HBoxContainer = UI.row(14)
-		var pic: String = "res://assets/art/buildings/%s.webp" % id
-		if ResourceLoader.exists(pic):
-			var t: TextureRect = UI.icon("home", 110)
-			t.texture = load(pic)
-			r.add_child(t)
-		else:
-			r.add_child(UI.icon(pics.get(id, d["icon"]), 118))
-		var c: VBoxContainer = UI.col(3)
-		UI.grow(c)
-		c.add_child(UI.label(d["name"], 27, UI.SAND, UI.BOLD))
-		var pips: HBoxContainer = UI.row(4)
-		for i: int in 5:
-			var pip: Panel = Panel.new()
-			pip.custom_minimum_size = Vector2(34, 13)
-			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pip.add_theme_stylebox_override("panel", Plate.of("fill", 0, Color.TRANSPARENT, UI.GOLD.lightened(0.15)) if i < lv else Plate.of("trough", 0))
-			pips.add_child(pip)
-		c.add_child(pips)
-		c.add_child(UI.wrap(d["desc"], 20, UI.MUTED))
-		r.add_child(c)
-		var b: Button
-		if w.get("id", "") == id:
-			c.add_child(UI.label("%d روز مانده" % w["days"], 20, UI.GOLD, UI.BOLD))
-			b = UI.button(str(int(w["days"]) * int(Game.COST["build"])), func() -> void: m.did(g.finish_build(), "ساخته شد!"), "dark", 23, "gem")
-		elif lv >= 5:
-			b = UI.button("کامل", func() -> void: pass, "dark", 22)
-			b.disabled = true
-		else:
-			c.add_child(UI.label("%d روز طول می‌کشد" % g.build_days(id), 18, UI.MUTED))
-			b = UI.button(str(g.build_cost(id)), func() -> void: m.did(g.build(id), "بنّاها دست به کار شدند."), "gold", 23, "coin")
-			b.disabled = not w.is_empty() or g.build_cost(id) > int(g.s["coins"])
-		b.custom_minimum_size = Vector2(136, 66)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r.add_child(b)
-		p.add_child(r)
-		box.add_child(p)
+		var now: Array = _gives(id, lv)
+		var l: Array = [[now[0], now[1]]]
+		if lv < 5:
+			l.append([_gives(id, lv + 1)[0], "سطح بعد"])
+		var here: bool = w.get("id", "") == id
+		box.add_child(Card.asset({"pic": "res://assets/art/buildings/%s.webp" % id, "wash": WASH[id], "tag": d["name"], "state": "%d روز مانده" % w["days"] if here else "" if lv >= 5 else "%d روز" % g.build_days(id), "state_on": here,
+			"head": "سطح %d" % lv, "note": d["desc"], "bar": [lv, 5], "stats": l, "button": _raise(m, id)}))
 	box.add_child(UI.wrap("خرج غذای هر شب: %d سکه" % g.food_cost(), 21, UI.MUTED))
 	var sb: Button = UI.button("صدا: روشن" if App.sound else "صدا: خاموش", func() -> void:
 		App.sound = not App.sound
@@ -80,6 +122,55 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 		App.wipe()
 		m.tab = "home"
 		Intro.build(m), "red"), "dark", 21))
+
+
+## The physician works on a contract; trainers are old fighters of the house.
+static func _staff(m: Main, box: VBoxContainer) -> void:
+	var g: Game = App.game
+	var now: Dictionary = Doctor.now(g)
+	var hurt: int = g.s["glads"].filter(func(x: Dictionary) -> bool: return not x["injury"].is_empty()).size()
+	var b: Button = UI.button("عقد قرارداد" if now.is_empty() else "تمدید یا تغییر", func() -> void: _doctors(m), "green" if now.is_empty() else "dark", 25)
+	var card: Dictionary = {"pic": "res://assets/art/people/physician.webp", "face": true, "wash": Card.TEAL, "tag": "پزشک", "state": "بدون قرارداد" if now.is_empty() else "%d روز مانده" % Doctor.left(g), "state_on": not now.is_empty(), "dark": now.is_empty(),
+		"head": now.get("name", "کسی نیست"), "note": now.get("desc", "بدون پزشک، زخم‌ها فقط با گذشت زمان خوب می‌شوند."), "button": b}
+	if now.is_empty():
+		card["stats"] = [[str(hurt), "زخمی"]]
+	else:
+		card["bar"] = [mini(Doctor.DAYS, Doctor.left(g)), Doctor.DAYS]
+		card["stats"] = [["%d٪" % now["fast"], "درمان دوبرابر"], ["-%d٪" % now["save"], "خطر مرگ"]]
+	box.add_child(Card.asset(card))
+	box.add_child(Main.title("مربی‌ها", "%d نفر" % g.s["trainers"].size()))
+	_trainers(m, box)
+
+
+static func _doctors(m: Main) -> void:
+	var g: Game = App.game
+	var box: VBoxContainer = m.pop("استخدام پزشک", m.refresh)
+	box.add_child(UI.wrap("قرارداد هر پزشک ۱۳ روز است و هزینه‌اش جدا از درمانگاه. هر شب شانس دارد زخم‌ها را دو برابر جلو ببرد.", 21, UI.MUTED))
+	for i: int in Doctor.LIST.size():
+		var d: Dictionary = Doctor.LIST[i]
+		var open: bool = Renown.level(g) >= int(d["level"])
+		var p: PanelContainer = UI.plate("panel" if open else "panel_dim", 16)
+		if open:
+			(p.get_theme_stylebox("panel") as Plate).wash = [Card.BROWN, Card.TEAL, Card.WINE][i]
+		var c: VBoxContainer = UI.col(8)
+		c.add_child(UI.bright(d["name"], 30, Color.WHITE if open else UI.MUTED, UI.TITLE))
+		c.add_child(UI.wrap(d["desc"], 20, UI.SAND if open else UI.MUTED))
+		c.add_child(Card.stats([["%d٪" % d["fast"], "شانس درمان دوبرابر"], ["-%d٪" % d["save"], "خطر مرگ"], [str(Doctor.DAYS), "روز"]]))
+		if open:
+			var b: Button = UI.button(str(Doctor.cost(g, i)), func() -> void:
+				var no: String = Doctor.hire(g, i)
+				if no != "":
+					m.toast(no, true)
+					return
+				App.sfx("purchase", -4.0)
+				App.save()
+				m.close(), "green", 27, "coin")
+			b.disabled = Doctor.cost(g, i) > int(g.s["coins"])
+			c.add_child(b)
+		else:
+			c.add_child(UI.button("سطح %d مدرسه" % d["level"], func() -> void: m.toast("با شهرت بیشتر باز می‌شود.", true), "dark", 22, "lock"))
+		p.add_child(c)
+		box.add_child(p)
 
 
 static func _trainers(m: Main, box: VBoxContainer) -> void:
@@ -114,6 +205,8 @@ static func _trainers(m: Main, box: VBoxContainer) -> void:
 static func _hall(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var shelf: Array = g.s.get("shelf", [])
+	box.add_child(Main.title("افتخارها"))
+	HomePage.honours(m, box)
 	box.add_child(Main.title("تاقچه‌ی جام‌ها", "%d جام" % shelf.size()))
 	var sp: PanelContainer = UI.panel(UI.PANEL_2, 14)
 	if shelf.is_empty():

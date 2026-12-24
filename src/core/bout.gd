@@ -9,7 +9,12 @@ static func list() -> Array:
 
 
 static func open(g: Game, d: Dictionary) -> bool:
-	return maxi(int(g.s["fame"]), int(g.s.get("top_fame", 0))) >= int(d["fame"])
+	return Renown.level(g) >= int(d["level"])
+
+
+## Sand, guards, animals: every bout has its price.
+static func cost(g: Game, d: Dictionary) -> int:
+	return g.money(int(d["cost"]))
 
 
 static func done_today(g: Game) -> bool:
@@ -63,11 +68,12 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 	if done_today(g):
 		return {}
 	g.s["bout_day"] = g.s["day"]
+	g.s["coins"] = maxi(0, int(g.s["coins"]) - cost(g, d))
 	var own: bool = d["id"] == "own"
 	var total: int = maxi(1, (d["waves"] as Array).size())
 	var got: int = 1 if own else b.cleared
 	var full: bool = not own and got >= total
-	var out: Dictionary = {"win": b.winner == 0, "coins": g.money(int(d["coins"])) * got, "notes": [], "cleared": got, "total": total}
+	var out: Dictionary = {"win": b.winner == 0, "coins": g.money(int(d["coins"])) * got, "notes": ["خرج نبرد: -%d سکه" % cost(g, d)], "cleared": got, "total": total}
 	g.s["coins"] = int(g.s["coins"]) + int(out["coins"])
 	var best: Battle.Unit = null
 	var here: Array = []
@@ -96,6 +102,7 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 		Fate.fought(g, b, 0, false)
 	if full:
 		_trophy(g, d, best, out)
+		Renown.check(g)
 	for i: int in dead:
 		var x: Dictionary = b.units[i].g
 		g.news("%s در «%s» جان داد." % [Glad.full_name(x), d["name"]])

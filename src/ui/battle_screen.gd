@@ -26,12 +26,13 @@ var _show: Button                     ## the showpiece, once a fight
 var _stranger: int = -1              ## tick at which somebody else in the stands throws an apple
 
 
-static func open(battle: Battle, my_side: int, league: int, watching: bool = false) -> BattleScreen:
+static func open(battle: Battle, my_side: int, league: int, watching: bool = false, place: Dictionary = {}) -> BattleScreen:
 	var s: BattleScreen = BattleScreen.new()
 	s.b = battle
 	s.me = my_side
 	s.watch = watching
 	s.set_meta("league", league)
+	s.set_meta("place", place)
 	return s
 
 
@@ -51,7 +52,7 @@ func _ready() -> void:
 	if arena.tones[0].is_equal_approx(arena.tones[1]):
 		arena.tones[1 - me] = Main.COLORS[(Main.COLORS.find(arena.tones[1 - me]) + 2) % Main.COLORS.size()]
 	App.music("beasts" if b.units.any(func(u: Battle.Unit) -> bool: return u.g.has("beast")) else "grand" if int(get_meta("league")) <= 4 else "battle")
-	arena.setup(b, me, int(get_meta("league")))
+	arena.setup(b, me, Venue.look(int(get_meta("place")["level"])) if get_meta("place").has("level") else int(get_meta("league")))
 	arena.hp_changed.connect(_hp)
 	arena.logged.connect(_say)
 	arena.round_ended.connect(_orders)
@@ -331,6 +332,20 @@ func _intro() -> void:
 	var w: float = size.x if size.x > 0.0 else 720.0
 	var mid: float = (size.y if size.y > 0.0 else 1280.0) * 0.5
 	var tw: Tween = create_tween().set_parallel()
+	if get_meta("place").has("name"):          # whose sand this is
+		var pl: PanelContainer = UI.plate("panel_dim", 14)
+		var pv: VBoxContainer = UI.col(-2)
+		for q: Array in [[get_meta("place")["name"], 30, Color("ffe3a0"), UI.TITLE], [get_meta("place").get("note", ""), 20, UI.SAND, UI.BOLD]]:
+			if q[0] != "":
+				var ql: Label = UI.bright(q[0], q[1], q[2], q[3])
+				ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				pv.add_child(ql)
+		pl.add_child(pv)
+		o.add_child(pl)
+		pl.size.x = w - 150.0
+		pl.position = Vector2(75.0, mid - 452.0)
+		pl.modulate.a = 0.0
+		tw.tween_property(pl, "modulate:a", 1.0, 0.4)
 	for k: int in 2:
 		var side: int = me if k == 0 else 1 - me
 		var p: PanelContainer = UI.plate("panel_gold" if k == 0 else "panel_red", 22)

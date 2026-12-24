@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func build(m: Main, box: VBoxContainer) -> void:
-	match m.tabs("market", ["فروشنده", "انبار", "گلادیاتور"], box):
+	match m.tabs("market", [["فروشنده", "shop"], ["انبار", "chest"], ["گلادیاتور", "team"]], box):
 		0: _shop(m, box)
 		1: _store(m, box)
 		2: _people(m, box)
@@ -83,7 +83,7 @@ static func _ware(m: Main, it: Dictionary) -> Control:
 	var l: Label = UI.label(facts(it), 19, UI.MUTED)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.add_child(l)
-	var b: Button = UI.button(str(cost), func() -> void: _buy(m, it), "gold", 26, "coin")
+	var b: Button = UI.button(str(cost), func() -> void: _buy(m, it), "green", 26, "coin")
 	b.custom_minimum_size.y = 66
 	b.disabled = cost > int(g.s["coins"])
 	c.add_child(b)
@@ -174,7 +174,7 @@ static func _look(m: Main, it: Dictionary) -> void:
 	var cost: int = Items.price(it)
 	var b: Button = UI.button("بخر: %d" % cost, func() -> void:
 		if _buy(m, it):
-			m.close_all(), "gold", 32, "coin")
+			m.close_all(), "green", 32, "coin")
 	b.disabled = cost > int(g.s["coins"])
 	box.add_child(b)
 	if not g.s["glads"].is_empty():
@@ -185,7 +185,7 @@ static func _store(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var fix: int = g.repair_cost()
 	if fix > 0:
-		box.add_child(UI.button("تعمیر همه‌ی وسایل تیم: %d سکه" % fix, func() -> void: m.did(g.repair_all(), "همه چیز مثل روز اول شد."), "gold", 24, "hammer"))
+		box.add_child(UI.button("تعمیر همه‌ی وسایل تیم: %d سکه" % fix, func() -> void: m.did(g.repair_all(), "همه چیز مثل روز اول شد."), "green", 24, "hammer"))
 	if g.s["items"].is_empty():
 		box.add_child(UI.wrap("انبار خالی است. هرچه بخری یا از تن کسی دربیاوری اینجا می‌آید.", 23, UI.MUTED))
 	for it: Dictionary in g.s["items"]:
@@ -196,37 +196,72 @@ static func _store(m: Main, box: VBoxContainer) -> void:
 			m.refresh(), "dark", 20)))
 
 
+const TALENT: Array[Color] = [Color("4a4038"), Color("3f5a34"), Color("1f5f8c"), Color("5b3486"), Color("8a5a12")]
+
+
+## Gladiators for sale: the colour of the card is the talent, a lock shows who is still out of reach.
 static func _people(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
-	box.add_child(UI.wrap("جای خالی خوابگاه: %d. هرکس را بخری دست‌خالی می‌آید." % (g.capacity() - g.s["glads"].size()), 21, UI.MUTED))
+	var mine: Array = g.s["glads"].filter(func(x: Dictionary) -> bool: return int(x.get("sale", 0)) > 0)
+	box.add_child(Card.stats([[str(maxi(0, g.capacity() - g.s["glads"].size())), "تخت خالی"], [str(Trade.cap(g)), "سقف قدرت پایه"], [str(mine.size()), "فروشی از تیم تو"], ["%d٪" % Trade.FEE, "کارمزد فروش"]]))
 	for i: int in g.s["market"].size():
-		var o: Dictionary = g.s["market"][i]
-		var x: Dictionary = o["g"]
-		var p: PanelContainer = UI.panel(UI.PANEL, 12)
-		var c: VBoxContainer = UI.col(10)
-		var r: HBoxContainer = UI.row(14)
-		r.add_child(UI.portrait(x, 168))
-		var t: VBoxContainer = UI.col(4)
-		UI.grow(t)
-		t.add_child(UI.label(x["name"], 27, UI.SAND, UI.BOLD))
-		t.add_child(UI.label("%s، %s، %d ساله" % [DB.c()["nations"][x["nation"]]["name"], DB.c()["classes"][x["cls"]]["name"], x["age"]], 20, UI.MUTED))
-		var f: HFlowContainer = UI.flow(6)
-		for st: String in Glad.STATS:
-			f.add_child(UI.chip("%s %d" % [DB.c()["stats"][st], x[st]], UI.PANEL_2, UI.SAND, 17))
-		for id: String in x["seen"]:
-			f.add_child(UI.chip(DB.trait_def(id)["name"], UI.PANEL_2, UI.GOLD, 17))
-		t.add_child(f)
-		r.add_child(t)
-		c.add_child(r)
-		var q: HBoxContainer = UI.row(8)
-		q.add_child(UI.grow(UI.button("ببین", func() -> void: TeamPage.open(m, x, true), "dark", 21)))
-		if not o["scouted"]:
-			q.add_child(UI.grow(UI.button("پرس‌وجو: %d" % g.money(12), func() -> void: m.did(g.scout(i), "حالا اخلاقش را می‌دانی."), "dark", 21, "eye")))
-		var b: Button = UI.button(str(o["price"]), func() -> void:
+		box.add_child(_offer(m, i))
+	box.add_child(UI.wrap("مدرسه‌های دیگر هم از همین بازار می‌خرند؛ هر پیشنهاد چند روز بیشتر نمی‌ماند. هرکس را بخری دست‌خالی می‌آید. نظر بازار از روی معامله‌های اخیر حساب می‌شود.", 20, UI.MUTED))
+
+
+static func _offer(m: Main, i: int) -> Control:
+	var g: Game = App.game
+	var o: Dictionary = g.s["market"][i]
+	var x: Dictionary = o["g"]
+	var need: int = Trade.need(g, x)
+	var p: PanelContainer = UI.plate("panel", 14)
+	(p.get_theme_stylebox("panel") as Plate).wash = TALENT[clampi(int(x["talent"]) - 1, 0, 4)]
+	var c: VBoxContainer = UI.col(10)
+	var r: HBoxContainer = UI.row(14)
+	var face: Control = UI.portrait(x, 176, UI.GOLD)
+	if need > 0:
+		face.modulate = Color(0.5, 0.46, 0.45)
+	var hold: Control = Control.new()
+	hold.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	hold.custom_minimum_size = Vector2(176, 176)
+	hold.add_child(UI.full(face))
+	var coin: Control = Card.level(Renown.of(x), 54)
+	hold.add_child(coin)
+	coin.position = Vector2(-8, -8)
+	r.add_child(UI.tap(hold, func() -> void: TeamPage.open(m, x, true)))
+	var t: VBoxContainer = UI.col(5)
+	UI.grow(t)
+	t.add_child(UI.bright(x["name"], 30, Color.WHITE, UI.TITLE))
+	t.add_child(UI.label("%s، %s، %d ساله" % [DB.c()["nations"][x["nation"]]["name"], DB.c()["classes"][x["cls"]]["name"], x["age"]], 20, Color("e4d3b6")))
+	var stars: HBoxContainer = UI.row(1)
+	for k: int in 5:
+		var st: TextureRect = UI.icon("star", 26)
+		st.modulate = Color.WHITE if k < int(x["talent"]) else Color(0.12, 0.10, 0.09, 0.8)
+		stars.add_child(st)
+	t.add_child(stars)
+	var f: HFlowContainer = UI.flow(6)
+	for id: String in x["seen"]:
+		f.add_child(UI.chip(DB.trait_def(id)["name"], UI.PANEL_2, UI.GOLD, 17))
+	f.add_child(UI.chip("%d روز مانده" % maxi(1, int(o.get("until", 0)) - int(g.s["day"])), UI.PANEL_2, UI.MUTED, 17))
+	t.add_child(f)
+	r.add_child(t)
+	c.add_child(r)
+	c.add_child(Card.stats(Glad.STATS.map(func(st: String) -> Array: return [str(x[st]), DB.c()["stats"][st]])))
+	var gd: Dictionary = Trade.guide(g, x)
+	var word: Array = ["ارزان", UI.GREEN.lightened(0.3)] if int(o["price"]) < int(gd["low"]) else ["گران", UI.RED.lightened(0.45)] if int(o["price"]) > int(gd["high"]) else ["منصفانه", UI.GOLD]
+	c.add_child(UI.label("نظر بازار: %d تا %d سکه، %s" % [gd["low"], gd["high"], word[0]], 20, word[1], UI.BOLD))
+	var q: HBoxContainer = UI.row(8)
+	if not o["scouted"]:
+		q.add_child(UI.grow(UI.button("پرس‌وجو: %d" % g.money(12), func() -> void: m.did(g.scout(i), "حالا اخلاقش را می‌دانی."), "dark", 21, "eye")))
+	var b: Button
+	if need > 0:
+		b = UI.button("لیگ بالاتر" if need == 99 else "سطح %d مدرسه" % need, func() -> void: m._levels(), "dark", 22, "lock")
+	else:
+		b = UI.button(str(o["price"]), func() -> void:
 			if m.did(g.buy_glad(i), "%s به مدرسه آمد." % x["name"]):
-				App.sfx("purchase", -4.0), "gold", 24, "coin")
+				App.sfx("purchase", -4.0), "green", 27, "coin")
 		b.disabled = int(o["price"]) > int(g.s["coins"])
-		q.add_child(UI.grow(b))
-		c.add_child(q)
-		p.add_child(c)
-		box.add_child(p)
+	q.add_child(UI.grow(b))
+	c.add_child(q)
+	p.add_child(c)
+	return p

@@ -58,7 +58,7 @@ func _run() -> void:
 	await _shot("8_prepare")
 	_m.close()
 	var b: Battle = Bout.battle(g, Bout.list()[5], Bout.ready(g).slice(0, 4))
-	HomePage._play(_m, b, 0, false, func(_x: Array) -> Callable: return func() -> void: pass)
+	HomePage._play(_m, b, 0, false, {}, func(_x: Array) -> Callable: return func() -> void: pass)
 	await _shot("9_lion", 4.6)
 	s = _m.get_child(_m.get_child_count() - 1)
 	for u: Battle.Unit in b.alive(1):
@@ -90,7 +90,7 @@ func _run() -> void:
 	await _shot("f_bouts")
 	_m.close()
 	g.s["stat"] = {"wins": 12, "downs": 30, "beasts": 3}
-	g.s["did"] = {"win": 1, "bout": 1}
+	g.s["stat"]["buy"] = 1
 	HomePage._goals(_m)
 	await _shot("g_goals")
 	_m.close()

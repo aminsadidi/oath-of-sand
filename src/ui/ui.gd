@@ -76,7 +76,7 @@ static func wrap(t: String, size: int = 24, c: Color = SAND, font: Font = TEXT) 
 	return l
 
 
-## kind: "gold" main action, "dark" ordinary, "red" dangerous
+## kind: "gold" the one main action of a screen, "green" buying and upgrading, "dark" ordinary, "red" dangerous
 static func button(t: String, call: Callable, kind: String = "dark", size: int = 26, icon: String = "") -> Button:
 	var b: Button = Button.new()
 	b.text = Fa.digits(t)
@@ -84,9 +84,10 @@ static func button(t: String, call: Callable, kind: String = "dark", size: int =
 	b.custom_minimum_size.y = 76
 	b.add_theme_font_override("font", BOLD)
 	b.add_theme_font_size_override("font_size", readable(size))
-	var ink: Color = Color("3a1c05") if kind == "gold" else SAND
+	var ink: Color = Color("3a1c05") if kind == "gold" else Color("fffbe8") if kind == "green" else SAND
+	var art: String = "gold" if kind == "green" else kind
 	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var pl: Plate = Plate.of("off" if st == "disabled" else kind + "_down" if st.contains("pressed") else kind, 12)
+		var pl: Plate = Plate.of("off" if st == "disabled" else art + "_down" if st.contains("pressed") else art, 12, Color.TRANSPARENT, Color(0.44, 0.86, 0.80) if kind == "green" and st != "disabled" else Color.WHITE)
 		pl.content_margin_top = 12 if st.contains("pressed") else 8
 		pl.content_margin_bottom = 10 if st.contains("pressed") else 14
 		b.add_theme_stylebox_override(st, pl)
@@ -325,7 +326,7 @@ static func chip(t: String, c: Color = PANEL_2, ink: Color = SAND, size: int = 1
 	s.content_margin_right = 13
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(label(t, size, ink, BOLD))
+	p.add_child(label(t, size, GOLD if c == GOLD else ink, BOLD))         # the gold chip is a gold rim on dark
 	return p
 
 

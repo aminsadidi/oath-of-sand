@@ -2,6 +2,7 @@ extends SceneTree
 ## A simple free player (never spends gems) plays seasons. -- <players> <seasons> <seed>
 
 static var BOUTS: Dictionary = {}
+static var PAID: Dictionary = {}          ## coins from missions, by season
 
 
 func _init() -> void:
@@ -11,7 +12,7 @@ func _init() -> void:
 	var t0: int = Time.get_ticks_msec()
 	var per: Array = []
 	for z: int in seasons:
-		per.append([0, 0, 0, 0, 0])
+		per.append([0, 0, 0, 0, 0, 0, 0])
 	var deaths: int = 0
 	var real: Array = []      # day of the first real weapon
 	var broke: int = 0
@@ -27,20 +28,24 @@ func _init() -> void:
 			if d % Game.DAYS == Game.DAYS - 1:
 				var e: Dictionary = g.s["season_end"]
 				var r: Array = per[d / Game.DAYS]
-				r[0] += int(e["rank"]); r[1] += int(e["old"]); r[2] += int(g.s["coins"]); r[3] += g.s["glads"].size(); r[4] += int(e["new"])
+				r[0] += int(e["rank"]); r[1] += int(e["old"]); r[2] += int(g.s["coins"]); r[3] += g.s["glads"].size(); r[4] += int(e["new"]); r[5] += Renown.level(g); r[6] += Venue.mine(g)
 		cups += int(g.s.get("cups", 0))
 		deaths += g.s["hall"].filter(func(h: Dictionary) -> bool: return h["why"] == "dead").size()
 	for z: int in seasons:
 		print("season %d: rank %.1f league %.1f -> %.1f coins %d team %.1f" % [z + 1, per[z][0] / float(n), per[z][1] / float(n), per[z][4] / float(n), per[z][2] / n, per[z][3] / float(n)])
+	print("level ", per[seasons - 1][5] / float(n), " arena ", per[seasons - 1][6] / float(n))
 	print("first real weapon, day: ", real)
+	print("missions paid ", PAID)
 	print("cups won ", cups, "  bouts ", BOUTS)
 	print("deaths/season %.2f  broke days %d  %.1fs" % [deaths / float(n * seasons), broke, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit()
 
 
 static func play(g: Game) -> void:
-	for x: Dictionary in Fate.goals(g):
-		Fate.claim_goal(g, x["id"])
+	for k: int in 6:
+		for x: Dictionary in Quest.open(g):
+			if not Quest.claim(g, x["n"]).is_empty():
+				PAID[g.s["season"]] = PAID.get(g.s["season"], 0) + int(x["coins"])
 	if not g.s["event"].is_empty():
 		g.choose_event(g.rng.range_int(0, 1))
 	for x: Dictionary in g.s["glads"].duplicate():
@@ -49,7 +54,7 @@ static func play(g: Game) -> void:
 	while g.s["glads"].size() < mini(6, g.capacity()) and not g.s["market"].is_empty():
 		var bi: int = -1
 		for i: int in g.s["market"].size():
-			if int(g.s["market"][i]["price"]) <= int(g.s["coins"]) and (bi < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][bi]["g"])):
+			if int(g.s["market"][i]["price"]) <= int(g.s["coins"]) and Trade.need(g, g.s["market"][i]["g"]) == 0 and (bi < 0 or Glad.power(g.s["market"][i]["g"]) > Glad.power(g.s["market"][bi]["g"])):
 				bi = i
 		if bi < 0 or g.buy_glad(bi) != "":
 			break
@@ -73,8 +78,12 @@ static func play(g: Game) -> void:
 	for it: Dictionary in g.s["items"].duplicate():
 		if g.s["items"].size() > 6:
 			g.sell_item(it["id"])
+	if Doctor.left(g) == 0 and int(g.s["coins"]) > 250:
+		for i: int in [2, 1, 0]:
+			if Doctor.hire(g, i) == "":
+				break
 	if int(g.s["coins"]) > 500:
-		g.build(["yard", "stands", "infirmary", "smithy", "kitchen"][int(g.s["day"]) % 5])
+		g.build(["yard", "arena", "infirmary", "smithy", "kitchen"][int(g.s["day"]) % 5])
 	var i: int = 0
 	for x: Dictionary in g.s["glads"]:
 		x["train"] = Glad.STATS[(i + int(g.s["day"])) % 4] if int(x["energy"]) > 45 else "rest"
@@ -87,7 +96,7 @@ static func play(g: Game) -> void:
 static func bout(g: Game) -> void:
 	var l: Array = Bout.ready(g).filter(func(x: Dictionary) -> bool: return int(x["energy"]) > 70 and x["injury"].is_empty())
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Glad.power(a) > Glad.power(b))
-	var defs: Array = Bout.list().filter(func(d: Dictionary) -> bool: return Bout.open(g, d) and d["id"] != "own")
+	var defs: Array = Bout.list().filter(func(d: Dictionary) -> bool: return Bout.open(g, d) and d["id"] != "own" and Bout.cost(g, d) * 3 < int(g.s["coins"]))
 	if l.size() < 2 or defs.is_empty() or Bout.done_today(g):
 		return
 	var d: Dictionary = defs[int(g.s["day"]) % defs.size()]
