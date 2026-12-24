@@ -1,0 +1,73 @@
+name: گوشی اندروید
+
+# The packed game is installed on emulated Android phones and played through the system: touches, keyboard, home button, kill, little memory.
+on:
+  push:
+    branches: ["claude/friendly-turing-cetejx"]
+    paths: [".github/phone.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: { image: "barichello/godot-ci:4.8" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config
+          [ -d ~/.config/godot ] || cp -r /root/.config/godot ~/.config/godot
+          [ -d ~/.local/share/godot/export_templates/4.8.stable ] || cp -r /root/.local/share/godot/export_templates/4.8.stable ~/.local/share/godot/export_templates/
+      - run: godot --headless --import || true
+      - run: yes | sdkmanager --licenses > /dev/null; sdkmanager "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Export for the processor of the emulator
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: test
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: testpass
+        run: |
+          sed -i 's/architectures\/x86_64=false/architectures\/x86_64=true/; s/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
+          keytool -genkeypair -keystore /tmp/k -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=test"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/k
+          mkdir -p build; godot --headless --export-release Android build/x.apk; test -s build/x.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: x86, path: build/x.apk }
+
+  phone:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: small, api: 28, size: 720x1280, density: 320, ram: 1536 }
+          - { name: tall, api: 34, size: 1080x2400, density: 420, ram: 3072 }
+          - { name: tablet, api: 31, size: 1200x1600, density: 240, ram: 2048 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: x86 }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Phone
+        run: |
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager emulator platform-tools "$I" > /dev/null
+          echo no | avdmanager create avd -n p -k "$I" --force
+          (emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory ${{ matrix.ram }} -skin ${{ matrix.size }} -cores 4 > emu.log 2>&1 &)
+          adb wait-for-device; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.density }}; adb shell settings put system screen_off_timeout 1800000
+          python3 tools/phone_play.py x.apk ${{ matrix.size }} out | tee result.txt; mv result.txt out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "phone-${{ matrix.name }}", path: out }
