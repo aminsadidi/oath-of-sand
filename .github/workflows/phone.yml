@@ -60,12 +60,14 @@ jobs:
       - name: Phone
         run: |
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME out
           I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | avdmanager create avd -n p -k "$I" --force
           (emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory ${{ matrix.ram }} -skin ${{ matrix.size }} -cores 4 > emu.log 2>&1 &)
-          adb wait-for-device; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          timeout 200 adb wait-for-device || { cat emu.log; cp emu.log out/; exit 1; }
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.density }}; adb shell settings put system screen_off_timeout 1800000
           python3 tools/phone_play.py x.apk ${{ matrix.size }} out | tee result.txt; mv result.txt out/
       - uses: actions/upload-artifact@v4
