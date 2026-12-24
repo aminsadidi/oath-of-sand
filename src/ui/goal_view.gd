@@ -63,7 +63,10 @@ static func goals(m: Main) -> void:
 	draw[0].call()
 
 
-static func _goal(text: String, have: int, need: int, prize: String, icon: String, done: bool, call: Callable, note: String = "", pic: String = "", way: Callable = Callable()) -> Control:
+static func _goal(
+	text: String, have: int, need: int, prize: String, icon: String, done: bool, call: Callable, note: String = "",
+	pic: String = "", way: Callable = Callable()
+) -> Control:
 	var ready: bool = have >= need and not done
 	var p: PanelContainer = UI.plate("panel_gold" if ready else "panel_dim" if done else "panel", 14)
 	var r: HBoxContainer = UI.row(12)

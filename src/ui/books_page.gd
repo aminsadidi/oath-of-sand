@@ -17,8 +17,17 @@ static func aim(g: Game) -> Control:
 	c.add_child(h)
 	if a["kind"] == "wins":
 		c.add_child(Card.steps(mini(int(st[0]), int(st[1])), int(st[1])))
-	c.add_child(UI.wrap("جام هنوز شروع نشده" if a["kind"] == "cup" and int(g.s["cup"]["round"]) == 0 else "حالا: %s" % ("%d برد" % st[0] if a["kind"] == "wins" else "دست‌کم جایگاه %d" % st[0] if a["kind"] == "cup" and int(g.s["cup"].get("place", 0)) == 0 else "جایگاه %d" % st[0]), 20, Color("a8dc78") if st[2] else UI.SAND, UI.BOLD))
-	c.add_child(UI.wrap("پاداش %d سکه و %d الماس. %s" % [g.money(int(a["coins"])), a["gems"], "در فصل اول جریمه ندارد." if int(a["fine"]) == 0 else "اگر نشود، %d سکه جریمه و کمی از شهرتت." % g.money(int(a["fine"]))], 19, UI.MUTED))
+	c.add_child(UI.wrap(
+		"جام هنوز شروع نشده" if a["kind"] == "cup" and int(g.s["cup"]["round"]) == 0 else "حالا: %s" % ("%d برد" % st[0] if a["kind"] == "wins" else "دست‌کم جایگاه %d" % st[0] if a["kind"] == "cup" and int(g.s["cup"].get("place", 0)) == 0 else "جایگاه %d" % st[0]),
+		20,
+		Color("a8dc78") if st[2] else UI.SAND,
+		UI.BOLD
+	))
+	c.add_child(UI.wrap(
+		"پاداش %d سکه و %d الماس. %s" % [g.money(int(a["coins"])), a["gems"], "در فصل اول جریمه ندارد." if int(a["fine"]) == 0 else "اگر نشود، %d سکه جریمه و کمی از شهرتت." % g.money(int(a["fine"]))],
+		19,
+		UI.MUTED
+	))
 	p.add_child(c)
 	return p
 

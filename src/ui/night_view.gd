@@ -118,14 +118,23 @@ static func season(m: Main, e: Dictionary) -> void:
 	var good: bool = int(e["rank"]) <= 3 or up > 0
 	App.sfx("win" if int(e["rank"]) <= 5 else "lose", -4.0)
 	var box: VBoxContainer = m.pop("پایان فصل %d" % e["season"], func() -> void: m.go("home"))
-	box.add_child(emblem("trophy" if int(e["rank"]) == 1 else "laurel" if good else "skull" if up < 0 else "league", good or up == 0, int(e["old"]) if int(e["rank"]) == 1 else 0))
+	box.add_child(emblem(
+		"trophy" if int(e["rank"]) == 1 else "laurel" if good else "skull" if up < 0 else "league",
+		good or up == 0,
+		int(e["old"]) if int(e["rank"]) == 1 else 0
+	))
 	if good:
 		Fx.burst(m, Vector2(m.size.x / 2.0, m.size.y * 0.3), 120)
 	var t: Label = Fx.title("قهرمان لیگ!" if int(e["rank"]) == 1 else "جایگاه %d از ۱۰" % e["rank"], 46)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	var ln: String = DB.c()["leagues"][int(e["new"]) - 1]["name"]
-	var w: Label = UI.wrap("به %s صعود کردی! حریف‌ها قوی‌ترند، جایزه‌ها هم بزرگ‌ترند." % ln if up > 0 else "به %s سقوط کردی. دوباره می‌سازیمش." % ln if up < 0 else "در %s ماندی." % ln, 25, UI.GREEN if up > 0 else UI.SAND, UI.BOLD)
+	var w: Label = UI.wrap(
+		"به %s صعود کردی! حریف‌ها قوی‌ترند، جایزه‌ها هم بزرگ‌ترند." % ln if up > 0 else "به %s سقوط کردی. دوباره می‌سازیمش." % ln if up < 0 else "در %s ماندی." % ln,
+		25,
+		UI.GREEN if up > 0 else UI.SAND,
+		UI.BOLD
+	)
 	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(w)
 	var r: HBoxContainer = UI.row(24)
@@ -139,14 +148,22 @@ static func season(m: Main, e: Dictionary) -> void:
 		ar.add_child(UI.icon("laurel" if e["aim"]["ok"] else "news", 60))
 		var av: VBoxContainer = UI.grow(UI.col(0))
 		av.add_child(UI.wrap("خواسته‌ی شهر: %s" % e["aim"]["text"], 21, UI.SAND, UI.BOLD))
-		av.add_child(UI.wrap("انجام شد! %+d سکه، +%d الماس" % [e["aim"]["coins"], e["aim"]["gems"]] if e["aim"]["ok"] else "نشد. %s" % ("%d سکه جریمه و کمی از شهرتت." % -int(e["aim"]["coins"]) if int(e["aim"]["coins"]) < 0 else "این بار بخشیدند."), 20, UI.SAND))
+		av.add_child(UI.wrap(
+			"انجام شد! %+d سکه، +%d الماس" % [e["aim"]["coins"], e["aim"]["gems"]] if e["aim"]["ok"] else "نشد. %s" % ("%d سکه جریمه و کمی از شهرتت." % -int(e["aim"]["coins"]) if int(e["aim"]["coins"]) < 0 else "این بار بخشیدند."),
+			20,
+			UI.SAND
+		))
 		ar.add_child(av)
 		ap.add_child(ar)
 		box.add_child(ap)
 	if e.has("top"):
 		var f: HFlowContainer = UI.flow(8)
 		f.alignment = FlowContainer.ALIGNMENT_CENTER
-		for x: String in ["%d برد، %d باخت" % [e["w"], e["l"]], "جام: جایگاه %d" % e["cup"], "رودررو با %s: %d به %d" % [Fate.rival(g)["owner"], Fate.rival(g)["won"], Fate.rival(g)["lost"]]]:
+		for x: String in [
+			"%d برد، %d باخت" % [e["w"], e["l"]],
+			"جام: جایگاه %d" % e["cup"],
+			"رودررو با %s: %d به %d" % [Fate.rival(g)["owner"], Fate.rival(g)["won"], Fate.rival(g)["lost"]],
+		]:
 			f.add_child(UI.chip(x))
 		box.add_child(f)
 		var tb: PanelContainer = UI.plate("panel", 12)

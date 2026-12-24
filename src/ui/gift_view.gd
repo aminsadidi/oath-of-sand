@@ -107,7 +107,11 @@ static func board(x: Dictionary) -> Control:
 		p.add_child(r)
 		gr.add_child(UI.grow(p))
 	v.add_child(gr)
-	v.add_child(UI.wrap("با هر سطح تازه شاید یکی برسد. انتخابی در کار نیست: می‌تواند موهبت باشد یا نقص، و برای همیشه می‌ماند.", 18, UI.MUTED) if Gift.room(x) > 0 else UI.wrap("جایی نمانده. همین است که هست.", 18, UI.MUTED))
+	v.add_child(UI.wrap(
+		"با هر سطح تازه شاید یکی برسد. انتخابی در کار نیست: می‌تواند موهبت باشد یا نقص، و برای همیشه می‌ماند.",
+		18,
+		UI.MUTED
+	) if Gift.room(x) > 0 else UI.wrap("جایی نمانده. همین است که هست.", 18, UI.MUTED))
 	return v
 
 
@@ -144,7 +148,12 @@ static func reveal(m: Main, x: Dictionary, id: String, then: Callable) -> void:
 	s[1].visible = false
 	var words: VBoxContainer = UI.col(4)
 	words.modulate.a = 0.0
-	for q: Array in [[Gift.RANKS[rank], 22, INK[rank], UI.BOLD], [Gift.name(id), 42, UI.SAND, UI.TITLE], [Gift.text(id), 24, UI.SAND, UI.BOLD], ["ارزش او %s%d٪" % ["+" if Gift.WORTH[rank] > 0 else "−", absi(Gift.WORTH[rank])], 21, Color("a8dc78") if rank > 0 else Color("ff9a80"), UI.BOLD]]:
+	for q: Array in [
+		[Gift.RANKS[rank], 22, INK[rank], UI.BOLD],
+		[Gift.name(id), 42, UI.SAND, UI.TITLE],
+		[Gift.text(id), 24, UI.SAND, UI.BOLD],
+		["ارزش او %s%d٪" % ["+" if Gift.WORTH[rank] > 0 else "−", absi(Gift.WORTH[rank])], 21, Color("a8dc78") if rank > 0 else Color("ff9a80"), UI.BOLD],
+	]:
 		var l: Label = UI.bright(q[0], q[1], q[2], q[3])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

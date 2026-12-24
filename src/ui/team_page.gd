@@ -275,7 +275,11 @@ static func _form(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable) 
 	h.add_child(UI.grow(UI.bar(Form.fit(x) / 100.0, Color("c28c28") if Form.promise(x) > 0 else Color("6b5a48"), 16)))
 	h.add_child(UI.label("امروز در اوج: +%d٪" % Form.peak(x) if Form.peak(x) > 0 else "%d از ۱۰۰" % Form.fit(x), 20, UI.GOLD if Form.peak(x) > 0 else UI.MUTED, UI.BOLD))
 	c.add_child(h)
-	c.add_child(UI.wrap("اگر امشب استراحت کند، فردا %d٪ بهتر می‌جنگد." % Form.promise(x) if Form.promise(x) > 0 else "تمرین پرش می‌کند. از %d که بگذرد، یک شب استراحت او را برای یک روز به اوج می‌رساند." % Form.NEED, 19, UI.MUTED))
+	c.add_child(UI.wrap(
+		"اگر امشب استراحت کند، فردا %d٪ بهتر می‌جنگد." % Form.promise(x) if Form.promise(x) > 0 else "تمرین پرش می‌کند. از %d که بگذرد، یک شب استراحت او را برای یک روز به اوج می‌رساند." % Form.NEED,
+		19,
+		UI.MUTED
+	))
 	var on: bool = x.get("taper", false)
 	var d: int = Form.to_cup(g)
 	c.add_child(UI.button("شب قبل از جام خودش استراحت می‌کند" if on else "برای جام به اوج برسان%s" % (" (%d روز دیگر)" % d if d > 0 else ""), func() -> void:
@@ -329,7 +333,17 @@ static func _numbers(box: VBoxContainer, x: Dictionary) -> void:
 	var d: Dictionary = Glad.derive(x, int(App.game.s["build"]["smithy"]))
 	var f: HFlowContainer = UI.flow(8)
 	var tip: Label = UI.wrap("روی هر عدد بزن تا بگویم یعنی چه.", 18, UI.MUTED)
-	for k: Array in [["قدرت کل", Glad.power(x), "همه‌ی عددهای دیگر در یک عدد؛ برای مقایسه‌ی دو نفر."], ["جان", d["hp"], "به صفر که برسد زمین می‌خورد. از بنیه می‌آید."], ["ضربه", d["dmg"], "آسیب هر ضربه، پیش از زره حریف. از زور و سلاح می‌آید."], ["زره", d["armor"], "هر %d زره، ضربه‌ها را نصف می‌کند." % 300], ["دفاع", "%d٪" % d["block"], "شانس این‌که ضربه را با سپر یا سلاح کامل بگیرد."], ["جاخالی", "%d٪" % d["dodge"], "شانس این‌که ضربه اصلاً نخورد. بار سنگین کمش می‌کند."], ["ضربه‌ی سنگین", "%d٪" % d["crit"], "شانس ضربه‌ای که ۷۵٪ محکم‌تر است."], ["نفس", d["stamina"], "هر ضربه نفس می‌خواهد. تمام که شود، فقط نگاه می‌کند."], ["سرعت", d["speed"], "هرچه بیشتر، ضربه‌ها پشت سر هم‌تر."]]:
+	for k: Array in [
+		["قدرت کل", Glad.power(x), "همه‌ی عددهای دیگر در یک عدد؛ برای مقایسه‌ی دو نفر."],
+		["جان", d["hp"], "به صفر که برسد زمین می‌خورد. از بنیه می‌آید."],
+		["ضربه", d["dmg"], "آسیب هر ضربه، پیش از زره حریف. از زور و سلاح می‌آید."],
+		["زره", d["armor"], "هر %d زره، ضربه‌ها را نصف می‌کند." % 300],
+		["دفاع", "%d٪" % d["block"], "شانس این‌که ضربه را با سپر یا سلاح کامل بگیرد."],
+		["جاخالی", "%d٪" % d["dodge"], "شانس این‌که ضربه اصلاً نخورد. بار سنگین کمش می‌کند."],
+		["ضربه‌ی سنگین", "%d٪" % d["crit"], "شانس ضربه‌ای که ۷۵٪ محکم‌تر است."],
+		["نفس", d["stamina"], "هر ضربه نفس می‌خواهد. تمام که شود، فقط نگاه می‌کند."],
+		["سرعت", d["speed"], "هرچه بیشتر، ضربه‌ها پشت سر هم‌تر."],
+	]:
 		f.add_child(UI.tap(UI.chip("%s %s" % [k[0], k[1]], UI.PANEL, UI.SAND, 21), func() -> void: tip.text = Fa.digits("%s: %s" % [k[0], k[2]])))
 	c.add_child(f)
 	c.add_child(tip)
@@ -499,7 +513,11 @@ static func _sell(m: Main, x: Dictionary, redraw: Callable) -> void:
 	var gd: Dictionary = Trade.guide(g, x)
 	b.add_child(price(x))
 	b.add_child(Card.stats([[str(gd["low"]), "کف بازار"], [str(gd["mid"]), "معمول"], [str(gd["high"]), "سقف بازار"]]))
-	b.add_child(UI.wrap(("از روی %d معامله‌ی اخیر روی آدم‌هایی مثل او." % gd["n"] if int(gd["n"]) > 0 else "هنوز معامله‌ی کافی نشده؛ این حدس فروشنده‌هاست.") + " %d٪ کارمزد بازار کم می‌شود و وسایلش در انبار می‌ماند." % Trade.FEE, 21, UI.MUTED))
+	b.add_child(UI.wrap(
+		("از روی %d معامله‌ی اخیر روی آدم‌هایی مثل او." % gd["n"] if int(gd["n"]) > 0 else "هنوز معامله‌ی کافی نشده؛ این حدس فروشنده‌هاست.") + " %d٪ کارمزد بازار کم می‌شود و وسایلش در انبار می‌ماند." % Trade.FEE,
+		21,
+		UI.MUTED
+	))
 	for q: Array in [["فروش سریع", int(gd["low"]) * 92 / 100], ["قیمت بازار", gd["mid"]], ["گران‌تر", gd["high"]], ["رؤیایی", int(gd["high"]) * 130 / 100]]:
 		var price: int = int(q[1])
 		var card: PanelContainer = UI.plate("panel_gold" if q[0] == "قیمت بازار" else "panel", 14)

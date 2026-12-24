@@ -52,7 +52,11 @@ static func bouts(m: Main) -> void:
 		m.toast("نبرد اصلی نزدیک است. تمرین بماند برای بعدش.", true)
 		return
 	var box: VBoxContainer = m.pop("نبرد تمرینی")
-	box.add_child(UI.wrap("تمرین امروز انجام شد. فردا دوباره." if Bout.done_today(g) else "روزی یک بار. با هر سطح شهرت یک نبرد تازه باز می‌شود. زخم و مرگ واقعی است.", 22, UI.MUTED))
+	box.add_child(UI.wrap(
+		"تمرین امروز انجام شد. فردا دوباره." if Bout.done_today(g) else "روزی یک بار. با هر سطح شهرت یک نبرد تازه باز می‌شود. زخم و مرگ واقعی است.",
+		22,
+		UI.MUTED
+	))
 	for d: Dictionary in Bout.list():
 		var on: bool = Bout.open(g, d)
 		var p: PanelContainer = UI.plate("panel" if on else "panel_dim", 14)

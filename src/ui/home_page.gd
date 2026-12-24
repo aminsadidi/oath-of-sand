@@ -86,7 +86,12 @@ static func sky(g: Game, ahead: int = 0) -> Control:
 	var r: HBoxContainer = UI.row(8)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(UI.icon("moon" if night else SKY_ICON[id], 40))
-	r.add_child(UI.grow(UI.wrap("نبرد شبانه زیر نور مشعل" if night else "%s%s: %s" % ["فردا " if ahead > 0 else "", Fate.SKY[id][0], Fate.SKY[id][1]], 20, Color("d3b78e") if id == "clear" else UI.GOLD, UI.BOLD)))
+	r.add_child(UI.grow(UI.wrap(
+		"نبرد شبانه زیر نور مشعل" if night else "%s%s: %s" % ["فردا " if ahead > 0 else "", Fate.SKY[id][0], Fate.SKY[id][1]],
+		20,
+		Color("d3b78e") if id == "clear" else UI.GOLD,
+		UI.BOLD
+	)))
 	return r
 
 

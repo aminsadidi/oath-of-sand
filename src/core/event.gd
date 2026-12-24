@@ -111,7 +111,11 @@ static func _effects(g: Game, fx: Array, lines: Array) -> void:
 			"later":
 				if not g.s.has("soon"):
 					g.s["soon"] = []
-				g.s["soon"].append({"id": f[1], "day": int(g.s["day"]) + int(f[2]) + g.rng.range_int(0, 5), "who": [g.s["event"]["star"], g.s["event"]["rand"], g.s["event"]["rand2"]]})
+				g.s["soon"].append({
+					"id": f[1],
+					"day": int(g.s["day"]) + int(f[2]) + g.rng.range_int(0, 5),
+					"who": [g.s["event"]["star"], g.s["event"]["rand"], g.s["event"]["rand2"]],
+				})
 			"join":
 				if g.s["glads"].size() < g.capacity():
 					var n: Dictionary = Glad.make(g.rng, g._id(), g.tier(), int(f[1]), g.half())

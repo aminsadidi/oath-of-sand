@@ -36,7 +36,12 @@ static func reasons(k: Dictionary, b: Battle, me: int) -> Array:
 		l.append({"icon": icon, "good": w > 0.0, "head": head, "text": text, "w": absf(w)})
 	var v: int = Tactic.versus(b.tac_first[me], b.tac_first[foe])
 	if v != 0:
-		add.call(Tactic.icon(b.tac_first[me]), v * 9.0, "تاکتیک درست" if v > 0 else "تاکتیک اشتباه", "«%s» تو در برابر «%s» آن‌ها %s بود." % [Tactic.name(b.tac_first[me]), Tactic.name(b.tac_first[foe]), "برگ برنده" if v > 0 else "دست پایین"])
+		add.call(
+			Tactic.icon(b.tac_first[me]),
+			v * 9.0,
+			"تاکتیک درست" if v > 0 else "تاکتیک اشتباه",
+			"«%s» تو در برابر «%s» آن‌ها %s بود." % [Tactic.name(b.tac_first[me]), Tactic.name(b.tac_first[foe]), "برگ برنده" if v > 0 else "دست پایین"]
+		)
 	var pw: Array[int] = [0, 0]
 	for s: int in 2:
 		for x: Dictionary in k["teams"][s]["glads"]:
@@ -57,10 +62,20 @@ static func reasons(k: Dictionary, b: Battle, me: int) -> Array:
 		add.call("team", few * 14.0, "نفر بیشتر" if few > 0 else "نفر کمتر", "%d نفر در برابر %d نفر." % [k["teams"][me]["glads"].size(), k["teams"][foe]["glads"].size()])
 	var cr: int = b.crits[me] - b.crits[foe]
 	if absi(cr) >= 2:
-		add.call("fist", cr * 2.5, "ضربه‌های سنگین" if cr > 0 else "ضربه‌های سنگین حریف", "تو %d ضربه‌ی سنگین زدی، آن‌ها %d. این تا حدی شانس است." % [b.crits[me], b.crits[foe]])
+		add.call(
+			"fist",
+			cr * 2.5,
+			"ضربه‌های سنگین" if cr > 0 else "ضربه‌های سنگین حریف",
+			"تو %d ضربه‌ی سنگین زدی، آن‌ها %d. این تا حدی شانس است." % [b.crits[me], b.crits[foe]]
+		)
 	var wd: float = float(b.tally[foe].get("winded", 0.0)) - float(b.tally[me].get("winded", 0.0))
 	if absf(wd) >= 25.0:
-		add.call("t_wear", wd * 0.06, "نفس حریف برید" if wd > 0 else "نفس بچه‌ها برید", "تو %d ثانیه بی‌نفس ماندی، آن‌ها %d ثانیه." % [int(b.tally[me].get("winded", 0)) / 10, int(b.tally[foe].get("winded", 0)) / 10])
+		add.call(
+			"t_wear",
+			wd * 0.06,
+			"نفس حریف برید" if wd > 0 else "نفس بچه‌ها برید",
+			"تو %d ثانیه بی‌نفس ماندی، آن‌ها %d ثانیه." % [int(b.tally[me].get("winded", 0)) / 10, int(b.tally[foe].get("winded", 0)) / 10]
+		)
 	var saved: Callable = func(s: int) -> int: return int(b.tally[s].get("block", 0)) + int(b.tally[s].get("dodge", 0))
 	var sv: int = saved.call(me) - saved.call(foe)
 	if absi(sv) >= 4:

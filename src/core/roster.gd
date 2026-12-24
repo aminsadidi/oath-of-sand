@@ -100,7 +100,11 @@ static func remove(g: Game, x: Dictionary, why: String) -> void:
 	g.s["glads"].erase(x)
 	g.s["lineup"].erase(x["id"])
 	if why in ["dead", "freed", "trainer"]:
-		g.s["hall"].push_front({"why": why, "name": Glad.full_name(x), "nation": x["nation"], "face": x["face"], "flip": x["flip"], "woman": x["woman"], "scars": x["scars"], "wins": x["wins"], "losses": x["losses"], "kills": x["kills"], "day": g.s["day"], "season": g.s["season"], "age": x["age"], "marks": x.get("marks", [])})
+		g.s["hall"].push_front({
+			"why": why, "name": Glad.full_name(x), "nation": x["nation"], "face": x["face"], "flip": x["flip"],
+			"woman": x["woman"], "scars": x["scars"], "wins": x["wins"], "losses": x["losses"], "kills": x["kills"],
+			"day": g.s["day"], "season": g.s["season"], "age": x["age"], "marks": x.get("marks", []),
+		})
 	for o: Dictionary in g.s["glads"]:
 		var b: int = Bonds.of(g, x["id"], o["id"])
 		if b >= 50 and why != "trainer":

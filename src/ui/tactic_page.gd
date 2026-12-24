@@ -82,7 +82,12 @@ static func scout(g: Game, pair: Array) -> Control:
 	var past: Array = Tactic.past(g, int(t["id"]))
 	c.add_child(history(past))
 	var u: String = Tactic.usual(past)
-	c.add_child(UI.wrap("بیشتر با «%s» می‌آیند. جوابش «%s» است، ولی قول نمی‌دهم امروز هم همان باشد." % [Tactic.name(u), Tactic.name(Tactic.beaten_by(u))], 20, Color("ffe0cc"), UI.BOLD))
+	c.add_child(UI.wrap(
+		"بیشتر با «%s» می‌آیند. جوابش «%s» است، ولی قول نمی‌دهم امروز هم همان باشد." % [Tactic.name(u), Tactic.name(Tactic.beaten_by(u))],
+		20,
+		Color("ffe0cc"),
+		UI.BOLD
+	))
 	p.add_child(c)
 	return p
 

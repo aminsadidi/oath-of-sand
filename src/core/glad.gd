@@ -245,7 +245,11 @@ static func power(g: Dictionary, smithy: int = 0) -> int:
 ## What he is worth, made of parts so that the player can see why: [text, coins]
 static func worth(g: Dictionary) -> Array:
 	var o: int = overall(g)
-	var l: Array = [["قدرت پایه %d" % o, o * o / 5], ["استعداد %d ستاره" % g["talent"], int(g["talent"]) * 8 + o * o / 5 * TALENT_PRICE[clampi(int(g["talent"]), 1, 5) - 1] / 100], ["محبوبیت و شهرت", int(g["pop"]) + (Renown.of(g) - 1) * (8 + o / 4)]]
+	var l: Array = [
+		["قدرت پایه %d" % o, o * o / 5],
+		["استعداد %d ستاره" % g["talent"], int(g["talent"]) * 8 + o * o / 5 * TALENT_PRICE[clampi(int(g["talent"]), 1, 5) - 1] / 100],
+		["محبوبیت و شهرت", int(g["pop"]) + (Renown.of(g) - 1) * (8 + o / 4)],
+	]
 	var v: int = 0
 	for x: Array in l:
 		v += int(x[1])

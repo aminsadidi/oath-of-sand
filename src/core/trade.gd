@@ -53,7 +53,12 @@ static func guide(g: Game, x: Dictionary) -> Dictionary:
 	var r: Array = l.map(func(d: Dictionary) -> int: return int(d["r"]))
 	r.sort()
 	var mid: int = clampi(int(r[r.size() / 2]), 75, 140)
-	return {"low": v * clampi(int(r[r.size() / 4]), 65, mid - 4) / 100, "mid": v * mid / 100, "high": v * clampi(int(r[r.size() * 3 / 4]), mid + 4, 160) / 100, "n": l.size()}
+	return {
+		"low": v * clampi(int(r[r.size() / 4]), 65, mid - 4) / 100,
+		"mid": v * mid / 100,
+		"high": v * clampi(int(r[r.size() * 3 / 4]), mid + 4, 160) / 100,
+		"n": l.size(),
+	}
 
 
 ## Chance for tonight, in percent. Without a school that can pay only passing merchants are left.
@@ -149,7 +154,15 @@ static func stock(g: Game) -> void:
 		x["former"] = from["id"]
 		var gd: Dictionary = guide(g, x)
 		var dear: bool = g.s["market"].filter(func(o: Dictionary) -> bool: return o.get("dear", false)).size() < GEM_MOST and g.pct(GEM_PCT[clampi(int(x["talent"]) - 1, 0, 4)])
-		g.s["market"].append({"dear": dear, "g": x, "price": g.rng.range_int(int(gd["low"]) * 95 / 100, int(gd["high"]) * 106 / 100), "from": from["name"], "scouted": false, "since": int(g.s["day"]), "until": int(g.s["day"]) + g.rng.range_int(2, 4)})
+		g.s["market"].append({
+			"dear": dear,
+			"g": x,
+			"price": g.rng.range_int(int(gd["low"]) * 95 / 100, int(gd["high"]) * 106 / 100),
+			"from": from["name"],
+			"scouted": false,
+			"since": int(g.s["day"]),
+			"until": int(g.s["day"]) + g.rng.range_int(2, 4),
+		})
 
 
 ## New people in the market, for whoever does not want to wait until tomorrow.

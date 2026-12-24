@@ -87,7 +87,13 @@ static func _place(m: Main, x: Dictionary, i: int, edge: Color) -> Control:
 		dot.custom_minimum_size = Vector2(16, 16)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dot.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0.35) if k >= form.size() else Color("74b84c") if form[k] else Color("c8402c"), 8, Color(1, 1, 1, 0.22), 0, 1))
+		dot.add_theme_stylebox_override("panel", UI.box(
+			Color(0, 0, 0, 0.35) if k >= form.size() else Color("74b84c") if form[k] else Color("c8402c"),
+			8,
+			Color(1, 1, 1, 0.22),
+			0,
+			1
+		))
 		f.add_child(dot)
 	r.add_child(f)
 	var w: Label = UI.label("%d–%d" % [x["w"], x["l"]], 20, UI.MUTED, UI.BOLD)
@@ -144,7 +150,11 @@ static func _road(m: Main, box: VBoxContainer) -> void:
 		box.add_child(UI.tap(p, func() -> void: _elsewhere(m, i)))
 		if here:
 			_show(p)
-	box.add_child(UI.wrap("در هر لیگ دو تیم اول یک پله بالا می‌روند. سلاح‌ها، جایزه‌ها و حریف‌ها هم با هر پله بهتر می‌شوند. روی هر لیگ بزن تا جدولش را ببینی.", 20, UI.MUTED))
+	box.add_child(UI.wrap(
+		"در هر لیگ دو تیم اول یک پله بالا می‌روند. سلاح‌ها، جایزه‌ها و حریف‌ها هم با هر پله بهتر می‌شوند. روی هر لیگ بزن تا جدولش را ببینی.",
+		20,
+		UI.MUTED
+	))
 
 
 ## Rolls the page until this card stands in the middle.
@@ -174,7 +184,11 @@ static func _cup(m: Main, box: VBoxContainer) -> void:
 	var p: PanelContainer = UI.panel(Color("3d2f14"), 16, UI.GOLD.darkened(0.3))
 	var h: VBoxContainer = UI.col(4)
 	h.add_child(UI.label("جام تمام شد: جایگاه %d" % c["place"] if over else "تو: %s" % Cup.title(g), 30, UI.GOLD, UI.TITLE))
-	h.add_child(UI.wrap("قهرمان %d سکه، %d الماس و یک وسیله‌ی کمیاب می‌برد. هر مرحله یک نفر؛ می‌توانی هر بار کس دیگری را بفرستی. بازنده‌ها برای جایگاه بهتر می‌جنگند." % [g.money(Cup.COINS[0]), Cup.GEMS[0]], 21, UI.SAND))
+	h.add_child(UI.wrap(
+		"قهرمان %d سکه، %d الماس و یک وسیله‌ی کمیاب می‌برد. هر مرحله یک نفر؛ می‌توانی هر بار کس دیگری را بفرستی. بازنده‌ها برای جایگاه بهتر می‌جنگند." % [g.money(Cup.COINS[0]), Cup.GEMS[0]],
+		21,
+		UI.SAND
+	))
 	var hr: HBoxContainer = UI.row(12)
 	hr.add_child(UI.cup(int(g.s["league"]), 120))
 	UI.grow(h)

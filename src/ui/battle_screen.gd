@@ -420,7 +420,11 @@ func _board(side: int, mine: bool) -> PanelContainer:
 		f.add_child(UI.portrait(u.g, 150 if l.size() < 4 else 112, UI.GOLD if mine else UI.RED.lightened(0.3)))
 	c.add_child(f)
 	if not mine and not watch and App.game and int(b.teams[side]["id"]) == int(Fate.rival(App.game).get("team", -9)):
-		var ta: Label = UI.bright("%s: «%s»" % [Fate.rival(App.game)["owner"], ["امروز تمامش می‌کنم.", "نگاه کن و یاد بگیر.", "کاش سپر بزرگ‌تری می‌خریدی."].pick_random()], 24, Color("ffb49a"))
+		var ta: Label = UI.bright(
+			"%s: «%s»" % [Fate.rival(App.game)["owner"], ["امروز تمامش می‌کنم.", "نگاه کن و یاد بگیر.", "کاش سپر بزرگ‌تری می‌خریدی."].pick_random()],
+			24,
+			Color("ffb49a")
+		)
 		ta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var rv: Control = UI.portrait({"face": "@rival", "name": ""}, 96, UI.RED.lightened(0.3))
 		var rr: HBoxContainer = UI.row(12)

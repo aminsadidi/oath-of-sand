@@ -92,7 +92,12 @@ static func aim_state(g: Game) -> Array:
 static func judge(g: Game) -> Dictionary:
 	var a: Dictionary = g.s["aim"]
 	var ok: bool = aim_state(g)[2]
-	var out: Dictionary = {"text": aim_text(a), "ok": ok, "coins": g.money(int(a["coins"])) if ok else -mini(int(g.s["coins"]), g.money(int(a["fine"]))), "gems": int(a["gems"]) if ok else 0}
+	var out: Dictionary = {
+		"text": aim_text(a),
+		"ok": ok,
+		"coins": g.money(int(a["coins"])) if ok else -mini(int(g.s["coins"]), g.money(int(a["fine"]))),
+		"gems": int(a["gems"]) if ok else 0,
+	}
 	note(g, "other")
 	g.s["coins"] = int(g.s["coins"]) + int(out["coins"])
 	g.s["gems"] = int(g.s["gems"]) + int(out["gems"])

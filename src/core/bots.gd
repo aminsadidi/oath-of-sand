@@ -85,7 +85,10 @@ static func _newcomer(g: Game, r: Pcg32, used: Dictionary, lg: int, ws: int) -> 
 		elif k <= 34:
 			owner = Items.pick(r, FIRST) + ("" if r.range_int(1, 100) <= 40 else str(r.range_int(1, 99)))
 		elif k <= 72:
-			owner = Items.pick(r, LATIN) + Items.pick(r, ["", "", ".m", "_r", ".sh", "_k", "_gh", ".x", "_pro", "_ludus", "jan", "_king", "_a", ".z", "xx", "_boy" if r.range_int(1, 100) <= 50 else "_iran"])
+			owner = Items.pick(r, LATIN) + Items.pick(r, [
+				"", "", ".m", "_r", ".sh", "_k", "_gh", ".x", "_pro", "_ludus", "jan", "_king", "_a", ".z", "xx",
+				"_boy" if r.range_int(1, 100) <= 50 else "_iran",
+			])
 		else:
 			owner = Items.pick(r, NICK) + ("" if r.range_int(1, 100) <= 70 else " " + str(r.range_int(2, 20)))
 	used[owner] = true
@@ -369,7 +372,12 @@ static func lineup(g: Game, t: Dictionary, size: int, against_me: bool) -> Dicti
 		if d.range_int(1, 100) > w:
 			style = Items.pick(d, ["aggr", "aggr", "bal", "def"])
 		var smart: bool = d.range_int(1, 100) <= w + 15
-		out.append({"target": "near" if smart else Items.pick(d, ["near", "weak", "strong"]), "style": style, "yield": 15 if smart else Items.pick(d, [0, 15]), "row": ("back" if far else "front") if smart else Items.pick(d, ["front", "back"])})
+		out.append({
+			"target": "near" if smart else Items.pick(d, ["near", "weak", "strong"]),
+			"style": style,
+			"yield": 15 if smart else Items.pick(d, [0, 15]),
+			"row": ("back" if far else "front") if smart else Items.pick(d, ["front", "back"]),
+		})
 	if not out.is_empty() and out.all(func(o: Dictionary) -> bool: return o["row"] == "back"):
 		out[0]["row"] = "front"
 	var tac: String = Tactic.choose(g, int(t["id"]), w, against_me)

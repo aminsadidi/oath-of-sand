@@ -90,7 +90,12 @@ static func button(t: String, call: Callable, kind: String = "dark", size: int =
 	var ink: Color = Color("3a1c05") if kind == "gold" else Color("fffbe8") if kind == "green" else SAND
 	var art: String = "gold" if kind == "green" else kind
 	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var pl: Plate = Plate.of("off" if st == "disabled" else art + "_down" if st.contains("pressed") else art, 12, Color.TRANSPARENT, Color(0.44, 0.86, 0.80) if kind == "green" and st != "disabled" else Color.WHITE)
+		var pl: Plate = Plate.of(
+			"off" if st == "disabled" else art + "_down" if st.contains("pressed") else art,
+			12,
+			Color.TRANSPARENT,
+			Color(0.44, 0.86, 0.80) if kind == "green" and st != "disabled" else Color.WHITE
+		)
 		pl.content_margin_top = 12 if st.contains("pressed") else 8
 		pl.content_margin_bottom = 10 if st.contains("pressed") else 14
 		b.add_theme_stylebox_override(st, pl)

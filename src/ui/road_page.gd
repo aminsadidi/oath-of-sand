@@ -21,10 +21,18 @@ static func open(m: Main) -> void:
 		var v: VBoxContainer = UI.grow(UI.col(4))
 		v.add_child(UI.bright("پله‌ی %d از %d" % [now, Road.FREE.size()], 29, UI.GOLD, UI.TITLE))
 		v.add_child(UI.bar(1.0 if now >= Road.FREE.size() else float(pts % Road.STEP) / Road.STEP, UI.GOLD, 18))
-		v.add_child(UI.label("%d روز مانده" % Road.left(g) if now >= Road.FREE.size() else "%d امتیاز تا پله‌ی بعد، %d روز مانده" % [Road.STEP - pts % Road.STEP, Road.left(g)], 19, UI.SAND))
+		v.add_child(UI.label(
+			"%d روز مانده" % Road.left(g) if now >= Road.FREE.size() else "%d امتیاز تا پله‌ی بعد، %d روز مانده" % [Road.STEP - pts % Road.STEP, Road.left(g)],
+			19,
+			UI.SAND
+		))
 		h.add_child(v)
 		c.add_child(h)
-		c.add_child(UI.wrap("هر نبرد %d امتیاز، برد %d تای دیگر، مأموریت %d، نبرد تمرینی %d. آخر ماه هر جایزه‌ی مانده خودش به تو می‌رسد." % [Road.FIGHT, Road.WIN, Road.MISSION, Road.BOUT], 19, Color("e8d3a8")))
+		c.add_child(UI.wrap(
+			"هر نبرد %d امتیاز، برد %d تای دیگر، مأموریت %d، نبرد تمرینی %d. آخر ماه هر جایزه‌ی مانده خودش به تو می‌رسد." % [Road.FIGHT, Road.WIN, Road.MISSION, Road.BOUT],
+			19,
+			Color("e8d3a8")
+		))
 		var bag: HBoxContainer = UI.row(10)
 		for k: String in ["scroll", "vial"]:
 			var q: HBoxContainer = UI.row(8)

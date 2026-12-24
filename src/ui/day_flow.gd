@@ -46,7 +46,12 @@ static func _away(m: Main, a: Dictionary) -> void:
 		m.refresh()
 		surprise(m))
 	box.add_child(NightView.emblem("laurel" if a["win"] else "skull", a["win"]))
-	box.add_child(UI.wrap("کسی سرپا نبود و «%s» بی‌جنگ برد." % a["foe"] if a["forfeit"] else ("«%s» را شکست دادند." if a["win"] else "به «%s» باختند.") % a["foe"], 27, UI.GOLD if a["win"] else UI.SAND, UI.BOLD))
+	box.add_child(UI.wrap(
+		"کسی سرپا نبود و «%s» بی‌جنگ برد." % a["foe"] if a["forfeit"] else ("«%s» را شکست دادند." if a["win"] else "به «%s» باختند.") % a["foe"],
+		27,
+		UI.GOLD if a["win"] else UI.SAND,
+		UI.BOLD
+	))
 	if int(a["coins"]) > 0:
 		box.add_child(UI.money(int(a["coins"]), "coin", 32))
 	for n: String in a["notes"]:

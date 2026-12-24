@@ -50,7 +50,11 @@ func _draw(ci: RID, rect: Rect2) -> void:
 	if wash.a > 0.0 and rect.size.x > 40 and rect.size.y > 40:
 		var q: Rect2 = rect.grow_individual(-5, -5, -5, -7)
 		var k: float = 11.0
-		var pts: PackedVector2Array = [q.position + Vector2(k, 0), Vector2(q.end.x - k, q.position.y), Vector2(q.end.x, q.position.y + k), Vector2(q.end.x, q.end.y - k), q.end - Vector2(k, 0), Vector2(q.position.x + k, q.end.y), Vector2(q.position.x, q.end.y - k), q.position + Vector2(0, k)]
+		var pts: PackedVector2Array = [
+			q.position + Vector2(k, 0), Vector2(q.end.x - k, q.position.y), Vector2(q.end.x, q.position.y + k),
+			Vector2(q.end.x, q.end.y - k), q.end - Vector2(k, 0), Vector2(q.position.x + k, q.end.y),
+			Vector2(q.position.x, q.end.y - k), q.position + Vector2(0, k),
+		]
 		var up: Color = Color(wash.lightened(0.06), wash.a * 0.92)
 		var low: Color = Color(wash.darkened(0.62), wash.a * 0.92)
 		RenderingServer.canvas_item_add_polygon(ci, pts, [up, up, up, low, low, low, low, up])

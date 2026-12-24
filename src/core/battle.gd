@@ -989,5 +989,9 @@ func auto_orders(s: int) -> void:
 func result() -> Dictionary:
 	var r: Dictionary = {"winner": winner, "ticks": tick, "units": []}
 	for u: Unit in units:
-		r["units"].append({"id": u.g["id"], "side": u.side, "out": u.out, "by": units[u.by].g["id"] if u.by >= 0 else -1, "hp": int(100.0 * u.hp / u.max_hp), "dealt": int(u.dealt), "saves": u.saves, "st": int(u.st), "death": death_chance(u)})
+		r["units"].append({
+			"id": u.g["id"], "side": u.side, "out": u.out, "by": units[u.by].g["id"] if u.by >= 0 else -1,
+			"hp": int(100.0 * u.hp / u.max_hp), "dealt": int(u.dealt), "saves": u.saves, "st": int(u.st),
+			"death": death_chance(u),
+		})
 	return r

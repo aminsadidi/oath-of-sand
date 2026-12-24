@@ -56,7 +56,12 @@ static func reminder(redraw: Callable) -> Control:
 	var c: VBoxContainer = UI.col(8)
 	var h: HBoxContainer = UI.row(10)
 	h.add_child(UI.portrait({"face": "@senator", "name": "س"}, 64, UI.GOLD))
-	h.add_child(UI.grow(UI.wrap("شرط سناتور: %s. %s" % [Patron.name(p), "این ترکیب شرط را رعایت می‌کند." if bad == "" and p["id"] != "clean" else "هیچ‌کس نباید بیفتد." if bad == "" else bad], 21, UI.SAND, UI.BOLD)))
+	h.add_child(UI.grow(UI.wrap(
+		"شرط سناتور: %s. %s" % [Patron.name(p), "این ترکیب شرط را رعایت می‌کند." if bad == "" and p["id"] != "clean" else "هیچ‌کس نباید بیفتد." if bad == "" else bad],
+		21,
+		UI.SAND,
+		UI.BOLD
+	)))
 	c.add_child(h)
 	if bad != "" and p["id"] in Patron.SLOTS:
 		c.add_child(UI.button("کنار بگذار؛ بعد از نبرد پس می‌گیرند", func() -> void:
@@ -76,7 +81,12 @@ static func shady(m: Main) -> void:
 		var x: Dictionary = Shady.now(g)
 		if x.is_empty():
 			return
-		box.add_child(_says("@merchant", "ارزان است، چون نمی‌پرسی از کجا آمده.", "فقط امروز. بیشتر جنس‌ها تقلبی‌اند و تا اولین نبرد معلوم نمی‌شود. پس‌گرفتن هم نداریم.", UI.RED.lightened(0.2)))
+		box.add_child(_says(
+			"@merchant",
+			"ارزان است، چون نمی‌پرسی از کجا آمده.",
+			"فقط امروز. بیشتر جنس‌ها تقلبی‌اند و تا اولین نبرد معلوم نمی‌شود. پس‌گرفتن هم نداریم.",
+			UI.RED.lightened(0.2)
+		))
 		box.add_child(Card.stats([["%d٪" % Shady.FAKE, "احتمال تقلبی بودن"], [str(Shady.LIMIT - int(x["n"])), "خرید باقی‌مانده"], ["%d٪" % Shady.EYE, "آهنگر درست می‌گوید"]]))
 		for i: int in x["l"].size():
 			var o: Dictionary = x["l"][i]
@@ -85,7 +95,12 @@ static func shady(m: Main) -> void:
 			var c: VBoxContainer = UI.col(8)
 			c.add_child(MarketPage.item_card(o["it"]))
 			if o["asked"]:
-				c.add_child(UI.label("آهنگر: «%s»" % ("به نظرم تقلبی است." if o["word"] else "به نظرم اصل است."), 22, UI.RED.lightened(0.45) if o["word"] else UI.GREEN.lightened(0.3), UI.BOLD))
+				c.add_child(UI.label(
+					"آهنگر: «%s»" % ("به نظرم تقلبی است." if o["word"] else "به نظرم اصل است."),
+					22,
+					UI.RED.lightened(0.45) if o["word"] else UI.GREEN.lightened(0.3),
+					UI.BOLD
+				))
 			var r: HBoxContainer = UI.row(8)
 			if not o["asked"]:
 				var a: Button = UI.button("نظر آهنگر: %d" % Shady.ask_cost(g), func() -> void:

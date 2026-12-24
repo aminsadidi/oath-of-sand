@@ -74,12 +74,25 @@ static func farewell(m: Main, lost: Array, after: Callable) -> void:
 	pt.modulate = Color(0.86, 0.78, 0.72)
 	box.add_child(pt)
 	var words: Array = ["«بگو ایستاده مردم.»", "«شن گرم بود...»", "«سهم نانم را بدهید به بچه‌ها.»", "«صدایشان را شنیدی؟ اسمم را می‌گفتند.»"]
-	for k: Array in [["joker", "«حداقل دیگر آشپزی سرآشپز را نمی‌خورم.»"], ["poet", "«شعرم نیمه‌کاره ماند. تو تمامش کن.»"], ["proud", "«هیچ‌کس نگفت التماس کردم. یادت باشد.»"], ["coward", "«دیدی؟ این بار فرار نکردم.»"], ["glutton", "«شام چی بود امشب؟»"], ["devoted", "«پشت سرم... همه سالم‌اند؟»"]]:
+	for k: Array in [
+		["joker", "«حداقل دیگر آشپزی سرآشپز را نمی‌خورم.»"], ["poet", "«شعرم نیمه‌کاره ماند. تو تمامش کن.»"],
+		["proud", "«هیچ‌کس نگفت التماس کردم. یادت باشد.»"], ["coward", "«دیدی؟ این بار فرار نکردم.»"],
+		["glutton", "«شام چی بود امشب؟»"], ["devoted", "«پشت سرم... همه سالم‌اند؟»"],
+	]:
 		if Glad.has(x, k[0]):
 			words = [k[1]]
-	var lines: Array = [[Glad.full_name(x), 38, UI.GOLD, UI.TITLE], ["%d ساله، %s" % [x["age"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.MUTED, UI.TEXT], [words[int(x["id"]) % words.size()], 27, UI.SAND, UI.BOLD]]
+	var lines: Array = [
+		[Glad.full_name(x), 38, UI.GOLD, UI.TITLE],
+		["%d ساله، %s" % [x["age"], DB.c()["classes"][x["cls"]]["name"]], 21, UI.MUTED, UI.TEXT],
+		[words[int(x["id"]) % words.size()], 27, UI.SAND, UI.BOLD],
+	]
 	if Grudge.now(g).get("vid", -1) == x["id"]:
-		lines.append(["کار %s بود، از «%s». این اسم یادمان می‌ماند." % [Grudge.now(g)["name"], Bots.find(g, int(Grudge.now(g)["team"])).get("name", "؟")], 23, Color("ff8a68"), UI.BOLD])
+		lines.append([
+			"کار %s بود، از «%s». این اسم یادمان می‌ماند." % [Grudge.now(g)["name"], Bots.find(g, int(Grudge.now(g)["team"])).get("name", "؟")],
+			23,
+			Color("ff8a68"),
+			UI.BOLD,
+		])
 	if lost[0]["friend"] != "":
 		lines.append(["%s کنارش نشسته و از جایش بلند نمی‌شود." % lost[0]["friend"], 21, UI.SAND, UI.TEXT])
 	for q: Array in lines:
@@ -202,7 +215,11 @@ static func _score(b: Battle, me: int) -> Control:
 		r.add_child(c)
 		if side == me:
 			var s: HBoxContainer = UI.row(14)
-			for q: Array in [[str(up[me]), 58, UI.GOLD if up[me] > up[1 - me] else UI.SAND], [":", 44, UI.MUTED], [str(up[1 - me]), 58, UI.GOLD if up[me] < up[1 - me] else UI.SAND]]:
+			for q: Array in [
+				[str(up[me]), 58, UI.GOLD if up[me] > up[1 - me] else UI.SAND],
+				[":", 44, UI.MUTED],
+				[str(up[1 - me]), 58, UI.GOLD if up[me] < up[1 - me] else UI.SAND],
+			]:
 				s.add_child(UI.bright(q[0], q[1], q[2], UI.TITLE))
 			var v: VBoxContainer = UI.col(-8)
 			v.add_child(s)

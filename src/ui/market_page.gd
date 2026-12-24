@@ -48,7 +48,10 @@ static func _shop(m: Main, box: VBoxContainer) -> void:
 	mr.add_child(UI.portrait({"face": "@merchant", "name": "ف"}, 126, UI.GOLD))
 	var mc: VBoxContainer = UI.col(2)
 	UI.grow(mc)
-	var hi: Array = ["«تازه از بارانداز رسیده. دست نزن، بخر!»", "«این یکی را یک قهرمان مرده پوشیده بود. خوش‌یمن است!»", "«برای تو؟ همان قیمت همیشگی. یعنی گران.»", "«زنگ نیست، خون خشک است. ارزش دارد!»"]
+	var hi: Array = [
+		"«تازه از بارانداز رسیده. دست نزن، بخر!»", "«این یکی را یک قهرمان مرده پوشیده بود. خوش‌یمن است!»",
+		"«برای تو؟ همان قیمت همیشگی. یعنی گران.»", "«زنگ نیست، خون خشک است. ارزش دارد!»",
+	]
 	mc.add_child(UI.wrap(hi[int(g.s["day"]) % hi.size()], 24, UI.SAND, UI.BOLD))
 	mc.add_child(UI.wrap("هر روز بار تازه، فقط وسایل لیگ خودت. سلاح واقعی، روزی یکی.", 19, UI.MUTED))
 	mr.add_child(mc)
@@ -250,11 +253,20 @@ const TALENT: Array[Color] = [Color("4a4038"), Color("3f5a34"), Color("1f5f8c"),
 static func _people(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
 	var mine: Array = g.s["glads"].filter(func(x: Dictionary) -> bool: return int(x.get("sale", 0)) > 0)
-	box.add_child(Card.stats([[str(maxi(0, g.capacity() - g.s["glads"].size())), "تخت خالی"], [str(Trade.cap(g)), "سقف قدرت پایه"], [str(mine.size()), "فروشی از تیم تو"], ["%d٪" % Trade.FEE, "کارمزد فروش"]]))
+	box.add_child(Card.stats([
+		[str(maxi(0, g.capacity() - g.s["glads"].size())), "تخت خالی"],
+		[str(Trade.cap(g)), "سقف قدرت پایه"],
+		[str(mine.size()), "فروشی از تیم تو"],
+		["%d٪" % Trade.FEE, "کارمزد فروش"],
+	]))
 	for i: int in g.s["market"].size():
 		box.add_child(_offer(m, i))
 	box.add_child(UI.button("آدم‌های تازه: %d" % Game.COST["people"], func() -> void: m.did(Trade.refresh(g), "کاروان تازه رسید."), "dark", 25, "gem"))
-	box.add_child(UI.wrap("مدرسه‌های دیگر هم از همین بازار می‌خرند؛ هر پیشنهاد چند روز بیشتر نمی‌ماند. هرکس را بخری دست‌خالی می‌آید. نظر بازار از روی معامله‌های اخیر حساب می‌شود.", 20, UI.MUTED))
+	box.add_child(UI.wrap(
+		"مدرسه‌های دیگر هم از همین بازار می‌خرند؛ هر پیشنهاد چند روز بیشتر نمی‌ماند. هرکس را بخری دست‌خالی می‌آید. نظر بازار از روی معامله‌های اخیر حساب می‌شود.",
+		20,
+		UI.MUTED
+	))
 
 
 static func _offer(m: Main, i: int) -> Control:

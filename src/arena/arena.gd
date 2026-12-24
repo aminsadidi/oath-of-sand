@@ -764,7 +764,10 @@ func _tier(r0: float, r1: float, y0: float, y1: float, mat: Material) -> void:
 		var q: Array = [d0 * r0 + Vector3(0, y0, 0), d1 * r0 + Vector3(0, y0, 0), d1 * r0 + Vector3(0, y1, 0), d0 * r0 + Vector3(0, y1, 0)]
 		var p: Array = [d0 * r0 + Vector3(0, y1, 0), d1 * r0 + Vector3(0, y1, 0), d1 * r1 + Vector3(0, y1, 0), d0 * r1 + Vector3(0, y1, 0)]
 		var h: float = y1 - y0
-		for f: Array in [[q, -(d0 + d1).normalized(), [Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, h), Vector2(u0, h)]], [p, Vector3.UP, [Vector2(u0, h * 0.7), Vector2(u1, h * 0.7), Vector2(u1, h * 0.7), Vector2(u0, h * 0.7)]]]:
+		for f: Array in [
+			[q, -(d0 + d1).normalized(), [Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, h), Vector2(u0, h)]],
+			[p, Vector3.UP, [Vector2(u0, h * 0.7), Vector2(u1, h * 0.7), Vector2(u1, h * 0.7), Vector2(u0, h * 0.7)]],
+		]:
 			for k: int in ([0, 2, 1, 0, 3, 2] if f[1] == Vector3.UP else [0, 1, 2, 0, 2, 3]):
 				st.set_normal(f[1])
 				st.set_uv(f[2][k])
@@ -801,7 +804,11 @@ func _build_place(league: int) -> void:
 	var upper: bool = league % 2 == 1               # the better league of the two that share a kind of arena
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(40, 40)
-	_add(plane, _shader(SAND, {"grain": _sand(), "wet": 1.0 if _mood == "rain" else 0.0, "tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95), "dust": Vector3(0.86, 0.90, 0.98)}.get(_mood, Vector3.ONE)}))
+	_add(plane, _shader(SAND, {
+		"grain": _sand(),
+		"wet": 1.0 if _mood == "rain" else 0.0,
+		"tone": {"night": Vector3(0.80, 0.84, 0.86), "heat": Vector3(1.10, 1.04, 0.95), "dust": Vector3(0.86, 0.90, 0.98)}.get(_mood, Vector3.ONE),
+	}))
 	var wall: Color = [Color(0.40, 0.26, 0.15), Color(0.50, 0.36, 0.23), Color(0.60, 0.44, 0.31), Color(0.70, 0.58, 0.44), Color(0.82, 0.74, 0.62)][rich]
 	if upper:
 		wall = wall.lerp(Color(0.86, 0.78, 0.66), 0.22)
@@ -816,7 +823,13 @@ func _build_place(league: int) -> void:
 	var y: float = top + 0.05
 	for i: int in steps:
 		_tier(r + 0.35 + i * 0.95, r + 1.35 + i * 0.95, y + i * 0.5 - 0.5, y + i * 0.5, _shader(STONE, {"base": wall, "brick": brick, "high": 0.5, "shade": 0.62 - 0.04 * i}))
-	_tier(r + 0.35 + steps * 0.95, r + 1.2 + steps * 0.95, y + steps * 0.5 - 0.6, y + steps * 0.5 + 2.2, _shader(STONE, {"base": wall, "brick": brick, "high": 2.8, "shade": 0.45}))
+	_tier(
+		r + 0.35 + steps * 0.95,
+		r + 1.2 + steps * 0.95,
+		y + steps * 0.5 - 0.6,
+		y + steps * 0.5 + 2.2,
+		_shader(STONE, {"base": wall, "brick": brick, "high": 2.8, "shade": 0.45})
+	)
 	for k: int in 2:                                     # a gate for each side
 		_gate(Vector3(0, 0, (r - 0.02) * (1 if k == 0 else -1)), top, wall, k == 0)
 	if rich <= 1:                                        # wooden posts

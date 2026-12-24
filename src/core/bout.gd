@@ -50,11 +50,17 @@ static func battle(g: Game, d: Dictionary, who: Array, against: Array = [], wood
 	var ord: Array = []
 	for i: int in who.size():
 		ord.append(g.s["orders"][i])
-	var a: Dictionary = {"id": Game.ME, "name": g.s["school"], "glads": who, "orders": ord, "smithy": g.s["build"]["smithy"], "bonds": g.s["bonds"], "tac": g.s["tac"], "know": Tactic.level(g, g.s["tac"])}
+	var a: Dictionary = {
+		"id": Game.ME, "name": g.s["school"], "glads": who, "orders": ord, "smithy": g.s["build"]["smithy"],
+		"bonds": g.s["bonds"], "tac": g.s["tac"], "know": Tactic.level(g, g.s["tac"]),
+	}
 	var sd: int = int(g.s["season"]) * 50021 + int(g.s["day"]) * 733 + int(d["fame"])
 	if d["id"] == "own":
 		var o: Array = against.map(func(_x: Dictionary) -> Dictionary: return Game.DEFAULT_ORDER.duplicate())
-		return Battle.new(a, {"id": Game.ME, "name": "حیاط مدرسه", "glads": against, "orders": o, "smithy": g.s["build"]["smithy"], "bonds": g.s["bonds"]}, sd, {"hour": 12, "wooden": wooden, "size": maxi(who.size(), against.size())})
+		return Battle.new(a, {
+			"id": Game.ME, "name": "حیاط مدرسه", "glads": against, "orders": o, "smithy": g.s["build"]["smithy"],
+			"bonds": g.s["bonds"],
+		}, sd, {"hour": 12, "wooden": wooden, "size": maxi(who.size(), against.size())})
 	var w: Array = enemies(g, d)
 	var first: Array = w.pop_front()
 	var eo: Array = []
@@ -74,7 +80,13 @@ static func apply(g: Game, d: Dictionary, b: Battle, dead: Array) -> Dictionary:
 	var total: int = maxi(1, (d["waves"] as Array).size())
 	var got: int = 1 if own else b.cleared
 	var full: bool = not own and got >= total
-	var out: Dictionary = {"win": b.winner == 0, "coins": g.money(int(d["coins"])) * got * (160 if Edict.is_on(g, "hunt") else 100) / 100, "notes": ["خرج نبرد: -%d سکه" % cost(g, d)], "cleared": got, "total": total}
+	var out: Dictionary = {
+		"win": b.winner == 0,
+		"coins": g.money(int(d["coins"])) * got * (160 if Edict.is_on(g, "hunt") else 100) / 100,
+		"notes": ["خرج نبرد: -%d سکه" % cost(g, d)],
+		"cleared": got,
+		"total": total,
+	}
 	g.s["coins"] = int(g.s["coins"]) + int(out["coins"])
 	Books.note(g, "fight")
 	Road.walk(g, Road.BOUT)

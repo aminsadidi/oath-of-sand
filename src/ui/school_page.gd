@@ -43,7 +43,11 @@ static func _arena(m: Main, box: VBoxContainer) -> void:
 		if 0 in p:
 			pair = p
 	var full: int = Venue.fill(g, pair)
-	box.add_child(Card.stats([[Fa.digits(str(Venue.SEATS[lv - 1])), "صندلی"], ["%d٪" % full, "پر می‌شود"], ["+%d" % (g.money(Venue.TICKETS[lv - 1]) * full / 100), "سکه، هر نبرد خانگی"]]))
+	box.add_child(Card.stats([
+		[Fa.digits(str(Venue.SEATS[lv - 1])), "صندلی"],
+		["%d٪" % full, "پر می‌شود"],
+		["+%d" % (g.money(Venue.TICKETS[lv - 1]) * full / 100), "سکه، هر نبرد خانگی"],
+	]))
 	var days: Array = Venue.home_days(g)
 	var hp: PanelContainer = UI.plate("panel", 14)
 	var hr: HBoxContainer = UI.row(12)
@@ -63,10 +67,18 @@ static func _arena(m: Main, box: VBoxContainer) -> void:
 		if not open:
 			next.modulate = Color(0.62, 0.58, 0.56)
 		box.add_child(next)
-		box.add_child(Card.stats([[Fa.digits(str(Venue.SEATS[lv])), "صندلی"], ["+%d" % (g.money(Venue.TICKETS[lv]) * full / 100), "سکه، هر نبرد خانگی"], ["+%d" % Venue.roar(lv + 1), "شور شروع نبرد"]]))
+		box.add_child(Card.stats([
+			[Fa.digits(str(Venue.SEATS[lv])), "صندلی"],
+			["+%d" % (g.money(Venue.TICKETS[lv]) * full / 100), "سکه، هر نبرد خانگی"],
+			["+%d" % Venue.roar(lv + 1), "شور شروع نبرد"],
+		]))
 		b.custom_minimum_size.y = 84
 		box.add_child(b)
-	box.add_child(UI.wrap("نیمی از نبردهای لیگ خانه‌ی توست و نیمی مهمانی. بلیت نبرد خانگی مال صاحبخانه است و مردمش از اول طرف او هستند. جام در میدان مرکزی است و هر مرحله به میدان بزرگ‌تری می‌رود. ستاره، رقیب، جایگاه و شهرت تماشاگر می‌آورند؛ باران نه.", 20, UI.MUTED))
+	box.add_child(UI.wrap(
+		"نیمی از نبردهای لیگ خانه‌ی توست و نیمی مهمانی. بلیت نبرد خانگی مال صاحبخانه است و مردمش از اول طرف او هستند. جام در میدان مرکزی است و هر مرحله به میدان بزرگ‌تری می‌رود. ستاره، رقیب، جایگاه و شهرت تماشاگر می‌آورند؛ باران نه.",
+		20,
+		UI.MUTED
+	))
 
 
 const WASH: Dictionary = {"yard": Card.GREEN, "infirmary": Card.TEAL, "barracks": Card.BROWN, "kitchen": Card.WINE, "smithy": Card.STEEL}
@@ -103,7 +115,20 @@ static func _buildings(m: Main, box: VBoxContainer) -> void:
 
 static func thanks(m: Main) -> void:
 	var c: VBoxContainer = m.pop("سازندگان")
-	for t: String in ["Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0", "Wolf: “Wolf” by HiagoTadeu, CC BY 4.0", "Lion: “Lion!” by Havoxious, CC BY 4.0", "sketchfab.com (all three changed)", "Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)", "Signs on the flags and abilities: Lorc, Delapouite, Skoll, sbed, Cathelineau and others, game-icons.net, CC BY 3.0 (raised in gold)", "Bodies: MakeHuman, CC0", "Motions: Quaternius, CC0", "Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0", "Sounds: OpenGameArt authors, CC0", "Fonts: Vazirmatn, Lalezar, OFL 1.1", "Godot Engine, MIT"]:
+	for t: String in [
+		"Bear: “Armoured Spirit Bear” by borisvdb, CC BY 4.0",
+		"Wolf: “Wolf” by HiagoTadeu, CC BY 4.0",
+		"Lion: “Lion!” by Havoxious, CC BY 4.0",
+		"sketchfab.com (all three changed)",
+		"Hand of the crowd: “Thumb up” by Delapouite, game-icons.net, CC BY 3.0 (made into a coin)",
+		"Signs on the flags and abilities: Lorc, Delapouite, Skoll, sbed, Cathelineau and others, game-icons.net, CC BY 3.0 (raised in gold)",
+		"Bodies: MakeHuman, CC0",
+		"Motions: Quaternius, CC0",
+		"Music: SuperGamersGames, -Ryu-, Tozan and others on OpenGameArt, CC0",
+		"Sounds: OpenGameArt authors, CC0",
+		"Fonts: Vazirmatn, Lalezar, OFL 1.1",
+		"Godot Engine, MIT",
+	]:
 		var l: Label = UI.wrap("", 20)
 		l.text = t
 		l.text_direction = Control.TEXT_DIRECTION_LTR
@@ -167,7 +192,11 @@ static func _doctors(m: Main) -> void:
 
 static func _trainers(m: Main, box: VBoxContainer) -> void:
 	var g: Game = App.game
-	box.add_child(UI.wrap("گلادیاتورهای باتجربه می‌توانند مربی شوند. هر روز تمرین، ۴٪ شانس هست که خوبی یا فن مربی به شاگرد برسد و ۴٪ شانس که بدی‌اش. هر دو برای همیشه می‌مانند.", 21, UI.MUTED))
+	box.add_child(UI.wrap(
+		"گلادیاتورهای باتجربه می‌توانند مربی شوند. هر روز تمرین، ۴٪ شانس هست که خوبی یا فن مربی به شاگرد برسد و ۴٪ شانس که بدی‌اش. هر دو برای همیشه می‌مانند.",
+		21,
+		UI.MUTED
+	))
 	for i: int in g.s["trainers"].size():
 		var x: Dictionary = g.s["trainers"][i]
 		var p: PanelContainer = UI.panel(UI.PANEL, 12)
@@ -216,7 +245,11 @@ static func _hall(m: Main, box: VBoxContainer) -> void:
 			var ti: TextureRect = UI.cup(int(t["league"]), 92) if t["kind"] == "cup" else UI.icon("laurel", 92)
 			ti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			tv.add_child(ti)
-			for q: Array in [["جام" if t["kind"] == "cup" else "قهرمان", 21, UI.GOLD], [DB.c()["leagues"][int(t["league"]) - 1]["place"], 18, UI.SAND], ["فصل %d" % t["season"], 17, UI.MUTED]]:
+			for q: Array in [
+				["جام" if t["kind"] == "cup" else "قهرمان", 21, UI.GOLD],
+				[DB.c()["leagues"][int(t["league"]) - 1]["place"], 18, UI.SAND],
+				["فصل %d" % t["season"], 17, UI.MUTED],
+			]:
 				var tl: Label = UI.label(q[0], q[1], q[2], UI.BOLD)
 				tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				tv.add_child(tl)
@@ -236,7 +269,12 @@ static func _hall(m: Main, box: VBoxContainer) -> void:
 		var c: VBoxContainer = UI.col(3)
 		UI.grow(c)
 		c.add_child(UI.label(h["name"], 26, UI.SAND, UI.BOLD))
-		c.add_child(UI.wrap("%s، روز %d. %d برد، %d جای زخم." % [{"dead": "روی شن جان داد", "freed": "آزاد شد", "trainer": "مربی شد"}[h["why"]], h["day"], h["wins"], h["scars"]], 20, UI.MUTED))
+		c.add_child(UI.wrap("%s، روز %d. %d برد، %d جای زخم." % [
+			{"dead": "روی شن جان داد", "freed": "آزاد شد", "trainer": "مربی شد"}[h["why"]],
+			h["day"],
+			h["wins"],
+			h["scars"],
+		], 20, UI.MUTED))
 		if h.has("even"):
 			c.add_child(UI.label("حسابش با %s صاف شد" % h["even"], 20, UI.GOLD, UI.BOLD))
 		r.add_child(c)
