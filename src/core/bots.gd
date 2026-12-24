@@ -246,7 +246,9 @@ static func neighbours(g: Game) -> Array:
 
 
 ## Points of the rivals over the usual level, from the sand pit up to Rome: a slope, no wall. Measured with tools/crowd_sim.gd.
-const SLOPE: Array[int] = [-1, 1, 3, 5, 6, 8, 9, 10, 11, 12]
+const SLOPE: Array[int] = [-1, 1, 3, 8, 8, 10, 11, 13, 15, 16]
+## Level of their smithies, the same way: near Rome the attributes are at their end, the steel is not.
+const FORGE: Array[int] = [0, 0, 0, 1, 1, 2, 3, 4, 5, 7]
 
 
 static func squad(g: Game, b: Dictionary, late: int) -> Array:

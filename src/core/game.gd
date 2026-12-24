@@ -913,7 +913,7 @@ func side_team(idx: int) -> Dictionary:
 		return {"id": ME, "name": s["school"], "glads": gl, "orders": od, "smithy": s["build"]["smithy"], "bonds": s["bonds"], "tac": s["tac"], "know": Tactic.level(self, s["tac"]), "knows": knows, "shame": 15 if int(s["day"]) <= int(s.get("shame", 0)) else 0}
 	var t: Dictionary = party(idx)
 	var plan: Dictionary = Bots.lineup(self, t, size_today(), 0 in my_pair() and idx in my_pair())
-	return {"id": t["id"], "name": t["name"], "glads": plan["glads"], "orders": plan["orders"], "smithy": 0, "bonds": {}, "tac": plan["tac"], "know": plan["know"]}
+	return {"id": t["id"], "name": t["name"], "glads": plan["glads"], "orders": plan["orders"], "smithy": Bots.FORGE[LAST - int(s["league"])], "bonds": {}, "tac": plan["tac"], "know": plan["know"]}
 
 
 ## The fight for a pair of today's fixtures. The same pair always gets the same seed.
