@@ -104,6 +104,9 @@ def memory(when):
     return mb
 
 
+anew = 0
+
+
 def check(when, pid):
     now = alive()
     if now and now == pid:
@@ -112,7 +115,10 @@ def check(when, pid):
     if pid and re.search(rf"\(pid {pid}\) has died: (prev|cch|cac|cem|svc|bak|home|prcp)", sh("logcat -d -s ActivityManager:I")):
         print(f"ok   {when} (the phone needed its memory while the game was in the back)")
         return start()
-    if now and "the game opens again" in sh("logcat -d -s ProcessPhoenix:W"):
+    global anew
+    n = sh("logcat -d -s ProcessPhoenix:W").count("the game opens again")
+    if now and n > anew:                   # a new one since the last time; an old one excuses nothing
+        anew = n
         print(f"ok   {when} (the window was built anew, the game opened again by itself)")
         return now
     fault(f"CRASH {when} ({pid} -> {now})")
@@ -171,11 +177,23 @@ shot("intro")
 tap(W / 2, H - 885 * U)                    # the name; the keyboard comes up
 shot("keyboard")
 NAME = random.choice(["100%d", "'%d%d%'", "a<b>[b]{0}", "WWWWWWWWWWWWWWWWWWWWWWWW", "\\\"\\\"%", "--"]) if STORY == "names" else "Sparta"
-adb("shell", "input", "text", "'" + NAME.replace("'", "") + "'"); time.sleep(1)
-if "mInputShown=true" in sh("dumpsys input_method"):      # without a keyboard "back" would leave the game
-    sh("input keyevent 4"); time.sleep(1)
-shot("keyboard_gone")
-tap(W / 2, H - 92 * U, 4)
+for again in range(3):                      # letters sent while the keyboard is still coming get lost, a person waits for it
+    for _ in range(10):
+        if "mInputShown=true" in sh("dumpsys input_method"):
+            break
+        time.sleep(1)
+    time.sleep(1)
+    adb("shell", "input", "text", "'" + NAME.replace("'", "") + "'"); time.sleep(2)
+    if "mInputShown=true" in sh("dumpsys input_method"):      # without a keyboard "back" would leave the game
+        sh("input keyevent 4"); time.sleep(1)
+    shot("keyboard_gone")
+    tap(W / 2, H - 92 * U, 6)
+    if "save.dat" in sh(f"ls /data/data/{PKG}/files"):
+        break
+    print("SLOW the name did not arrive, once more")
+    tap(W / 2, H - 885 * U, 2)
+else:
+    fault("BAD no school after three names")
 shot("home")
 first = memory("home")
 for i, n in enumerate(["home", "team", "market", "league", "school"]):
@@ -288,6 +306,16 @@ sh(f"input swipe {W // 2} {int(H * .55)} {W // 2} {int(H * .05)} 120"); time.sle
 if front() and alive() != pid:
     fault("BAD the game came back after it was thrown away")
 print(adb("install", "-r", sys.argv[1], t=300).decode().strip(), "(update over the old one)")
+time.sleep(4)
+if sh("whoami") != "root":                 # the phone itself fell and started anew; what was being installed is half written
+    adb("wait-for-device", t=200)
+    for _ in range(40):
+        if sh("getprop sys.boot_completed") == "1":
+            break
+        time.sleep(3)
+    print("NOTE the phone itself started anew:", sh("getprop sys.boot.reason; getprop ro.boot.bootreason").replace("\n", " "))
+    adb("root"); time.sleep(4); adb("wait-for-device", t=120)
+    print(adb("install", "-r", sys.argv[1], t=300).decode().strip(), "(update, once more)")
 pid = start(16)
 pid = check("after an update", pid)
 if STORY == "old":                         # the school of the old version goes on in the new one
