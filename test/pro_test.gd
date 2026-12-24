@@ -250,3 +250,50 @@ func test_nobody_is_made_of_air() -> void:
 	x["abil"] = []
 	x["gifts"] = Gift.ALL.keys().filter(func(k: String) -> bool: return Gift.ALL[k][3].get("dodge", 0) > 0)
 	assert_int(int(Glad.derive(x)["dodge"])).is_between(20, 60)
+
+
+func test_one_real_day_is_one_fight() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	Clock.at = 20000 * Clock.DAY - Clock.EAST + 9 * 3600           # nine in the morning
+	Clock.begin(g)
+	assert_str(Clock.phase(g)).is_equal("free")
+	g.end_day()
+	g.s["real"] = int(g.s["real"]) + 1
+	assert_int(Clock.behind(g)).is_equal(0)
+	assert_str(Clock.phase(g)).is_equal("wait")
+	Clock.at = 20001 * Clock.DAY - Clock.EAST + g.hour_of(g.my_pair()) * 3600 + 5
+	assert_str(Clock.phase(g)).is_equal("open")
+	Clock.at += Clock.GATE
+	assert_str(Clock.phase(g)).is_equal("missed")
+	g.play_pair(g.my_pair())
+	assert_str(Clock.phase(g)).is_equal("done")
+	Clock.at = 20002 * Clock.DAY - Clock.EAST - 1
+	assert_int(Clock.behind(g)).is_equal(0)
+	Clock.at += 1
+	assert_int(Clock.behind(g)).is_equal(1)
+	Clock.at += 400 * Clock.DAY
+	assert_int(Clock.behind(g)).is_equal(Game.DAYS)
+	Clock.at = 0
+
+
+func test_diamond_packs() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	var had: int = g.s["gems"]
+	assert_bool(Store.deliver(g, "gems_1")).is_true()
+	assert_bool(Store.deliver(g, "gems_1")).is_true()
+	assert_int(int(g.s["gems"]) - had).is_equal(240)                # the first one counts double
+	assert_bool(Store.deliver(g, "start")).is_true()
+	assert_bool(Store.can(g, "start")).is_false()
+	Store.deliver(g, "card")
+	Store.deliver(g, "card")
+	assert_int(Store.card(g)).is_equal(60)
+	had = g.s["gems"]
+	for d: int in 62:
+		g.s["day"] = int(g.s["day"]) + 1
+		Store.morning(g)
+	assert_int(int(g.s["gems"]) - had).is_equal(60 * Store.CARD_GEMS)
+	var last: float = 1e9
+	for id: String in Store.PACKS:                                  # bigger is always cheaper
+		var per: float = float(Store.PRODUCTS[id]["toman"]) / int(Store.PRODUCTS[id]["gems"])
+		assert_bool(per < last).is_true()
+		last = per

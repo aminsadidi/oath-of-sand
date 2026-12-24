@@ -89,9 +89,19 @@ func enter() -> void:
 	_nav = UI.row(2)
 	np.add_child(_nav)
 	_frame.add_child(np)
+	Clock.begin(App.game)
 	go(tab)
 	if App.game.s.has("live"):
-		HomePage.resume.call_deferred(self)
+		if App.game.s["live"].has("pair") and not (Clock.is_free(App.game) and Clock.behind(App.game) == 0):
+			App.game.s.erase("live")          # the clock decides: join it, or hear how it went
+		else:
+			HomePage.resume.call_deferred(self)
+	if not has_node("Beat"):
+		var t: Timer = Timer.new()
+		t.name = "Beat"
+		t.timeout.connect(func() -> void: HomePage.beat(self))
+		add_child(t)
+		t.start(1.0)
 
 
 func go(id: String) -> void:
@@ -238,6 +248,11 @@ func _top() -> void:
 		q.add_child(l)
 		q.add_child(UI.icon(k[1], 34))
 		b.add_child(q)
+		if k[0] == "gems":
+			var plus: Label = UI.bright("+", 28, Color("a8dc78"), UI.TITLE)
+			q.add_child(plus)
+			q.move_child(plus, 0)
+			UI.tap(b, func() -> void: GemPage.open(self))
 		r.add_child(b)
 		_money[k[0]] = b
 		var now: int = int(s[k[0]])
@@ -491,6 +506,10 @@ func ask(title: String, text: String, yes: String, call: Callable, kind: String 
 
 
 func toast(t: String, bad: bool = false) -> void:
+	if bad and t == Game.POOR:
+		App.sfx("error", -10.0)
+		GemPage.open(self, "برای این کار الماس کم داری.")
+		return
 	if is_instance_valid(_toast):
 		_toast.queue_free()
 	App.sfx("error" if bad else "reward", -10.0)

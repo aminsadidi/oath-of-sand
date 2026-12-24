@@ -4,6 +4,8 @@ extends Control
 
 signal closed(result: Dictionary)
 
+const THINK: int = 20                ## seconds to give an order in a live fight
+
 var b: Battle
 var me: int = 0
 var watch: bool = false              ## someone else's fight: cheer only
@@ -177,7 +179,8 @@ func _bottom() -> void:
 	cm.pressed.connect(func() -> void:
 		arena.far = not arena.far
 		cm.say = "دور" if arena.far else "نزدیک")
-	var row: Array = [sp, cm]
+	var live: bool = get_meta("place").get("timed", false)      # a live fight runs at the pace of the world
+	var row: Array = [cm] if live else [sp, cm]
 	if watch:
 		_water = Knob.make("water", "آب", _pour, "blue")
 		_label_water()
@@ -191,7 +194,7 @@ func _bottom() -> void:
 		_apple = Knob.make("gem", "", _aim_apple, "red")
 		_label_apple()
 		row.append(_apple)
-	row.append(Knob.make("clock", "برو آخرش", arena.skip))
+	row.append(Knob.make("clock", "بسپار به تیم" if live else "برو آخرش", arena.skip))
 	for k: Control in row:
 		_dock.add_child(UI.grow(k))
 		k.size_flags_vertical = SIZE_SHRINK_END
@@ -483,7 +486,20 @@ func _orders() -> void:
 					_next())))
 		c.add_child(tr)
 	var r: HBoxContainer = UI.row(12)
-	r.add_child(UI.grow(UI.button("دروازه را باز کنید!" if won else "ادامه بدهند", _next, "gold")))
+	var on: Button = UI.button("دروازه را باز کنید!" if won else "ادامه بدهند", _next, "gold")
+	r.add_child(UI.grow(on))
+	if get_meta("place").get("timed", false):          # the crowd does not wait for ever
+		var t: Timer = Timer.new()
+		t.set_meta("n", THINK)
+		t.autostart = true
+		on.text = Fa.digits("ادامه بدهند (%d)" % THINK)
+		t.timeout.connect(func() -> void:
+			t.set_meta("n", int(t.get_meta("n")) - 1)
+			on.text = Fa.digits("ادامه بدهند (%d)" % t.get_meta("n"))
+			if int(t.get_meta("n")) <= 0:
+				t.stop()
+				_next())
+		_sheet.add_child(t)
 	r.add_child(UI.grow(UI.button("بس است؛ برگردید" if won else "تسلیم؛ جانشان مهم‌تر است", func() -> void:
 		b.order(me, "yield")
 		_next(), "red", 21)))

@@ -2,27 +2,68 @@ class_name Store
 extends RefCounted
 ## Everything that costs real money, in one place. The shop of the platform (Myket) is not connected yet:
 ## while LIVE is false a purchase takes no money and the screen says so. Set LIVE only together with the real payment.
+## Diamonds buy time and luck, never weapons, wins or a place in the league.
 
 const LIVE: bool = false
+const CARD_DAYS: int = 30
+const CARD_GEMS: int = 15
+const START_DAYS: int = 10           ## how long the parcel for new schools is offered
 const PRODUCTS: Dictionary = {
 	"road": {"name": "راه طلایی", "toman": 99000, "text": "جایزه‌ی دوم همه‌ی ۲۰ پله‌ی این ماه، پله‌های گذشته هم حساب است."},
 	"coach_10": {"name": "۱۰ تحلیل مربی", "toman": 29000, "text": "هر طومار یک نبرد را باز می‌کند. تاریخ مصرف ندارد."},
 	"coach_40": {"name": "۴۰ تحلیل مربی", "toman": 79000, "text": "برای کسی که هر نبرد را مرور می‌کند."},
 	"vial_10": {"name": "۱۰ شیشه‌ی نیرو", "toman": 35000, "text": "هر شیشه %d انرژی به یک نفر، روزی یک بار." % Road.DRINK},
+	"start": {"name": "بسته‌ی مدرسه‌ی نو", "toman": 49000, "gems": 200, "text": "۲۰۰ الماس، ۵ شیشه‌ی نیرو و ۵ تحلیل مربی. فقط یک بار."},
+	"card": {"name": "سهم روزانه", "toman": 119000, "gems": 100, "text": "۱۰۰ الماس همین حالا و %d روز، هر روز %d الماس." % [CARD_DAYS, CARD_GEMS]},
+	"gems_1": {"name": "مشت الماس", "toman": 29000, "gems": 80},
+	"gems_2": {"name": "کیسه‌ی الماس", "toman": 79000, "gems": 250},
+	"gems_3": {"name": "صندوق الماس", "toman": 169000, "gems": 600},
+	"gems_4": {"name": "خزانه‌ی معبد", "toman": 349000, "gems": 1400},
+	"gems_5": {"name": "گنج سزار", "toman": 699000, "gems": 3200},
 }
+const PACKS: Array[String] = ["gems_1", "gems_2", "gems_3", "gems_4", "gems_5"]
+
+
+static func times(g: Game, id: String) -> int:
+	return int(g.s.get("bought", {}).get(id, 0))
 
 
 static func can(g: Game, id: String) -> bool:
-	return PRODUCTS.has(id) and not (id == "road" and bool(g.s["road"]["gold"]))
+	match id:
+		"road": return not bool(g.s["road"]["gold"])
+		"start": return times(g, id) == 0 and int(g.s["day"]) <= START_DAYS
+	return PRODUCTS.has(id)
+
+
+## Diamonds a product brings right now: the first of each pack counts double.
+static func gems(g: Game, id: String) -> int:
+	return int(PRODUCTS[id].get("gems", 0)) * (2 if id in PACKS and times(g, id) == 0 else 1)
+
+
+## Days the daily share still runs.
+static func card(g: Game) -> int:
+	return maxi(0, int(g.s.get("card", 0)) - int(g.s["day"]))
 
 
 ## Hands over a product that was paid for.
 static func deliver(g: Game, id: String) -> bool:
 	if not can(g, id):
 		return false
+	g.s["gems"] = int(g.s["gems"]) + gems(g, id)
 	match id:
 		"road": Road.gild(g)
 		"coach_10": Road.give(g, "scroll", 10)
 		"coach_40": Road.give(g, "scroll", 40)
 		"vial_10": Road.give(g, "vial", 10)
+		"start":
+			Road.give(g, "scroll", 5)
+			Road.give(g, "vial", 5)
+		"card": g.s["card"] = int(g.s["day"]) + card(g) + CARD_DAYS       # a second one is added behind the first
+	g.s.get_or_add("bought", {})[id] = times(g, id) + 1
 	return true
+
+
+static func morning(g: Game) -> void:
+	if int(g.s.get("card", 0)) >= int(g.s["day"]):
+		g.s["gems"] = int(g.s["gems"]) + CARD_GEMS
+		g.log_day("gem", "سهم روزانه رسید: +%d الماس." % CARD_GEMS)

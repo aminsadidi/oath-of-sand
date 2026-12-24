@@ -57,6 +57,11 @@ static func surprise(m: Main) -> void:
 				if not GiftView.news(m, func() -> void: surprise(m)):
 					surprise(m))
 		return
+	if g.s.has("away"):
+		var aw: Dictionary = g.s["away"]
+		g.s.erase("away")
+		_away(m, aw)
+		return
 	if g.s.has("lv_new"):
 		var lv: int = g.s["lv_new"]
 		g.s.erase("lv_new")
@@ -262,14 +267,67 @@ static func _sky(g: Game, ahead: int = 0) -> Control:
 	return r
 
 
-static func _finish_day(m: Main) -> void:
+## Once a second: nights that passed, the hour of the fight, the last warning.
+static func beat(m: Main) -> void:
 	var g: Game = App.game
-	if not _answered(m):
+	if not g or not g.s.has("real") or m.has_meta("night") or not m._frame.visible or (not m._pops.is_empty() and m._pops.back().get_meta("locked")):
 		return
-	if not g.my_pair().is_empty() and not g.is_played(g.my_pair()):
-		m.ask("هنوز نجنگیده‌ای", "اگر روز را تمام کنی، تیمت بدون دستورهای تو می‌جنگد.", "باشد، تمامش کن", func() -> void: _end(m))
-	else:
+	if Clock.behind(g) > 0:
+		m.close_all()
 		_end(m)
+		return
+	match Clock.phase(g):
+		"wait":
+			if Clock.left(g, g.my_pair()) == 60:
+				m.toast("یک دقیقه تا نبرد! همین‌جا بمان.")
+		"open":
+			m.close_all()
+			if g.can_field():
+				_open(m, g.my_pair(), false)
+			else:
+				_alone(m)
+		"missed":
+			_alone(m)
+
+
+## Nobody was here at the hour: they fought with the orders they had.
+static func _alone(m: Main) -> void:
+	var g: Game = App.game
+	var pair: Array = g.my_pair()
+	var out: Dictionary = g.play_pair(pair)
+	out["foe"] = g.party(pair[1 - pair.find(0)])["name"]
+	g.s["away"] = {"win": out["win"], "coins": out["coins"], "notes": out["notes"], "foe": out["foe"], "forfeit": out.get("forfeit", false)}
+	App.save()
+	if m._pops.is_empty():
+		m.refresh()
+		if m.tab == "home":
+			surprise(m)
+
+
+static func _away(m: Main, a: Dictionary) -> void:
+	var box: VBoxContainer = m.pop("بدون تو جنگیدند", func() -> void:
+		m.refresh()
+		surprise(m))
+	box.add_child(_emblem("laurel" if a["win"] else "skull", a["win"]))
+	box.add_child(UI.wrap("کسی سرپا نبود و «%s» بی‌جنگ برد." % a["foe"] if a["forfeit"] else ("«%s» را شکست دادند." if a["win"] else "به «%s» باختند.") % a["foe"], 27, UI.GOLD if a["win"] else UI.SAND, UI.BOLD))
+	if int(a["coins"]) > 0:
+		box.add_child(UI.money(int(a["coins"]), "coin", 32))
+	for n: String in a["notes"]:
+		box.add_child(UI.wrap(n, 21, UI.SAND))
+	box.add_child(UI.button("فهمیدم", m.close, "gold"))
+
+
+## A line that counts down by itself.
+static func _count(say: String, sec: Callable, size: int = 30) -> Label:
+	var l: Label = UI.bright("", size, UI.GOLD, UI.TITLE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var show: Callable = func() -> void: l.text = Fa.digits(say % Clock.text(sec.call()))
+	show.call()
+	var t: Timer = Timer.new()
+	t.autostart = true
+	t.timeout.connect(show)
+	l.add_child(t)
+	return l
 
 
 ## The town: what is fought today and what people talk about.
@@ -456,7 +514,6 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	p.add_child(c)
 	var foe: Dictionary = g.party(pair[1 - pair.find(0)])
 	c.add_child(Main.title("جام: %s" % Cup.title(g) if g.is_cup() else "نبرد لیگ", "%s، ساعت %d" % [versus(g.size_today()), g.hour_of(pair)]))
-	var end: Button = UI.button("پایان روز", func() -> void: _finish_day(m), "gold" if g.is_played(pair) else "dark", 30 if g.is_played(pair) else 21, "moon")
 	if g.is_played(pair):
 		var r: Dictionary = g.s["played"].filter(func(x: Dictionary) -> bool: return x["pair"] == pair)[0]
 		var won: bool = pair[r["winner"]] == 0
@@ -467,7 +524,7 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 		c.add_child(h)
 		if Fate.sky(g, 1) != "clear":
 			c.add_child(_sky(g, 1))
-		c.add_child(end)
+		c.add_child(_count("روز بعد: %s", func() -> int: return Clock.night(g), 27))
 		return
 	if Fate.is_rival(g, pair[1 - pair.find(0)]):
 		c.add_child(UI.bright("رقیب قسم‌خورده‌ات، %s، تماشا می‌کند" % Fate.rival(g)["owner"], 22, Color("ff8a68")))
@@ -488,7 +545,12 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	r.add_child(_side(g.side_team(pair[1 - pair.find(0)]), "" if g.is_cup() else "جایگاه %d" % g.rank_of(int(foe["id"])), false))
 	c.add_child(r)
 	if g.can_field():
-		var go: Button = UI.button("برو به میدان", func() -> void:
+		var free: bool = Clock.is_free(g)
+		if free:
+			c.add_child(UI.wrap("نبرد امروز هر وقت آماده بودی شروع می‌شود. از فردا هر نبرد ساعت خودش را دارد.", 21, UI.MUTED))
+		else:
+			c.add_child(_count("%s تا نبرد", func() -> int: return Clock.left(g, pair), 34))
+		var go: Button = UI.button("برو به میدان" if free else "ترکیب و نقشه را بچین", func() -> void:
 			if _answered(m):
 				TacticPage.open(m, pair), "gold", 36, "sword")
 		if int(g.s.get("deal", {}).get("day", 0)) == int(g.s["day"]):
@@ -498,7 +560,7 @@ static func _fight(m: Main, p: PanelContainer) -> void:
 	else:
 		c.add_child(UI.wrap("هیچ‌کس سرپا نیست که بجنگد.", 23, UI.RED.lightened(0.3)))
 	var b: HBoxContainer = UI.row(10)
-	for x: Button in [UI.button("انصراف", func() -> void: _quit(m), "dark", 21, "flag"), end]:
+	for x: Button in [UI.button("انصراف", func() -> void: _quit(m), "dark", 21, "flag")]:
 		x.custom_minimum_size.y = 62
 		b.add_child(UI.grow(x))
 	c.add_child(b)
@@ -602,6 +664,10 @@ static func _others(m: Main, box: VBoxContainer) -> void:
 			var l: Label = UI.label("برد با %s" % g.party(p[w["winner"]])["name"], 20, UI.GOLD, UI.BOLD)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			c.add_child(l)
+		elif Clock.left(g, p) > 0:
+			var hr: Label = UI.label("ساعت %d" % g.hour_of(p), 20, UI.MUTED, UI.BOLD)
+			hr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(hr)
 		else:
 			var bt: Button = UI.button("تماشا", func() -> void:
 				m.close_all()
@@ -659,6 +725,9 @@ const BOUT_FACE: Dictionary = {"wolves": "beast_wolf", "bear": "beast_bear", "li
 
 static func _bouts(m: Main) -> void:
 	var g: Game = App.game
+	if Clock.phase(g) == "wait" and Clock.left(g, g.my_pair()) < 300:
+		m.toast("نبرد اصلی نزدیک است. تمرین بماند برای بعدش.", true)
+		return
 	var box: VBoxContainer = m.pop("نبرد تمرینی")
 	box.add_child(UI.wrap("تمرین امروز انجام شد. فردا دوباره." if Bout.done_today(g) else "روزی یک بار. با هر سطح شهرت یک نبرد تازه باز می‌شود. زخم و مرگ واقعی است.", 22, UI.MUTED))
 	for d: Dictionary in Bout.list():
@@ -804,6 +873,7 @@ static func _open(m: Main, pair: Array, watching: bool) -> void:
 	var me: int = maxi(0, pair.find(0))
 	var v: Dictionary = Venue.of(g, pair)
 	v["note"] = "%d تماشاگر، خانه‌ی خودت" % Venue.people(g, pair) if v["side"] == 1 else "مهمان هستی؛ مردم طرف آن‌ها هستند" if v["side"] == -1 else ""
+	v["timed"] = not watching and not Clock.is_free(g)
 	_play(m, b, me, watching, v, func(dead: Array) -> Callable:
 		if not watching:
 			g.s.erase("live")
@@ -1008,14 +1078,18 @@ static func _end(m: Main) -> void:
 	dark.mouse_filter = Control.MOUSE_FILTER_STOP
 	m.add_child(UI.full(dark))
 	m.create_tween().tween_property(dark, "color:a", 0.75, 0.25)
-	for p: Array in g.today().duplicate():
-		if not (0 in p) and not g.is_played(p):
-			await m.get_tree().process_frame
-			g.play_pair(p)
-	await m.get_tree().process_frame
+	var nights: int = maxi(1, Clock.behind(g))
+	for k: int in nights:
+		for p: Array in g.today().duplicate():
+			if not (0 in p) and not g.is_played(p):
+				await m.get_tree().process_frame
+				g.play_pair(p)
+		await m.get_tree().process_frame
+		g.end_day()
+		g.s["real"] = int(g.s.get("real", Clock.today())) + 1
 	dark.queue_free()
 	m.remove_meta("night")
-	g.end_day()
+	g.s.erase("away")
 	App.save()
 	var after: Callable = func() -> void: m.go("home")
 	if not g.s["season_end"].is_empty():
@@ -1028,6 +1102,8 @@ static func _end(m: Main) -> void:
 		var then: Callable = after
 		after = func() -> void: _cup_won(m, w, then)
 	var box: VBoxContainer = m.pop("شب روز %d" % (int(g.s["day"]) - 1), after)
+	if nights > 1:
+		box.add_child(UI.wrap("%d روز نبودی. مدرسه بدون تو چرخید و هر روز جنگید." % nights, 24, UI.GOLD, UI.BOLD))
 	_night(g, box)
 	if g.s["season_end"].is_empty() and int(g.s["sday"]) > 1:
 		box.add_child(_tomorrow(g))

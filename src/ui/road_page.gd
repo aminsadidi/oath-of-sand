@@ -177,12 +177,16 @@ static func _price(n: int) -> String:
 	return "%d٬%03d" % [n / 1000, n % 1000]
 
 
-static func _buy(m: Main, id: String) -> void:
+static func _buy(m: Main, id: String, done: Callable = Callable()) -> void:
 	if Store.LIVE:
 		return                          # the payment of the platform comes here
 	m.ask("خرید آزمایشی", "پرداخت واقعی هنوز وصل نیست. برای امتحان، «%s» بدون پول به تو داده می‌شود." % Store.PRODUCTS[id]["name"], "امتحانی بده", func() -> void:
 		if Store.deliver(App.game, id):
 			App.save()
 			App.sfx("purchase")
-			m.close()
+			if done.is_valid():
+				done.call()
+				m.reward("gem")
+			else:
+				m.close()
 			m.toast("%s رسید." % Store.PRODUCTS[id]["name"]))

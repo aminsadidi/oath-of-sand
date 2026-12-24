@@ -81,6 +81,8 @@ func _run(k: int) -> void:
 		await _shot("00_intro", 1.5)
 		_m.queue_free()
 	App.game = _school()
+	Clock.at = 20000 * Clock.DAY - Clock.EAST + 9 * 3600
+	App.game.s["real"] = 20000
 	var g: Game = App.game
 	_m = Main.new()
 	add_child(_m)
@@ -107,6 +109,9 @@ func _run(k: int) -> void:
 			_m.close_all()
 			HomePage._city(_m)
 			await _shot("06_paper")
+			_m.close_all()
+			GemPage.open(_m)
+			await _long("08_gems", 2)
 			_m.close_all()
 			_m._levels()
 			await _shot("07_levels")

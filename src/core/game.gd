@@ -12,6 +12,7 @@ const MAX_SIDE: int = 5
 ## One entry for each of the ten leagues, the poorest first.
 const MONEY: Array[int] = [100, 132, 170, 216, 270, 338, 420, 525, 650, 800]
 const LAST: int = 10
+const POOR: String = "الماس کافی نیست."      ## the shell opens the diamond stall when it hears this
 const COST: Dictionary = {"camp": 8, "heal": 3, "shop": 5, "build": 6, "slot": 60}
 const WEAPONS: Array[String] = ["gladius", "spatha", "sica", "hasta", "trident", "axe", "mace", "pugio"]
 const WEAR: Array[String] = ["net", "scutum", "scutum", "parma", "parma", "helmet_murmillo", "helmet_thraex", "helmet_open", "cuirass", "tunic", "tunic", "manica", "bracer", "gloves", "greaves", "trousers", "sandals"]
@@ -158,7 +159,7 @@ func vow(x: Dictionary) -> String:
 	if int(x.get("vow", 0)) == int(s["season"]):
 		return "فورتونا هر فصل فقط یک بار به هر نفر گوش می‌دهد."
 	if not pay_gems(vow_cost(x)):
-		return "الماس کافی نیست."
+		return POOR
 	x["vow"] = int(s["season"])
 	var id: String = Gift.give(rng, x)
 	if id != "":
@@ -494,7 +495,7 @@ func finish_camp(g: Dictionary) -> String:
 	if int(g["camp"]) <= 0:
 		return ""
 	if not pay_gems(COST["camp"]):
-		return "الماس کافی نیست."
+		return POOR
 	while int(g["camp"]) > 0:
 		_camp_day(g)
 	return ""
@@ -592,7 +593,7 @@ func heal_cost(g: Dictionary) -> int:
 
 func heal_now(g: Dictionary) -> String:
 	if not pay_gems(heal_cost(g)):
-		return "الماس کافی نیست."
+		return POOR
 	g["injury"] = {}
 	return ""
 
@@ -610,7 +611,7 @@ func stock_shop() -> void:
 
 func refresh_shop() -> String:
 	if not pay_gems(COST["shop"]):
-		return "الماس کافی نیست."
+		return POOR
 	stock_shop()
 	return ""
 
@@ -787,7 +788,7 @@ func finish_build() -> String:
 	if s["work"].is_empty():
 		return ""
 	if not pay_gems(int(s["work"]["days"]) * int(COST["build"])):
-		return "الماس کافی نیست."
+		return POOR
 	_built()
 	return ""
 
@@ -1382,6 +1383,7 @@ func end_day() -> void:
 	Books.close_day(self)
 	s["day"] += 1
 	Road.morning(self)
+	Store.morning(self)
 	s["best_league"] = mini(int(s["league"]), int(s.get("best_league", LAST)))
 	s["gems"] += 2
 	if int(s.get("gift_day", 0)) == int(s["day"]) and s["glads"].size() < capacity():

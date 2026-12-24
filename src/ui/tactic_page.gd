@@ -36,6 +36,13 @@ static func open(m: Main, pair: Array) -> void:
 		box.add_child(UI.button("بستن دستورهای تک‌نفره" if more[0] else "دستور جدا برای هر نفر", func() -> void:
 			more[0] = not more[0]
 			draw[0].call(), "dark", 22, "plus" if not more[0] else ""))
+		if not pair.is_empty() and 0 in pair and Clock.phase(g) == "wait":
+			box.add_child(UI.wrap("ساعت %d می‌جنگند. اگر آن وقت این‌جا باشی، وسط نبرد دستور می‌دهی؛ اگر نباشی با همین نقشه می‌روند." % g.hour_of(pair), 21, UI.GOLD, UI.BOLD))
+			box.add_child(UI.button("تیم آماده است", func() -> void:
+				App.save()
+				App.sfx("power_up", -8.0)
+				m.close(), "gold", 34, "sword"))
+			return
 		box.add_child(UI.button("شروع نبرد", func() -> void:
 			m.close()
 			HomePage._open(m, pair, false), "gold", 34, "sword"))
