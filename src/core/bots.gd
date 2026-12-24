@@ -245,14 +245,15 @@ static func neighbours(g: Game) -> Array:
 	return out
 
 
-const HARD: int = 5                ## the most points over the usual level; reached step by step, one a league
+## Points of the rivals over the usual level, from the sand pit up to Rome: a slope, no wall. Measured with tools/crowd_sim.gd.
+const SLOPE: Array[int] = [-1, 1, 3, 5, 6, 8, 9, 10, 11, 12]
 
 
 static func squad(g: Game, b: Dictionary, late: int) -> Array:
 	var gl: Array = b.get("glads", [])
 	var first: bool = int(g.s["season"]) == 1
 	var ws: int = int(g.s["world"]["ws"])
-	var level: int = Glad.TIER_STAT[0] - maxi(0, 6 - late) + clampi((int(b["lv"]) - 25) / 2, -2, 2) if first else int(b["lv"]) - 1 - wit(int(b["lg"]), b) / 30 + (-1 if int(g.s["league"]) == Game.LAST else mini(Game.LAST - int(g.s["league"]), HARD))          # a slope: each league a little harder than usual
+	var level: int = Glad.TIER_STAT[0] - maxi(0, 6 - late) + clampi((int(b["lv"]) - 25) / 2, -2, 2) if first else int(b["lv"]) - 1 - wit(int(b["lg"]), b) / 30 + SLOPE[Game.LAST - int(g.s["league"])]
 	if gl.is_empty():
 		for i: int in 6:
 			gl.append(recruit(g, gl, late / 4 if first else 1 + late / 4))

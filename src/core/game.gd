@@ -147,6 +147,25 @@ func pay(cost: int, kind: String = "other") -> bool:
 	return true
 
 
+## A vow to Fortuna: one ability by luck, once a season for each man. It may just as well be a flaw.
+func vow_cost(x: Dictionary) -> int:
+	return 50 + 35 * Gift.used(x)
+
+
+func vow(x: Dictionary) -> String:
+	if Gift.room(x) <= 0:
+		return "جای خالی ندارد."
+	if int(x.get("vow", 0)) == int(s["season"]):
+		return "فورتونا هر فصل فقط یک بار به هر نفر گوش می‌دهد."
+	if not pay_gems(vow_cost(x)):
+		return "الماس کافی نیست."
+	x["vow"] = int(s["season"])
+	var id: String = Gift.give(rng, x)
+	if id != "":
+		s.get_or_add("gifted", []).append([x["id"], id])
+	return ""
+
+
 func pay_gems(cost: int) -> bool:
 	if int(s["gems"]) < cost:
 		return false
@@ -461,6 +480,7 @@ func start_camp(g: Dictionary, stat: String) -> String:
 	if not pay(money(20), "train"):
 		return "سکه کافی نیست."
 	g["camp"] = 2
+	g["drill"] = stat                  # the nightly training may change meanwhile, the camp does not
 	g["train"] = stat
 	s["lineup"].erase(g["id"])
 	return ""
@@ -482,7 +502,7 @@ func finish_camp(g: Dictionary) -> String:
 
 func _camp_day(g: Dictionary) -> void:
 	g["camp"] = int(g["camp"]) - 1
-	_gain(g, g["train"], 300)
+	_gain(g, str(g.get("drill", g["train"])) if str(g.get("drill", g["train"])) in Glad.STATS else "str", 300)
 	change(g, "energy", -14)
 	if int(g["camp"]) == 0:
 		if pct(camp_risk(g)):

@@ -202,6 +202,8 @@ static func open(m: Main, x: Dictionary, foreign: bool = false) -> void:
 		match at[0] if not foreign else at[0] * 2:
 			0:
 				body.add_child(GiftView.board(x))
+				if not foreign and Gift.room(x) > 0:
+					body.add_child(_vow(m, x, draw[0]))
 				_numbers(body, x)
 			1: _work(m, body, x, draw[0])
 			2: _soul(body, x, foreign)
@@ -446,6 +448,29 @@ static func _deeds(m: Main, box: VBoxContainer, x: Dictionary, redraw: Callable)
 	else:
 		q2.add_child(UI.grow(UI.button("بفروش", func() -> void: _sell(m, x, redraw), "red", 20)))
 	box.add_child(q2)
+
+
+static func _vow(m: Main, x: Dictionary, redraw: Callable) -> Control:
+	var g: Game = App.game
+	var p: PanelContainer = UI.plate("panel", 14)
+	(p.get_theme_stylebox("panel") as Plate).wash = Card.VIOLET
+	var c: VBoxContainer = UI.col(6)
+	c.add_child(UI.bright("نذر برای فورتونا", 26, Color("e3c6ff"), UI.TITLE))
+	c.add_child(UI.wrap("ایزدبانوی بخت همین حالا یک جای خالی را پر می‌کند. شاید موهبت بدهد، شاید نقص. هر فصل یک بار.", 19, UI.SAND))
+	var done: bool = int(x.get("vow", 0)) == int(g.s["season"])
+	var b: Button = UI.button("این فصل جوابش را داده" if done else "نذر کن: %d" % g.vow_cost(x), func() -> void:
+		var no: String = g.vow(x)
+		if no != "":
+			m.toast(no, true)
+			return
+		App.save()
+		m._top()
+		if not GiftView.news(m, redraw):
+			redraw.call(), "dark" if done else "gold", 25, "" if done else "gem")
+	b.disabled = done or g.vow_cost(x) > int(g.s["gems"])
+	c.add_child(b)
+	p.add_child(c)
+	return p
 
 
 ## Why he costs what he costs.

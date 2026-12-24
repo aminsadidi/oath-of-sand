@@ -213,3 +213,30 @@ func test_unknown_event_is_dropped() -> void:
 	var h: Game = Game.from_save(g.to_save().duplicate(true))
 	assert_bool(h.s["event"].is_empty()).is_true()
 	h.end_day()
+
+
+func test_vow_gives_one_ability_a_season() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	var x: Dictionary = g.s["glads"][0]
+	x["places"] = 6
+	x["gifts"] = []
+	x["abil"] = []
+	g.s["gems"] = 500
+	assert_str(g.vow(x)).is_equal("")
+	assert_int(Gift.used(x)).is_equal(1)
+	assert_int(int(g.s["gems"])).is_equal(450)
+	assert_str(g.vow(x)).is_not_equal("")
+	assert_int(int(g.s["gems"])).is_equal(450)
+
+
+func test_camp_goes_on_when_the_nightly_training_changes() -> void:
+	var g: Game = Game.start("آزمون", 0, 0, 3)
+	var x: Dictionary = g.s["glads"][0]
+	g.s["lineup"] = []
+	g.s["coins"] = 500
+	x["camp"] = 2
+	x["drill"] = "agi"
+	x["train"] = "rest"
+	var was: int = int(x["agi"]) * 100 + int(x["xp"].get("agi", 0))
+	g._camp_day(x)
+	assert_int(int(x["agi"]) * 100 + int(x["xp"].get("agi", 0))).is_greater(was)

@@ -110,7 +110,8 @@ static func button(t: String, call: Callable, kind: String = "dark", size: int =
 	b.button_up.connect(func() -> void: Fx.spring(b, false))
 	b.pressed.connect(func() -> void:
 		App.sfx("button", -6.0)
-		call.call())
+		if call.is_valid():
+			call.call())
 	return b
 
 

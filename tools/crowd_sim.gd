@@ -98,6 +98,10 @@ func _day(g: Game, kind: String, r: Pcg32, row: Dictionary) -> void:
 		x["train"] = Glad.STATS[(n + int(g.s["day"])) % 4] if int(x["energy"]) > tired else "rest"
 		x["taper"] = kind == "clever"
 		n += 1
+	if kind in ["payer", "clever"]:
+		for x: Dictionary in g.s["glads"]:
+			if Gift.room(x) > 0 and g.vow_cost(x) * 3 < int(g.s["gems"]):
+				g.vow(x)
 	if kind == "payer":
 		for id: int in g.sent():
 			if int(g.glad(id)["energy"]) < 60:
