@@ -11,7 +11,8 @@ const MOOD: Dictionary = {
 	"home": Color(0.36, 0.20, 0.10, 0.55), "team": Color(0.44, 0.13, 0.12, 0.62), "market": Color(0.12, 0.30, 0.42, 0.66),
 	"league": Color(0.34, 0.25, 0.07, 0.62), "school": Color(0.10, 0.32, 0.27, 0.62),
 }
-const TWICE: int = 250               ## ms: a second "back" so soon is the same press
+const TWICE: int = 400               ## ms: a second "back" so soon is the same press
+const FRAMES: int = 4                ## and so is one within these frames, however long a slow phone needs for them
 const PLACE: Dictionary = {"team": "places/barracks", "market": "places/market", "league": "places/arena_1", "school": "places/smithy"}
 
 var tab: String = "home"
@@ -27,6 +28,7 @@ var _nav: HBoxContainer
 var _frame: VBoxContainer
 var _pops: Array[Control] = []
 var _went_back: int = -TWICE
+var _back_frame: int = -FRAMES
 var _toast: Control
 var _seen: Dictionary = {}           ## last shown money, so that the numbers can run
 var _money: Dictionary = {}          ## "coins" -> its plate in the top bar
@@ -564,9 +566,13 @@ func did(answer: String, good: String = "") -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		var now: int = Time.get_ticks_msec()
-		if now - _went_back < TWICE:        # Android 16 reports one press two times
+		var frame: int = Engine.get_process_frames()
+		var twice: bool = now - _went_back < TWICE or frame - _back_frame < FRAMES      # Android 16 reports one press two times
+		print("back after %d ms, %d frames%s" % [now - _went_back, frame - _back_frame, ", the same press" if twice else ""])
+		if twice:
 			return
 		_went_back = now
+		_back_frame = frame
 		if has_meta("night"):
 			return
 		if not _frame.visible:              # a fight is on: the sand has no back door
