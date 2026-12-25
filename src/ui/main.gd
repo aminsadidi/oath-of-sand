@@ -11,6 +11,7 @@ const MOOD: Dictionary = {
 	"home": Color(0.36, 0.20, 0.10, 0.55), "team": Color(0.44, 0.13, 0.12, 0.62), "market": Color(0.12, 0.30, 0.42, 0.66),
 	"league": Color(0.34, 0.25, 0.07, 0.62), "school": Color(0.10, 0.32, 0.27, 0.62),
 }
+const TWICE: int = 250               ## ms: a second "back" so soon is the same press
 const PLACE: Dictionary = {"team": "places/barracks", "market": "places/market", "league": "places/arena_1", "school": "places/smithy"}
 
 var tab: String = "home"
@@ -25,6 +26,7 @@ var _page: VBoxContainer
 var _nav: HBoxContainer
 var _frame: VBoxContainer
 var _pops: Array[Control] = []
+var _went_back: int = -TWICE
 var _toast: Control
 var _seen: Dictionary = {}           ## last shown money, so that the numbers can run
 var _money: Dictionary = {}          ## "coins" -> its plate in the top bar
@@ -561,6 +563,10 @@ func did(answer: String, good: String = "") -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var now: int = Time.get_ticks_msec()
+		if now - _went_back < TWICE:        # Android 16 reports one press two times
+			return
+		_went_back = now
 		if has_meta("night"):
 			return
 		if not _frame.visible:              # a fight is on: the sand has no back door
