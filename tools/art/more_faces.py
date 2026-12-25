@@ -1,5 +1,5 @@
 """The second art order: many more faces, made by an agent that wakes up every hour.
-Writes docs/art-faces.md (for the agent), docs/art-faces.csv (for the importer) and, through tools/factory/looks.py,
+Writes docs/faces/pack_*.txt (for the agent, its rules are in docs/art-faces.md), docs/art-faces.csv (for the importer) and, through tools/factory/looks.py,
 what each of them looks like in the arena. Run: python3 tools/art/more_faces.py
 
 Every person is put together from the pools below. The dice are fixed by the name, so a second run writes the same order;
@@ -9,6 +9,8 @@ from collections import Counter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 SETS = [2, 3, 4, 5]                 # <nation>_<type>_2 ... _5: every set is complete in itself
+CROWD = range(6, 41)                # and the big crowd after them: 35 sets of 80, for an agent that works until its limit
+APART = 6                           # two people of one nation in the crowd differ in at least so many of the twelve features
 
 # the words after every single prompt
 COMMON = ("Framing: head, neck and upper chest, square 1:1, head turned slightly to one side, both eyes visible, eyes at 40 percent from the top, small empty space above the hair, "
@@ -135,6 +137,57 @@ def _person(name, nation, kind, turn, seen):
     return text, {"body": body, "woman": woman, "skin": skin, "hair": hs, "hair_color": cs, "beard": bs, "strap": kind in ("veteran", "brute", "stoic")}
 
 
+# only for the crowd: more words, so that thousands stay apart
+AGE = {"rookie": (22, 25), "veteran": (41, 56), "brute": (26, 40), "swift": (22, 31), "cunning": (27, 48), "showman": (23, 35), "fury": (24, 42), "stoic": (29, 47), "lioness": (22, 38), "shadow": (24, 45)}
+WHO = {"rookie": "new to the arena, lean", "veteran": "survivor of many fights, thick scarred body", "brute": "huge, giant neck and heavy bones", "swift": "wiry, light and quick", "cunning": "clever survivor with watchful eyes",
+       "showman": "handsome favourite of the crowd, athletic", "fury": "wild fighter, veins on the neck", "stoic": "disciplined, upright posture", "lioness": "strong arena fighter with athletic shoulders", "shadow": "lean and silent fighter"}
+BROW = ["thick straight brows", "thin arched brows", "bushy untidy brows", "low heavy brows", "one brow higher than the other", "short pale brows", "brows that almost meet", "a deep crease between the brows"]
+EYE = ["deep-set", "large round", "narrow", "almond-shaped", "heavy-lidded", "wide-set", "close-set", "slightly drooping", "sharp upturned"]
+BUILD = ["ears that stick out", "small flat ears", "sunken cheeks", "full cheeks", "a long neck", "a prominent Adam's apple", "deep laugh lines", "a crooked jaw", "a double chin", "a weak chin", "very strong cheekbones", "tired bags under the eyes", "a high smooth forehead", "a low forehead"]
+SCARS = ["a scar through the upper lip", "a torn ear lobe", "a thin scar under one eye", "pockmarked cheeks", "a crooked scar on the forehead", "a healed cut on the chin", "a claw mark on the neck", "a dark birthmark on the cheek", "a bruise fading on the cheekbone", "smooth clear skin on the cheeks"]
+MOODS = {
+ "man": ["suspicious", "calm and friendly", "exhausted but unbroken", "mocking", "deep in thought", "cold hate", "quiet joy", "full of pride", "grieving", "fearless", "impatient", "respectful and serious", "wild laughter", "disgusted", "hopeful, looking up", "ready to strike"],
+ "woman": ["suspicious", "calm and warm", "exhausted but unbroken", "mocking", "deep in thought", "cold anger", "quiet joy", "full of pride", "grieving", "fearless", "impatient", "respectful and serious", "laughing freely", "contemptuous", "hopeful, looking up", "ready to strike"]}
+COLOUR = ["undyed", "rust-red", "ochre", "moss-green", "faded blue", "grey", "dark brown", "wine-red", "cream", "charcoal", "mustard", "dusty purple"]
+CLOTH = {
+ "poor": ["a torn {} linen tunic", "a patched {} wool tunic", "a {} work shirt with one bare shoulder", "a {} blanket thrown around the shoulders", "a {} tunic with a rope belt over the shoulder"],
+ "man": ["a {} tunic with a leather collar", "a {} cloak pinned on one shoulder", "a leather harness over a {} tunic", "a {} scarf around the neck and a bare chest", "a fur strip over a {} tunic", "a {} sash across a bare chest", "a quilted {} vest", "a hooded {} cloak pushed back"],
+ "woman": ["a high-necked {} tunic", "a {} cloak pinned over a high-necked tunic", "a leather shoulder guard over a {} tunic", "a {} shawl wrapped around neck and shoulders", "a {} tunic with crossed leather straps", "a fur collar over a {} tunic", "a leather vest over a {} linen tunic", "a hooded {} cloak pushed back over a closed tunic"]}
+
+
+def _one_of_many(name, nation, kind, others):
+    """Like _person, but measured against everybody of this nation: of many throws of the dice the one that is furthest from all others."""
+    words, skin, colours, eyes, marks = NATION[nation]
+    body = TYPE[kind][1]
+    woman, d, best, far = body == "woman", random.Random("oath of sand crowd " + name), None, -1
+    faces = [f for f in FACE if not re.search({"lean": "thick neck|heavy jaw", "brute": "narrow|bony|triangular", "woman": "thick neck|heavy jaw"}.get(body, "$^"), f)]
+    mouths = [m for m in MOUTH if kind in ("veteran", "brute", "fury", "swift") or "missing" not in m]
+    builds = [b for b in BUILD if not (woman and "Adam" in b) and not (body == "lean" and re.search("double|full", b)) and not (body == "brute" and re.search("long neck|sunken", b)) and not (kind == "showman" and re.search("double|weak|bags", b))]
+    for _ in range(120):
+        hair, hs = d.choice(HAIR_WOMAN if woman else HAIR_NUBIAN if nation == "nubian" else HAIR)
+        beard, bs = ("", "none") if woman else d.choice(FIRST_BEARD if kind == "rookie" else BEARD)
+        colour, cs = d.choice(colours)
+        age = d.randint(*AGE[kind])
+        if age >= 41: colour, cs = d.choice([("grey", "grey"), ("white", "white"), ("grey-streaked " + colour, "grey"), (colour, cs)])
+        if kind in ("rookie", "showman") and hs == "receding": continue
+        if beard == "dark stubble" and cs in ("blond", "ginger", "red", "white", "grey"): beard = "rough stubble"
+        cloth, dye = d.choice(CLOTH["poor" if kind == "rookie" else "woman" if woman else "man"]), d.choice(COLOUR)
+        t = (d.choice(faces), d.choice([b for b in BROW if "meet" not in b or nation != "syrian"]), d.choice(EYE), d.choice(eyes), d.choice(NOSE), d.choice(mouths), d.choice(builds), hair, beard or age // 4, colour, d.choice(marks), d.choice(SCARS))
+        if "forehead" in t[0] and "forehead" in t[6] or "cheek" in t[0] and "cheek" in t[6] or "narrow" in t[0] and "full" in t[6]: continue
+        if len({w for x in t[10:] for w in re.findall("cheek|forehead|scar|brow", x)}) < sum(len(re.findall("cheek|forehead|scar|brow", x)) for x in t[10:]): continue      # two marks on one spot
+        apart = min((sum(a != b for a, b in zip(t, o)) for o in others), default=99)
+        if apart > far: best, far, rest = t, apart, (hs, cs, bs, beard, age, cloth, dye)
+    if far < APART: raise ValueError(f"{name} is too close to somebody: {far}")
+    others.append(best)
+    face, brow, shape, eye, nose, mouth, build, hair, _, colour, mark, scar = best
+    hs, cs, bs, beard, age, cloth, dye = rest
+    people = words.replace("tribesman", "tribeswoman") if woman else words
+    looks = [face, brow, f"{shape} {eye} eyes", nose, mouth, build, hair.replace("%s", colour)] + ([beard] if beard else []) + [mark, scar]
+    text = f"Character portrait of one gladiator, {'woman' if woman else 'man'} of about {age}, {WHO[kind]}, {people}. {', '.join(looks).capitalize()}. Mood: {d.choice(MOODS['woman' if woman else 'man'])}. Wearing {cloth.format(dye)}."
+    text = re.sub(r"\ba (undyed|ochre)", r"an \1", text)
+    return text, {"body": body, "woman": woman, "skin": skin, "hair": hs, "hair_color": cs, "beard": bs, "strap": kind in ("veteran", "brute", "stoic")}
+
+
 def people():
     """[(name, folder, text, look)] in the order they are to be made: whenever the agent stops, what is there is balanced."""
     out, seen = [], {n: set() for n in NATION}
@@ -149,6 +202,12 @@ def people():
             for n in NATION:
                 name = f"{n}_{kind}_{s}"
                 out.append((name, f"faces_{s}", *_person(name, n, kind, turn, seen[n])))
+    others = {n: [] for n in NATION}
+    for s in CROWD:
+        for kind in TYPE:
+            for n in NATION:
+                name = f"{n}_{kind}_{s}"
+                out.append((name, f"faces_{s}", *_one_of_many(name, n, kind, others[n])))
     return out
 
 
@@ -156,9 +215,11 @@ if __name__ == "__main__":
     out = people()
     assert len({p[0] for p in out}) == len(out) and len({p[2] for p in out}) == len(out) and not any("%" in p[2] for p in out)
     with open(ROOT + "/docs/art-faces.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh); w.writerow(["file", "size", "prompt"]); w.writerows((f"final/{f}/{n}.png", "1024x1024", t + " " + COMMON) for n, f, t, _ in out)
-    brief = open(ROOT + "/docs/art-faces.md", encoding="utf-8").read().split("<!-- list -->")[0]
-    md = [brief + f"<!-- list -->\n\n## LIST ({len(out)} pictures)\n"]
-    for i, (n, f, t, _) in enumerate(out): md.append(f"{i + 1:03d} | {f}/{n}.png | {t}")
-    open(ROOT + "/docs/art-faces.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+        w = csv.writer(fh); w.writerow(["file", "size", "prompt"]); w.writerows((f"final/{f}/{n}.png", "1024x1024", t) for n, f, t, _ in out)
+    # one small text file per folder, so that an agent reads only the eighty it is working on
+    d = ROOT + "/docs/faces"; os.makedirs(d, exist_ok=True)
+    for i, folder in enumerate(dict.fromkeys(p[1] for p in out)):
+        l = [p for p in out if p[1] == folder]
+        with open(f"{d}/pack_{i + 1:02d}.txt", "w", encoding="utf-8") as fh:
+            fh.write(f"PACK {i + 1:02d} | Drive folder: final/{folder} | {len(l)} pictures\n\nCOMMON:\n{COMMON}\n\nLIST:\n" + "".join(f"{n}.jpg | {t}\n" for n, _, t, _ in l))
     print(len(out), Counter(p[1] for p in out))

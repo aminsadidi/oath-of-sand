@@ -3,7 +3,8 @@ extends RefCounted
 ## One gladiator, stored as a plain Dictionary. This file creates them and works out what their numbers mean.
 
 ## How many portraits one type may have (docs/art-faces.md).
-const PORTRAITS: int = 5
+const PORTRAITS: int = 40
+static var _painted: Dictionary = {}     ## type -> its portraits; the folder does not change while the game runs
 const STATS: Array[String] = ["str", "agi", "end", "skl"]
 const SLOTS: Array[String] = ["weapon", "off", "helmet", "body", "arm", "hand", "legs", "feet"]
 const FACE_OF: Array = [
@@ -56,11 +57,14 @@ static func painted(face: String) -> bool:
 
 ## Every painted portrait of a type: <nation>_<type>, then _2, _3... New pictures count as soon as they are in the folder.
 static func portraits(type: String) -> Array[String]:
+	if _painted.has(type):
+		return _painted[type]
 	var l: Array[String] = []
 	for k: int in range(1, PORTRAITS + 1):
 		var face: String = type if k == 1 else "%s_%d" % [type, k]
 		if painted(face):
 			l.append(face)
+	_painted[type] = l
 	return l
 
 

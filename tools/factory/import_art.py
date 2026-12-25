@@ -56,7 +56,8 @@ def ungreen(im):
 
 def convert(raw, key):
     kind = key.split("/")[0]; green, size, q = KIND[kind]; im = Image.open(io.BytesIO(raw)); im.load()
-    if kind == "faces" and not re.search(r"_\d$|_legend|_queen|/beast_", key): size = (512, 512)      # the first eighty stay sharp, the many later ones small
+    if int((re.search(r"^faces/.*_(\d+)$", key) or [0, 0])[1]) > 5: size, q = (224, 224), 74      # the crowd: thousands of them, 4 KB each
+    elif kind == "faces" and not re.search(r"_\d$|_legend|_queen|/beast_", key): size = (512, 512)      # the first eighty stay sharp, the many later ones small
     if min(im.size) < min(size): raise ValueError(f"too small: {im.size[0]}x{im.size[1]}")
     if green:
         o = ungreen(im); m = size[0] - 12; k = min(m / o.width, m / o.height); o = o.resize((max(1, round(o.width * k)), max(1, round(o.height * k))), Image.LANCZOS)
@@ -68,7 +69,13 @@ def convert(raw, key):
     if key == "brand/icon": im.save(f"{OUT}/{key}.png")
 
 
+def mark(im):
+    """A picture in 256 signs: the same picture under two names has (almost) the same ones."""
+    a = np.asarray(im.convert("L").resize((17, 16), Image.LANCZOS)).astype(int); return a[:, 1:] > a[:, :-1]
+
+
 def main():
+    start = time.time(); marks = {}; late = 0
     wanted = {r["file"][6:-4]: int(r["phase"]) for r in csv.DictReader(open(ROOT + "/docs/art-prompts.csv", encoding="utf-8"))}
     wanted.update({"faces/" + r["file"].split("/")[-1][:-4]: 8 for r in csv.DictReader(open(ROOT + "/docs/art-faces.csv", encoding="utf-8"))})
     wanted.update({"items/helmet_murmillo_t4": 0, "items/sica_t1": 0})
@@ -82,7 +89,15 @@ def main():
         key = next((k for k in wanted if name == k or name.endswith("/" + k)), None) or next((k for k in wanted if k.split("/")[1] == name.split("/")[-1]), None)
         if not key: bad[path] = "unknown name"; continue
         if seen.get(key) == tag and os.path.exists(f"{OUT}/{key}.webp") and "--force" not in sys.argv: continue
-        try: convert(read(), key); seen[key] = tag; new += 1; print("ok ", key)
+        if time.time() - start > 1500: late += 1; continue      # the rest comes with the next run, three hours later
+        try:
+            raw = read()
+            if key.startswith("faces/"):
+                if not marks: marks.update({k: mark(Image.open(f"{OUT}/{k}.webp")) for k in seen if k.startswith("faces/") and os.path.exists(f"{OUT}/{k}.webp")})
+                m = mark(Image.open(io.BytesIO(raw))); twin = next((k for k, o in marks.items() if k != key and (m != o).sum() < 14), None)
+                if twin: raise ValueError(f"the same picture as {twin}")
+                marks[key] = m
+            convert(raw, key); seen[key] = tag; new += 1; print("ok ", key)
         except Exception as e: bad[key] = str(e); print("BAD", key, e)
     if new: json.dump(dict(sorted(seen.items())), open(INDEX, "w"), indent=0)
     have = [k for k in wanted if k in seen]; t = [f"# وضعیت تصویرها\n\nآماده در بازی: **{len(have)} از {len(wanted)}**\n"]
@@ -90,9 +105,10 @@ def main():
     t.append("## هنوز نرسیده\n")
     for ph in sorted(set(wanted.values())):
         l = [k for k in wanted if wanted[k] == ph and k not in seen and k not in bad]
-        if l: t.append(f"- مرحله‌ی {ph} ({len(l)}): " + ", ".join(f"`{k}`" for k in l))
+        if l: t.append(f"- مرحله‌ی {ph} ({len(l)}): " + ", ".join(f"`{k}`" for k in l[:80]) + (" ..." if len(l) > 80 else ""))
     open(ROOT + "/docs/ART_STATUS.md", "w", encoding="utf-8").write("\n".join(t) + "\n")
     if os.environ.get("GITHUB_STEP_SUMMARY"): open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write("\n".join(t[:2]) + "\n")
+    if late: print(late, "wait for the next run")
     print(f"new {new}, bad {len(bad)}, ready {len(have)}/{len(wanted)}")
 
 
