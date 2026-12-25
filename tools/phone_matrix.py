@@ -15,7 +15,7 @@ LOCALE = ["en-US", "fa-IR", "ar-EG", "fa-IR"]
 
 def phones(many, first):
     for i in range(first, first + many):
-        story = "days" if i < 60 else STORY[i % len(STORY)] if i < 220 else REPAIR[i % len(REPAIR)]
+        story = "days" if i < 60 else STORY[i % len(STORY)] if i < 220 else REPAIR[i % len(REPAIR)] if i < 240 else 'window'
         name, size, density = SCREEN[i % len(SCREEN)]
         api, image = ANDROID[i % len(ANDROID)].split(";")
         if api == "37.0" and i >= 80:        # its emulator cannot draw on GitHub yet and falls by itself; two are enough to see when it can

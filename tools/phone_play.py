@@ -61,7 +61,8 @@ def shot(name, full=True):
     shots += 1
     p = adb("exec-out", "screencap", "-p")
     open(f"{OUT}/{shots:02d}_{name}.png", "wb").write(p)
-    if full and loading(p):                # an emulator without a graphics card needs long for its first picture
+    if full and "turn" not in name and "size" not in name and loading(p):      # (a small window has nothing below either)
+        # an emulator without a graphics card needs long for its first picture
         t = time.time()
         while loading(p) and time.time() - t < 60:
             time.sleep(3)
@@ -304,10 +305,13 @@ elif STORY == "poor":                      # saving power, no net, nothing kept,
     sh("settings put global always_finish_activities 0; dumpsys battery reset; settings put global low_power 0")
 
 elif STORY == "window":                    # Android builds the window anew, in front and in the back; nobody opens the game but itself
-    bar = [NAV, "threebutton" if NAV == "gestural" else "gestural"]
-    def rebuild(k):
-        sh(f"cmd overlay enable com.android.internal.systemui.navbar.{bar[(k + 1) % 2]}; cmd uimode night {['yes', 'no'][k % 2]}")
+    def rebuild(k):                    # a layer over the pictures of the system comes or goes: every open app gets a new window
+        for o in ["display.cutout.emulation.corner", "display.cutout.emulation.double"]:
+            sh(f"cmd overlay {['enable', 'disable'][k % 2]} com.android.internal.{o}")
+        sh(f"cmd uimode night {['yes', 'no'][k % 2]}")
     k = 0
+    before = reopened()
+    print("layers:", len(re.findall("cutout", sh("cmd overlay list"))))
     for wait in [0.3, 0.8, 1.5, 3, 5]:     # while it is still starting, as on the first start after the installation
         sh(f"am force-stop {PKG}"); time.sleep(31)
         n = reopened()
@@ -336,6 +340,7 @@ elif STORY == "window":                    # Android builds the window anew, in 
             fault("BAD the game jumped to the front")
         start(14); shot(f"new_window_back_{j}"); anew = reopened()
     pid = alive()
+    print("NEW WINDOWS survived in front:", reopened() - before, "of 10; built anew at all:", sh("logcat -d -s GodotActivity:V").count("Destroying"))
 elif STORY == "flip":                      # left and opened again quickly, many times: is the picture always back?
     dark = 0
     for k in range(30):

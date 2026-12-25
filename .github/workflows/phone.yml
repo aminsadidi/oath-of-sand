@@ -61,7 +61,7 @@ jobs:
     name: ${{ matrix.id }}
     needs: [list, apk]
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.list.outputs.phones) }}
