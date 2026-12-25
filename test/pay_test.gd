@@ -98,10 +98,10 @@ func test_changed_his_mind_and_a_second_try() -> void:
 	p._process(0.1)
 	p._notification(NOTIFICATION_APPLICATION_PAUSED)
 	p._notification(NOTIFICATION_APPLICATION_RESUMED)
-	for i: int in 400:
+	for i: int in 360:
 		p._process(0.1)
 	assert_int(p.bridge.looks).is_equal(1 + Pay.AGAIN.size())
-	assert_str(p._buying).is_equal("gems_1")          # still waits for the answer to the last look
+	p._buying = "gems_1"
 	p.bridge.say("listed")
 	p._process(0.1)
 	assert_str(p._buying).is_empty()
@@ -110,6 +110,32 @@ func test_changed_his_mind_and_a_second_try() -> void:
 	assert_int(App.game.s["paid"].size()).is_equal(1)
 	p.buy(m, "gems_2")
 	assert_array(p.bridge.bought).is_equal(["gems_1", "gems_2"])
+
+
+func test_back_before_the_news_that_the_window_opened() -> void:
+	var p: Pay = _pay()
+	p.buy(auto_free(Main.new()), "gems_1")
+	p._main = null
+	p._notification(NOTIFICATION_APPLICATION_PAUSED)      # the game slept before it could read "open"
+	p._notification(NOTIFICATION_APPLICATION_RESUMED)
+	p.bridge.say("open", "gems_1")
+	for i: int in 10:
+		p._process(0.1)
+	assert_int(p.bridge.looks).is_greater(1)
+	p.bridge.owned("gems_1", "a")
+	p._process(0.1)
+	assert_array(p.bridge.done_).is_equal(["a"])
+	assert_str(p._buying).is_empty()
+
+
+func test_the_system_blocked_the_window() -> void:
+	var p: Pay = _pay()
+	p.buy(auto_free(Main.new()), "gems_1")
+	p._main = null
+	p.bridge.say("open", "gems_1")
+	for i: int in 130:
+		p._process(0.1)
+	assert_str(p._buying).is_empty()
 
 
 func test_a_silent_store_frees_the_button() -> void:

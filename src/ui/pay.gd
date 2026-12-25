@@ -13,8 +13,8 @@ var prices: Dictionary = {}          ## what the store really asks: name -> text
 var _main: Main
 var _done: Callable
 var _buying: String = ""             ## between the button and the last look afterwards
-var _open: bool = false              ## the window of the store is in front
-var _back: bool = false              ## the player is back from it
+var _left: bool = false              ## the game went to the back since the button: the window of the store is or was there
+var _back: bool = true               ## the game is in front
 var _known: bool = false             ## asked once since the game is there
 var _wait: float = 0.0
 var _looks: Array[float] = []
@@ -42,7 +42,7 @@ func buy(m: Main, id: String, done: Callable = Callable()) -> void:
 	_main = m
 	_done = done
 	_buying = id
-	_open = false
+	_left = false
 	_wait = DEAF
 	_looks.clear()
 	bridge.buy(_activity(), id)
@@ -66,10 +66,11 @@ func _process(delta: float) -> void:
 		if a is Dictionary:
 			_answer(str(a.get("what", "")), str(a.get("data", "")), int(a.get("code", 0)))
 		said = bridge.take()
-	if _buying != "" and not _open and _looks.is_empty():
+	if _buying != "" and _back and _looks.is_empty():      # no window came, or the last look got no answer: the button is free again
 		_wait -= delta
 		if _wait <= 0.0:
 			_end("مایکت جواب نداد. دوباره امتحان کن.")
+			look()
 	if not _looks.is_empty():
 		_looks[0] -= delta
 		if _looks[0] <= 0.0:
@@ -79,8 +80,6 @@ func _process(delta: float) -> void:
 
 func _answer(what: String, data: String, code: int) -> void:
 	match what:
-		"open":
-			_open = true
 		"price":
 			var d: Variant = JSON.parse_string(data)
 			if d is Dictionary and str(d.get("price", "")) != "":
@@ -88,7 +87,7 @@ func _answer(what: String, data: String, code: int) -> void:
 		"owned":
 			_owned(data)
 		"listed":
-			if _buying != "" and _open and _back and _looks.size() <= LATE:
+			if _buying != "" and _left and _back and _looks.size() <= LATE:
 				_end("خرید انجام نشد. اگر پولی کم شده باشد، جنس خودش می‌رسد.")
 		"no":
 			if data == "buy":
@@ -98,12 +97,11 @@ func _answer(what: String, data: String, code: int) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and bridge and App.game:
 		_back = true
-		if _buying != "" and _open:
-			_looks.assign(AGAIN)
-		elif _buying == "":
-			_looks.assign([1.0])
+		_wait = DEAF
+		_looks.assign(AGAIN if _buying != "" else [1.0])       # do not wait for "open": it can arrive after the player is back
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		_back = false
+		_left = true
 
 
 ## One paid purchase: hand over, write down, and only then tell the store.
@@ -138,7 +136,7 @@ func _owned(data: String) -> void:
 
 func _end(why: String) -> void:
 	_buying = ""
-	_open = false
+	_left = false
 	_done = Callable()
 	if why != "" and is_instance_valid(_main):
 		_main.toast(why, true)

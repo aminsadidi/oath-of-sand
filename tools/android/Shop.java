@@ -1,11 +1,13 @@
 package ir.oathofsand;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -89,7 +91,10 @@ public final class Shop {
 			final Object window = b.getParcelable("BUY_INTENT");
 			a.runOnUiThread(() -> {
 				try {
-					if (window instanceof PendingIntent) a.startIntentSenderForResult(((PendingIntent) window).getIntentSender(), REQUEST, new Intent(), 0, 0, 0);
+					Bundle may = null;
+					if (Build.VERSION.SDK_INT >= 34)          // the window belongs to the store, which is in the back: from Android 14 on we have to vouch for it
+						may = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
+					if (window instanceof PendingIntent) a.startIntentSenderForResult(((PendingIntent) window).getIntentSender(), REQUEST, new Intent(), 0, 0, 0, may);
 					else a.startActivityForResult((Intent) window, REQUEST);
 					say("open", product, 0);
 				} catch (Exception e) {
