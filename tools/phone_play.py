@@ -34,8 +34,8 @@ def fault(text):
     print(text)
 
 
-def shades(png):
-    """How many different grey levels a screenshot has: a dead or empty screen has almost none."""
+def shades(png, top=0.125):
+    """How many different grey levels a screenshot has below <top>: a dead or empty screen has almost none."""
     if png[:8] != b"\x89PNG\r\n\x1a\n":
         return 0
     at, data, w, h, kind = 8, b"", 0, 0, 6
@@ -48,7 +48,12 @@ def shades(png):
         at += n + 12
     raw = zlib.decompress(data)
     row = w * (4 if kind == 6 else 3) + 1
-    return len({raw[y * row + 1 + x] for y in range(h // 8, h, max(1, h // 60)) for x in range(0, row - 1, max(1, row // 90))})
+    return len({raw[y * row + 1 + x] for y in range(int(h * top), h, max(1, h // 60)) for x in range(0, row - 1, max(1, row // 90))})
+
+
+def loading(png):
+    """The picture of the start (assets/art/brand/splash.png): something in the middle, nothing below."""
+    return shades(png) >= 12 and shades(png, 0.78) < 4
 
 
 def shot(name, full=True):
@@ -56,6 +61,15 @@ def shot(name, full=True):
     shots += 1
     p = adb("exec-out", "screencap", "-p")
     open(f"{OUT}/{shots:02d}_{name}.png", "wb").write(p)
+    if full and loading(p):                # an emulator without a graphics card needs long for its first picture
+        t = time.time()
+        while loading(p) and time.time() - t < 60:
+            time.sleep(3)
+            p = adb("exec-out", "screencap", "-p")
+        print(f"SLOW start before {name}: {time.time() - t:.0f} s more")
+        open(f"{OUT}/{shots:02d}_{name}_started.png", "wb").write(p)
+        if loading(p):
+            fault(f"BAD still loading at {name}")
     n = shades(p)
     if full and n < 12:                    # slow, or really black?
         time.sleep(8)
@@ -107,6 +121,11 @@ def memory(when):
 anew = 0
 
 
+def reopened():
+    """How often the log says that the game opened itself again."""
+    return sh("logcat -d -s ProcessPhoenix:W").count("the game opens again")
+
+
 def check(when, pid):
     now = alive()
     if now and now == pid:
@@ -116,8 +135,11 @@ def check(when, pid):
         print(f"ok   {when} (the phone needed its memory while the game was in the back)")
         return start()
     global anew
-    n = sh("logcat -d -s ProcessPhoenix:W").count("the game opens again")
-    if now and n > anew:                   # a new one since the last time; an old one excuses nothing
+    n = reopened()
+    if n > anew and not (now and front()):
+        time.sleep(8)
+        now = alive()
+    if now and n > anew and front():                   # a new one since the last time; an old one excuses nothing
         anew = n
         print(f"ok   {when} (the window was built anew, the game opened again by itself)")
         return now
@@ -281,6 +303,58 @@ elif STORY == "poor":                      # saving power, no net, nothing kept,
         pid = check("in " + z, pid); keep(f"zone_{k}")
     sh("settings put global always_finish_activities 0; dumpsys battery reset; settings put global low_power 0")
 
+elif STORY == "window":                    # Android builds the window anew, in front and in the back; nobody opens the game but itself
+    bar = [NAV, "threebutton" if NAV == "gestural" else "gestural"]
+    def rebuild(k):
+        sh(f"cmd overlay enable com.android.internal.systemui.navbar.{bar[(k + 1) % 2]}; cmd uimode night {['yes', 'no'][k % 2]}")
+    k = 0
+    for wait in [0.3, 0.8, 1.5, 3, 5]:     # while it is still starting, as on the first start after the installation
+        sh(f"am force-stop {PKG}"); time.sleep(31)
+        n = reopened()
+        sh(f"am start -n {PKG}/com.godot.game.GodotAppLauncher"); time.sleep(wait)
+        rebuild(k); k += 1; time.sleep(22)
+        print(f"rebuilt after {wait} s: opened again {reopened() - n} times")
+        anew = reopened()
+        if not (alive() and front()):
+            fault(f"CRASH gone after a new window {wait} s after the start")
+            start()
+        shot(f"new_window_{wait}")
+    for j in range(5):                     # in the middle of the game
+        time.sleep(31); poke(6)
+        old, n = alive(), reopened()
+        rebuild(k); k += 1; time.sleep(20)
+        print(f"rebuilt in the game: {old} -> {alive()}, opened again {reopened() - n} times")
+        anew = reopened()
+        if not (alive() and front()):
+            fault("CRASH gone after a new window in the game")
+            start()
+        shot(f"new_window_game_{j}"); keep(f"new_window_{j}")
+    for j in range(4):                     # in the back: it must not jump in front of what the player does
+        time.sleep(31); sh("input keyevent 3"); time.sleep(4)
+        rebuild(k); k += 1; time.sleep(8)
+        if front():
+            fault("BAD the game jumped to the front")
+        start(14); shot(f"new_window_back_{j}"); anew = reopened()
+    pid = alive()
+elif STORY == "flip":                      # left and opened again quickly, many times: is the picture always back?
+    dark = 0
+    for k in range(30):
+        sh("input keyevent 3"); time.sleep(random.choice([0.1, 0.3, 0.6, 1.0, 1.6]))
+        sh(f"am start -n {PKG}/com.godot.game.GodotAppLauncher"); time.sleep(random.choice([0.1, 0.4, 1, 2]))
+        if k % 3 == 2:
+            time.sleep(6)
+            p = adb("exec-out", "screencap", "-p")
+            if shades(p) < 12:
+                dark += 1
+                open(f"{OUT}/flip_{k}.png", "wb").write(p)
+                time.sleep(12)
+                p = adb("exec-out", "screencap", "-p")
+                open(f"{OUT}/flip_{k}_later.png", "wb").write(p)
+                if shades(p) < 12:
+                    fault(f"BLANK flip {k}: dark for 18 s")
+    print("DARK after a quick return:", dark, "of 10")
+    pid = check("thirty quick returns", pid)
+
 # ------------------------------------------------------------------ what else happens to a phone
 for k in range(8):                         # away and back again without a rest: the surface comes and goes
     sh("input keyevent 3"); time.sleep(random.choice([0.2, 0.6, 1.2, 2.5]))
@@ -328,7 +402,7 @@ if last > max(450, first * 3):
     fault(f"BAD memory grew from {first} to {last} MB")
 
 log = adb("logcat", "-d", t=120).decode(errors="replace").splitlines()
-mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l]
+mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l or "ProcessPhoenix" in l or "phoenix" in l]
 bad = [l for l in mine if re.search(r"SCRIPT ERROR|Lambda capture|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l) and "shader_file_header" not in l and "variant_size" not in l]      # half a shader in the cache: it is made again
 bad += [l for l in log if "F DEBUG" in l and "libgodot" in l and l not in bad][:6]
 open(f"{OUT}/fell.txt", "w").write("\n".join(l for l in log if "F DEBUG" in l))

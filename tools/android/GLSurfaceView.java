@@ -658,12 +658,37 @@ public class GLSurfaceView extends SurfaceView implements SurfaceHolder.Callback
 		mDetached = false;
 	}
 
+	/** OATH: is the whole window going? Then the game first writes itself down, and ProcessPhoenix decides what comes next. */
+	private void windowGone() {
+		android.app.Activity activity = null;
+		for (Object v = this; v instanceof android.view.View && activity == null; v = ((android.view.View) v).getParent()) {
+			for (Context c = ((android.view.View) v).getContext(); c != null; c = c instanceof android.content.ContextWrapper ? ((android.content.ContextWrapper) c).getBaseContext() : null) {
+				if (c instanceof android.app.Activity) {
+					activity = (android.app.Activity) c;
+					break;
+				}
+			}
+		}
+		if (activity == null || activity.isFinishing() || !activity.isDestroyed()) {
+			return;
+		}
+		java.util.concurrent.CountDownLatch written = new java.util.concurrent.CountDownLatch(1);
+		mGLThread.queueEvent(written::countDown);      // behind the pause of the game, which saves
+		try {
+			written.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+		org.godotengine.godot.utils.ProcessPhoenix.windowGone(activity);
+	}
+
 	@Override
 	protected void onDetachedFromWindow() {
 		if (LOG_ATTACH_DETACH) {
 			Log.d(TAG, "onDetachedFromWindow");
 		}
 		if (mGLThread != null) {
+			windowGone();      // OATH
 			mGLThread.requestExitAndWait();
 		}
 		mDetached = true;
