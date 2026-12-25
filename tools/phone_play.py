@@ -228,9 +228,15 @@ if STORY == "shop":                        # paying at the stand-in for Myket: e
         sh(f"settings put global fakeshop {mode}")
         tap(134 * U, 61 * U, 2.5)          # the diamonds at the top, then the daily share (it can be bought again and again)
         shot("shop_" + mode)
-        tap(297 * U, 693 * U, 1.5)
-        shot("window_" + mode)
-        if "ir.mservices.market" not in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"):
+        tap(297 * U, 716 * U, 0.2)        # (the button stands a line lower once the share runs)
+        seen = False
+        for _ in range(20):
+            seen = seen or "ir.mservices.market" in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
+            if seen:
+                break
+            time.sleep(0.3)
+        shot("window_" + mode, False)
+        if not seen:
             fault(f"BAD the payment window did not open ({mode})")
         time.sleep(wait)
         shot("after_" + mode)
@@ -250,17 +256,17 @@ if STORY == "shop":                        # paying at the stand-in for Myket: e
     purchase("v2"); expect(2, 2, "paid, new kind of window")
     pid = check("three visits to the shop", pid)
     sh("settings put global fakeshop slow")     # paid, and the game is killed before the player is back
-    tap(134 * U, 61 * U, 2.5); tap(297 * U, 693 * U, 6); sh(f"kill -9 $(pidof {PKG})"); time.sleep(16)
+    tap(134 * U, 61 * U, 2.5); tap(297 * U, 716 * U, 6); sh(f"kill -9 $(pidof {PKG})"); time.sleep(16)
     expect(3, 2, "killed while paying")
     pid = start(20); expect(3, 3, "opened again"); shot("came_later")
     sh("settings put global fakeshop wrong")
-    tap(134 * U, 61 * U, 2.5); tap(297 * U, 693 * U, 14); expect(4, 3, "a forged signature"); shot("forged")
+    tap(134 * U, 61 * U, 2.5); tap(297 * U, 716 * U, 14); expect(4, 3, "a forged signature"); shot("forged")
     sh(f"settings put global fakeshop pay; am force-stop {PKG}"); pid = start(20); expect(4, 4, "the right one after all")
     for _ in range(2):                     # nothing comes twice
         sh(f"am force-stop {PKG}"); pid = start(16)
     expect(4, 4, "two more starts"); keep("shop")
     adb("uninstall", "ir.mservices.market"); time.sleep(3)
-    tap(134 * U, 61 * U, 2.5); tap(297 * U, 693 * U, 1.5); shot("no_market"); time.sleep(8)
+    tap(134 * U, 61 * U, 2.5); tap(297 * U, 716 * U, 1.5); shot("no_market"); time.sleep(8)
     sh("input keyevent 4"); time.sleep(1); pid = check("no Myket on the phone", pid)
 for i, n in enumerate(["home", "team", "market", "league", "school"]):
     tap(W - W * (i + 0.5) / 5, H - 60 * U, 2)
