@@ -16,7 +16,7 @@ func _init() -> void:
 		if d is Dictionary:
 			var g: Game = Game.from_save(d["game"])
 			words = RULES.broken(g)
-			print("%s day %d season %d league %d coins %d" % [path.get_slice("/saves/", 0).get_file() + "/" + path.get_file(), g.s["day"], g.s["season"], g.s["league"], g.s["coins"]])
+			print("%s day %d season %d league %d coins %d gems %d bought %s" % [path.get_slice("/saves/", 0).get_file() + "/" + path.get_file(), g.s["day"], g.s["season"], g.s["league"], g.s["coins"], g.s["gems"], g.s.get("bought", {})])
 		for w: String in words:
 			if w != "rival with less than five people":      # the dead are replaced at night
 				bad += 1

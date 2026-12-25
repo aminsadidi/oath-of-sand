@@ -23,13 +23,16 @@ jobs:
       - id: m
         run: echo "phones=$(python3 tools/phone_matrix.py $(cat .github/phone.txt))" >> "$GITHUB_OUTPUT"
       - run: keytool -genkeypair -keystore k -storepass testpass -keypass testpass -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=test"
+      - run: openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER -out pay && openssl pkey -in pay -inform DER -pubout -outform DER -out pub && tools/fakeshop/build.sh fake.apk "$(base64 -w0 pay)" k
+      - uses: actions/upload-artifact@v4
+        with: { name: fakeshop, path: "fake.apk\npub" }
       - uses: actions/upload-artifact@v4      # one key for the old and the new version, made for this run alone
         with: { name: key, path: k }
 
   apk:
     needs: list
     strategy:
-      matrix: { build: [release, debug, old] }      # debug: every mistake of a script is written to the log
+      matrix: { build: [release, debug, old, shop, arm32] }      # debug: every mistake of a script is written to the log
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container: { image: "barichello/godot-ci:4.8" }
@@ -38,6 +41,12 @@ jobs:
         with: { ref: "${{ matrix.build == 'old' && 'd25a014950eb28228f342482ab0a088ac9fe6638' || github.sha }}" }      # old: 0.10.1, as it was given away
       - uses: actions/download-artifact@v4
         with: { name: key, path: /tmp/key }
+      - uses: actions/download-artifact@v4
+        with: { name: fakeshop, path: /tmp/fake }
+      - if: matrix.build == 'shop'      # the only build that takes "money": from the shop that stands in for Myket
+        run: |
+          sed -i "s|^const KEY: String = \"[^\"]*\"|const KEY: String = \"$(base64 -w0 /tmp/fake/pub)\"|" src/core/store.gd
+          grep -c 'KEY: String = "MII' src/core/store.gd
       - run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config
           [ -d ~/.config/godot ] || cp -r /root/.config/godot ~/.config/godot
@@ -49,7 +58,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: test
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: testpass
         run: |
-          sed -i 's/architectures\/x86_64=false/architectures\/x86_64=true/; s/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
+          sed -i 's/architectures\/${{ matrix.build == 'arm32' && 'armeabi-v7a' || 'x86_64' }}=false/architectures\/${{ matrix.build == 'arm32' && 'armeabi-v7a' || 'x86_64' }}=true/; s/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/' export_presets.cfg
           cp /tmp/key/k /tmp/k; export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/k
           echo -e '\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true' >> project.godot      # the way to every mistake
           mkdir -p build; export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/tmp/k GODOT_ANDROID_KEYSTORE_DEBUG_USER=test GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=testpass
@@ -72,6 +81,9 @@ jobs:
       - uses: actions/download-artifact@v4
         if: matrix.story == 'old'
         with: { name: x86-old, path: old }
+      - if: matrix.story == 'shop'
+        uses: actions/download-artifact@v4
+        with: { name: fakeshop }
       - if: matrix.story == 'old'
         run: mv old/x.apk old.apk
       - run: |

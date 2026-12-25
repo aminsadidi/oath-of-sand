@@ -28,7 +28,7 @@ static func open(m: Main, why: String = "", tab: int = 0) -> void:
 			0: _gems(m, g, box, draw[0])
 			1: _coins(m, g, box, draw[0])
 			2: _changer(m, g, box, draw[0])
-		if now[0] < 2 and not Store.LIVE:
+		if now[0] < 2 and not Store.live():
 			box.add_child(UI.wrap("نسخه‌ی آزمایشی: پرداخت هنوز وصل نیست. قیمت‌ها نمونه است و پولی کم نمی‌شود.", 20, UI.MUTED))
 	draw[0].call()
 
@@ -111,7 +111,7 @@ static func _changer(m: Main, g: Game, box: VBoxContainer, redraw: Callable) -> 
 
 
 static func _pay(m: Main, id: String, redraw: Callable) -> Button:
-	var b: Button = UI.button("%s تومان" % RoadPage._price(Store.PRODUCTS[id]["toman"]), func() -> void: RoadPage._buy(m, id, redraw), "green", 24)
+	var b: Button = UI.button(App.pay.price(id), func() -> void: RoadPage._buy(m, id, redraw), "green", 24)
 	b.custom_minimum_size.y = 62
 	return b
 

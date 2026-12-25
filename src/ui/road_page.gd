@@ -162,7 +162,7 @@ static func store(m: Main, ids: Array, why: String, back: Callable = Callable())
 		v.add_child(UI.wrap(d["text"], 20, Color("eadbc0")))
 		if id == "road" and Road.left(g) <= Road.LATE and Store.can(g, id):
 			v.add_child(UI.wrap("فقط %d روز از این ماه مانده، پس ماه بعد هم رایگان رویش است." % Road.left(g), 20, UI.GOLD, UI.BOLD))
-		var b: Button = UI.button("%s تومان" % _price(d["toman"]), func() -> void: _buy(m, id), "green", 25)
+		var b: Button = UI.button(App.pay.price(id), func() -> void: _buy(m, id), "green", 25)
 		b.disabled = not Store.can(g, id)
 		v.add_child(b)
 		r.add_child(v)
@@ -177,7 +177,7 @@ static func store(m: Main, ids: Array, why: String, back: Callable = Callable())
 			f.add_child(UI.chip("%d %s" % [sum[k], NAME[k]], UI.PANEL_2, UI.SAND, 21))
 		box.add_child(UI.label("روی هم در ۲۰ پله:", 21, UI.GOLD, UI.BOLD))
 		box.add_child(f)
-	if not Store.LIVE:
+	if not Store.live():
 		box.add_child(UI.wrap("نسخه‌ی آزمایشی: پرداخت هنوز وصل نیست. قیمت‌ها نمونه است و پولی کم نمی‌شود.", 20, UI.MUTED))
 
 
@@ -186,8 +186,9 @@ static func _price(n: int) -> String:
 
 
 static func _buy(m: Main, id: String, done: Callable = Callable()) -> void:
-	if Store.LIVE:
-		return                          # the payment of the platform comes here
+	if Store.live():
+		App.pay.buy(m, id, done)
+		return
 	m.ask("خرید آزمایشی", "پرداخت واقعی هنوز وصل نیست. برای امتحان، «%s» بدون پول به تو داده می‌شود." % Store.PRODUCTS[id]["name"], "امتحانی بده", func() -> void:
 		if Store.deliver(App.game, id):
 			App.save()

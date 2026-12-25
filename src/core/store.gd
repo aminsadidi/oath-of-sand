@@ -1,10 +1,12 @@
 class_name Store
 extends RefCounted
-## Everything that costs real money, in one place. The shop of the platform (Myket) is not connected yet:
-## while LIVE is false a purchase takes no money and the screen says so. Set LIVE only together with the real payment.
+## Everything that costs real money, in one place. Paid through Myket (src/ui/pay.gd). Without KEY this is a test version:
+## a purchase takes no money and the screen says so.
 ## Diamonds buy time and luck; coins buy what stands on the stall of the own league today, nothing better.
 
-const LIVE: bool = false
+const KEY: String = ""               ## the public payment key of the game from Myket's panel for developers; no secret
+const PACKAGE: String = "ir.oathofsand.game"
+const TOMAN_PER_GEM: int = 480       ## for something paid that cannot be handed over any more
 const CARD_DAYS: int = 30
 const CARD_GEMS: int = 7
 const START_DAYS: int = 10           ## how long the parcel for new schools is offered
@@ -72,6 +74,25 @@ static func deliver(g: Game, id: String) -> bool:
 			Road.give(g, "vial", 5)
 		"card": g.s["card"] = int(g.s["day"]) + card(g) + CARD_DAYS       # a second one is added behind the first
 	g.s.get_or_add("bought", {})[id] = times(g, id) + 1
+	return true
+
+
+static func live() -> bool:
+	return KEY != ""
+
+
+## Hands over a purchase of the store once. False: this one was handed over before. The save remembers the last ones,
+## because the store repeats a purchase until it hears that the goods arrived.
+static func settle(g: Game, id: String, token: String) -> bool:
+	var had: Array = g.s.get_or_add("paid", [])
+	if token in had:
+		return false
+	if not deliver(g, id):               # bought twice, or paid on the last day and arrived a day later: the worth in diamonds
+		g.s["gems"] = int(g.s["gems"]) + ceili(float(PRODUCTS[id]["toman"]) / TOMAN_PER_GEM)
+		Books.note(g, "other")
+	had.append(token)
+	if had.size() > 60:
+		had.pop_front()
 	return true
 
 

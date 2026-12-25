@@ -14,6 +14,7 @@ var _cache: Dictionary = {}
 var _soon: Timer
 var _first: int = 0                  ## when the first touch that is not saved yet came
 var warm: Warm
+var pay: Pay
 
 
 func _ready() -> void:
@@ -24,6 +25,8 @@ func _ready() -> void:
 		_pool.append(p)
 	warm = Warm.new()
 	add_child(warm)
+	pay = Pay.new()
+	add_child(pay)
 
 
 func sfx(id: String, db: float = -6.0, pitch: float = 1.0) -> void:
@@ -122,20 +125,20 @@ func has_save() -> bool:
 
 
 ## Written to a second file first, so a phone dying in the middle never eats the save. The last good one stays as well.
-func save() -> void:
+func save() -> bool:
 	if not game:
-		return
+		return false
 	var f: FileAccess = FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if not f:
-		return
+		return false
 	var ok: bool = f.store_var({"game": game.to_save(), "sound": sound, "tunes": tunes})
 	f.close()
 	if not ok:                               # the phone is full: keep what is there
-		return
+		return false
 	var at: Callable = func(end: String) -> String: return ProjectSettings.globalize_path(SAVE + end)
 	if FileAccess.file_exists(SAVE):
 		DirAccess.rename_absolute(at.call(""), at.call(".old"))
-	DirAccess.rename_absolute(at.call(".new"), at.call(""))
+	return DirAccess.rename_absolute(at.call(".new"), at.call("")) == OK
 
 
 func load_save() -> bool:

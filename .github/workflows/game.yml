@@ -31,6 +31,8 @@ jobs:
     name: فایل نصبی
     needs: test
     if: github.event_name == 'workflow_dispatch'
+    strategy:
+      matrix: { abi: [arm64-v8a, armeabi-v7a] }      # two files for one version: Myket wants the higher number on the 64-bit one (171 and 170)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container: { image: "barichello/godot-ci:4.8" }
@@ -60,12 +62,16 @@ jobs:
         run: |
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/test-key/test.keystore"
           mkdir -p build
+          if [ "${{ matrix.abi }}" = armeabi-v7a ]; then
+            C=$(sed -n 's/^version\/code=//p' export_presets.cfg)
+            sed -i "s/^version\/code=.*/version\/code=$((C - 1))/; s/arm64-v8a=true/arm64-v8a=false/; s/armeabi-v7a=false/armeabi-v7a=true/" export_presets.cfg
+          fi
           godot --headless --export-release Android build/oath-of-sand.apk
           tools/finish_apk.sh build/oath-of-sand.apk
           ls -la build
           test -s build/oath-of-sand.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: oath-of-sand-apk
+          name: "oath-of-sand-${{ matrix.abi }}"
           path: build/oath-of-sand.apk
           if-no-files-found: error

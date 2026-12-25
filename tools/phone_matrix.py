@@ -20,10 +20,17 @@ def phones(many, first):
         api, image = ANDROID[i % len(ANDROID)].split(";")
         if api == "37.0" and i >= 80:        # its emulator cannot draw on GitHub yet and falls by itself; two are enough to see when it can
             api = "36"
+        extra = {}
+        if 260 <= i < 300:                   # paying, at the shop that stands in for Myket; the last ones play the 32-bit game (tools/fakeshop)
+            story, name, size, density = "shop", "small", "720x1280", 320
+            extra = {"build": "shop"}
+            if i >= 296:
+                story, api, image = ["days", "full"][i % 2], "30", "google_apis"
+                extra = {"build": "arm32", "image": "system-images;android-30;google_apis;x86", "ram": 3072}
         yield {"id": f"{i:03d}-a{api}{'-16k' if '16k' in image else ''}-{name}{'' if i < 60 else '-' + story}", "image": f"system-images;android-{api};{image};x86_64", "size": size, "density": density,
                "ram": max(RAM[i % len(RAM)], 2048 if float(api) >= 31 else 0, 3072 if float(api) >= 35 else 0),
                "build": "debug" if i % 3 else "release", "seed": i, "locale": LOCALE[(i // 2) % 4], "font": [1.0, 1.3, 1.0, 0.85, 1.5][i % 5], "dark": i % 2, "gpu": "swiftshader_indirect" if api == "37.0" else "swangle_indirect", "nav": ["gestural", "threebutton"][(i // 3) % 2],
-               "story": story}
+               "story": story, **extra}
 
 
 print(json.dumps({"include": list(phones(int(sys.argv[1]), int(sys.argv[2])))}))

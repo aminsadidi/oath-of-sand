@@ -8,7 +8,7 @@ W, H = map(int, sys.argv[2].split("x"))
 OUT = sys.argv[3]
 SEED, LOCALE, FONT, DARK, NAV, STORY = (sys.argv[4:] + ["1", "en-US", "1.0", "0", "gestural", "days"][len(sys.argv) - 4:])[:6]
 SEED = int(SEED)
-DAYS = {"days": 5, "long": 14, "old": 3}.get(STORY, 1)
+DAYS = {"days": 5, "long": 14, "old": 3, "shop": 0}.get(STORY, 1)
 os.makedirs(OUT + "/saves", exist_ok=True)
 random.seed(SEED)
 shots = 0
@@ -219,6 +219,49 @@ else:
     fault("BAD no school after three names")
 shot("home")
 first = memory("home")
+if STORY == "shop":                        # paying at the stand-in for Myket: every purchase arrives exactly once, whatever happens
+    print(adb("install", "-r", "fake.apk", t=120).decode().strip())
+    def book():
+        t = sh("logcat -d -s FakeShop:I")
+        return t.count("sold "), len(re.findall(r"consumed \S+ true", t))
+    def purchase(mode, wait=14):
+        sh(f"settings put global fakeshop {mode}")
+        tap(134 * U, 61 * U, 2.5)          # the diamonds at the top, then the daily share (it can be bought again and again)
+        shot("shop_" + mode)
+        tap(297 * U, 693 * U, 1.5)
+        shot("window_" + mode)
+        if "ir.mservices.market" not in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"):
+            fault(f"BAD the payment window did not open ({mode})")
+        time.sleep(wait)
+        shot("after_" + mode)
+        sh("input keyevent 4"); time.sleep(1.5)
+    def expect(sold, taken, when):
+        now = book()
+        for _ in range(10):
+            if now == (sold, taken):
+                break
+            time.sleep(2); now = book()
+        print(f"{'ok  ' if now == (sold, taken) else 'BAD '} shop {when}: sold {now[0]}, handed over {now[1]}")
+        if now != (sold, taken):
+            fault(f"BAD expected {sold}, {taken}")
+    sh(f"am force-stop {PKG}"); pid = start(20); shot("before")
+    purchase("pay"); expect(1, 1, "paid")
+    purchase("cancel"); expect(1, 1, "changed his mind")
+    purchase("v2"); expect(2, 2, "paid, new kind of window")
+    pid = check("three visits to the shop", pid)
+    sh("settings put global fakeshop slow")     # paid, and the game is killed before the player is back
+    tap(134 * U, 61 * U, 2.5); tap(297 * U, 693 * U, 6); sh(f"kill -9 $(pidof {PKG})"); time.sleep(16)
+    expect(3, 2, "killed while paying")
+    pid = start(20); expect(3, 3, "opened again"); shot("came_later")
+    sh("settings put global fakeshop wrong")
+    tap(134 * U, 61 * U, 2.5); tap(297 * U, 693 * U, 14); expect(4, 3, "a forged signature"); shot("forged")
+    sh(f"settings put global fakeshop pay; am force-stop {PKG}"); pid = start(20); expect(4, 4, "the right one after all")
+    for _ in range(2):                     # nothing comes twice
+        sh(f"am force-stop {PKG}"); pid = start(16)
+    expect(4, 4, "two more starts"); keep("shop")
+    adb("uninstall", "ir.mservices.market"); time.sleep(3)
+    tap(134 * U, 61 * U, 2.5); tap(297 * U, 693 * U, 1.5); shot("no_market"); time.sleep(8)
+    sh("input keyevent 4"); time.sleep(1); pid = check("no Myket on the phone", pid)
 for i, n in enumerate(["home", "team", "market", "league", "school"]):
     tap(W - W * (i + 0.5) / 5, H - 60 * U, 2)
     sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .35)} 350"); time.sleep(1)
@@ -407,7 +450,7 @@ if last > max(450, first * 3):
     fault(f"BAD memory grew from {first} to {last} MB")
 
 log = adb("logcat", "-d", t=120).decode(errors="replace").splitlines()
-mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l or "ProcessPhoenix" in l or "phoenix" in l]
+mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l or "ProcessPhoenix" in l or "OathShop" in l or "FakeShop" in l or "phoenix" in l]
 bad = [l for l in mine if re.search(r"SCRIPT ERROR|Lambda capture|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l) and "shader_file_header" not in l and "variant_size" not in l]      # half a shader in the cache: it is made again
 bad += [l for l in log if "F DEBUG" in l and "libgodot" in l and l not in bad][:6]
 open(f"{OUT}/fell.txt", "w").write("\n".join(l for l in log if "F DEBUG" in l))
