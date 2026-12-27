@@ -122,13 +122,14 @@ func _measure() -> void:
 	_page = 0
 
 
-## The first season is still filling up; from then on nothing may keep growing.
+## The first season is still filling up; from then on nothing may keep growing. (The nights do a little: five against five in the
+## first league take three times as long as the short fights of the last one.)
 func _judge() -> void:
 	if _rows.size() < 4:
 		return
 	var a: Dictionary = _rows[_rows.size() / 2 - 1]
 	var b: Dictionary = _rows.back()
-	for q: Array in [["nodes", 1.5], ["objects", 1.4], ["mb", 1.5], ["save_kb", 1.6], ["night_ms", 2.0]]:
+	for q: Array in [["nodes", 1.5], ["objects", 1.4], ["mb", 1.5], ["save_kb", 1.6], ["night_ms", 3.5]]:
 		if float(b[q[0]]) > float(a[q[0]]) * float(q[1]) + 20.0:
 			_fault("%s grows: %s in season %s, %s in season %s" % [q[0], a[q[0]], a["season"], b[q[0]], b["season"]])
 	if int(b["orphans"]) > int(a["orphans"]) + 5:

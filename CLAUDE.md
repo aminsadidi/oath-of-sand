@@ -9,6 +9,7 @@ A gladiator-school manager in Persian. Godot 4.8, typed GDScript, portrait 720 w
     `works` (buildings), `bonds`, `event` (letters), `doctor`, `trade` (people market), `exchange`, `store`, `bots` (other schools), `clock` (real days).
   - `battle.gd` is the fight itself: ticks, same seed = same fight.
 - `src/arena`: shows a fight in 3D. `src/ui`: pages (`*_page`), views, the shell `main.gd`, building blocks `ui.gd`, `card.gd`, `fx.gd`.
+  - `device.gd` is what the phone does for the game (reminder, sending a file, backup); its Java side and the payment are in `tools/android`.
   - `day_flow.gd` is what happens by itself (hour of the fight, night, news); `fight_flow.gd` goes from the gate to the result.
 - `data`: names, letters, abilities, leagues. `tools`: checks that play the game. `docs/ECONOMY.md`, `docs/PLAN.md`.
 
@@ -25,6 +26,7 @@ A gladiator-school manager in Persian. Godot 4.8, typed GDScript, portrait 720 w
 1. `tools/fingerprint.sh` before and after: rewriting must not change its line; a change of rules must.
 2. All tests in `test/` (gdUnit4), `tools/clock_check.tscn`, `tools/resume_check.tscn`, `tools/home_check.tscn -- 720x1280 20`.
 3. `tools/speed.tscn` before and after when something may have become slower (compare on the same machine).
-4. `tools/touch_player.tscn` plays with real touches. On GitHub: change `.github/touch.txt` (60 phones) or `.github/phone.txt` (installed on Android).
+4. `tools/long_play.tscn -- <seed> <seasons>` plays for months: nothing may pile up, the save may not keep growing.
+5. `tools/touch_player.tscn` plays with real touches. On GitHub: change `.github/touch.txt` (60 phones) or `.github/phone.txt` (installed on Android).
 
 For cleaning up, use the agent in `.claude/agents/code-simplifier.md` (Anthropic, Apache 2.0).
