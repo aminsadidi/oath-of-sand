@@ -57,7 +57,7 @@ func _run() -> void:
 	SafePage.open(m)
 	await _shot("safe", 0.8)
 	m.close_all()
-	var names: Array = ["", "پنجه‌ی آهنین روم", "قاتل شیرها"]
+	var names: Array = ["", "پنجه‌ی آهنین روم که هیچ‌وقت از هیچ شیری نترسید و همیشه برگشت", "قاتل شیرها"]
 	for k: int in 3:
 		var pair: Array = g.my_pair()
 		var me: int = pair.find(0)
@@ -65,6 +65,9 @@ func _run() -> void:
 		b.run_all()
 		var x: Dictionary = HeroCard.star(b, me, [])
 		x["nick"] = names[k]
+		if k == 1:
+			x["name"] = "ماکسیمیلیانوس کوینتیلیانوس"
+			g.s["school"] = "WWWWWWWWWWWWWWWWWW"
 		HeroCard.open(m, x, b, me)
 		await _shot("card_%d" % k, 0.8)
 		var v: SubViewport = m._pops.back().find_children("*", "SubViewport", true, false)[0]

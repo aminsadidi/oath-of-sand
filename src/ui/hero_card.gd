@@ -67,10 +67,10 @@ static func _card(x: Dictionary, b: Battle, me: int) -> Control:
 	_at(h, Fx.title("پیروز میدان", 72), Rect2(0, 18, 720, 110))
 	_at(h, UI.portrait(x, 400, UI.GOLD), Rect2(160, 140, 400, 400))
 	_at(h, Crest.make(Crest.mine(), 170), Rect2(466, 420, 170, 170))
-	_at(h, _line(Fx.title(x["name"], 84)), Rect2(0, 540, 720, 120))
+	_at(h, _line(Fx.title(x["name"], _fitting(x["name"], UI.TITLE, 84, 640))), Rect2(0, 540, 720, 120))
 	var c: String = DB.c()["classes"][x["cls"]]["name"]
 	var under: String = "%s، %s" % [c, x["nick"]] if str(x.get("nick", "")) != "" else c
-	_at(h, _line(UI.bright(under, 28, UI.SAND)), Rect2(0, 652, 720, 44))
+	_at(h, _line(UI.bright(under, _fitting(under, UI.BOLD, 28, 640), UI.SAND)), Rect2(0, 652, 720, 44))
 	var up: Array[int] = [0, 0]
 	for u: Battle.Unit in b.units:
 		up[u.side] += int(u.out == "")
@@ -89,9 +89,15 @@ static func _card(x: Dictionary, b: Battle, me: int) -> Control:
 
 
 static func _side(b: Battle, side: int, c: Color) -> Control:
-	var l: Label = _line(UI.bright(b.teams[side]["name"], 27, c))
+	var t: String = b.teams[side]["name"]
+	var l: Label = _line(UI.bright(t, _fitting(t, UI.BOLD, 27, 225), c))
 	l.clip_text = true
 	return UI.grow(l)
+
+
+## The size at which a text still stays inside the frame.
+static func _fitting(t: String, f: Font, size: int, room: float) -> int:
+	return mini(size, int(size * room / maxf(1.0, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)))
 
 
 static func _line(l: Label) -> Label:
