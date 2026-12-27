@@ -6,6 +6,7 @@
    Android build the window anew, and Godot ends the game. The game says that it bears every change.
 3. The classes of patch.dex come before those of the engine (tools/android).
 4. Androids from 11 on hide other apps: the game says that it wants to see Myket, or it could not pay there.
+5. The bell before a fight (tools/android/Bell.java) has to be named, or Android would not wake it.
 The signature is lost: zipalign and apksigner come afterwards."""
 import re, struct, sys, zipfile
 
@@ -14,6 +15,7 @@ PER_TASK, SINGLE_TASK = 4, 2
 CONFIG_CHANGES = 0x0101001F
 EVERY_CHANGE = 0xD0007FFF
 NAME = 0x01010003
+EXPORTED = 0x01010010
 MARKET = "ir.mservices.market"
 
 
@@ -57,29 +59,44 @@ def more_words(x: bytes, at: int, words: list[str]) -> tuple[bytes, int]:
     return struct.pack("<HHIIIIII", 1, head, start + len(body), len(offsets), 0, flags & ~1, start, 0) + x[at + 28:at + head] + struct.pack(f"<{len(offsets)}I", *offsets) + bytes(body), count
 
 
-def see_market(x: bytes) -> bytes:
-    """<queries><package android:name="ir.mservices.market"/></queries> in front of <application>."""
-    pool, n = more_words(x, 8, ["queries", "package", MARKET])
+def insert(x: bytes, before: bool, tree: list) -> bytes:
+    """Puts elements in front of <application> or as the first ones inside it. An element is (tag, {attribute: value}, [elements])."""
+    words = []
+    def gather(e):
+        words.extend([e[0], *[v for v in e[1].values() if isinstance(v, str)]])
+        for c in e[2]:
+            gather(c)
+    for e in tree:
+        gather(e)
+    words = list(dict.fromkeys(words))
+    pool, n = more_words(x, 8, words)
+    word = {w: n + i for i, w in enumerate(words)}
     old = struct.unpack_from("<I", x, 12)[0]
     rest, at, names, uri = x[8 + old:], 0, [], 0
-    words = [_word(pool, i) for i in range(n)]
     while at < len(rest):
         kind, head, size = struct.unpack_from("<HHI", rest, at)
         if kind == 0x0180:
             names = list(struct.unpack_from(f"<{(size - head) // 4}I", rest, at + head))
         elif kind == 0x0100:
             uri = struct.unpack_from("<I", rest, at + 20)[0]
-        elif kind == 0x0102 and words[struct.unpack_from("<I", rest, at + 20)[0]] == "application":
+        elif kind == 0x0102 and _word(pool, struct.unpack_from("<I", rest, at + 20)[0]) == "application":
+            at += 0 if before else size
             break
         at += size
     none = 0xFFFFFFFF
-    def begin(tag, attr=b""):
-        return struct.pack("<HHIIIIIHHHHHH", 0x0102, 16, 36 + len(attr), 1, none, none, tag, 20, 20, len(attr) // 20, 0, 0, 0) + attr
-    def end(tag):
-        return struct.pack("<HHIIIII", 0x0103, 16, 24, 1, none, none, tag)
-    attr = struct.pack("<IIIHBBI", uri, names.index(NAME), n + 2, 8, 0, 3, n + 2)
-    rest = rest[:at] + begin(n) + begin(n + 1, attr) + end(n + 1) + end(n) + rest[at:]
+    def binary(e):
+        tag, attr = word[e[0]], b""
+        for a, v in sorted(e[1].items()):                    # Android looks them up in the order of their numbers
+            raw, kind, v = (word[v], 3, word[v]) if isinstance(v, str) else (none, 0x12, none if v else 0)
+            attr += struct.pack("<IIIHBBI", uri, names.index(a), raw, 8, 0, kind, v)
+        return struct.pack("<HHIIIIIHHHHHH", 0x0102, 16, 36 + len(attr), 1, none, none, tag, 20, 20, len(attr) // 20, 0, 0, 0) + attr \
+            + b"".join(map(binary, e[2])) + struct.pack("<HHIIIII", 0x0103, 16, 24, 1, none, none, tag)
+    rest = rest[:at] + b"".join(map(binary, tree)) + rest[at:]
     return struct.pack("<HHI", 3, 8, 8 + len(pool) + len(rest)) + pool + rest
+
+
+QUERIES = [("queries", {}, [("package", {NAME: MARKET}, [])])]
+BELL = [("receiver", {NAME: "ir.oathofsand.Bell", EXPORTED: False}, [("intent-filter", {}, [("action", {NAME: "android.intent.action.BOOT_COMPLETED"}, [])])])]
 
 
 def _word(pool: bytes, i: int) -> str:
@@ -103,7 +120,7 @@ with zipfile.ZipFile(sys.argv[1]) as old, zipfile.ZipFile(sys.argv[2], "w") as n
         d = old.read(i)
         if i.filename == "AndroidManifest.xml":
             d, changed = patch(d)
-            d = see_market(d)
+            d = insert(insert(d, True, QUERIES), False, BELL)
         dex = re.fullmatch(r"classes(\d*)\.dex", i.filename)
         if dex and len(sys.argv) > 3:                        # classes.dex -> classes2.dex -> classes3.dex
             i.filename = f"classes{int(dex.group(1) or 1) + 1}.dex"

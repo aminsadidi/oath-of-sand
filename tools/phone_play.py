@@ -8,7 +8,7 @@ W, H = map(int, sys.argv[2].split("x"))
 OUT = sys.argv[3]
 SEED, LOCALE, FONT, DARK, NAV, STORY = (sys.argv[4:] + ["1", "en-US", "1.0", "0", "gestural", "days"][len(sys.argv) - 4:])[:6]
 SEED = int(SEED)
-DAYS = {"days": 5, "long": 14, "old": 3, "shop": 0}.get(STORY, 1)
+DAYS = {"days": 5, "long": 14, "old": 3, "shop": 0, "keep": 1, "season": 42}.get(STORY, 1)
 os.makedirs(OUT + "/saves", exist_ok=True)
 random.seed(SEED)
 shots = 0
@@ -104,8 +104,13 @@ def front():
     return any(PKG in l for l in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").splitlines())
 
 
+launched = 0                               # milliseconds until the window stood
+
+
 def start(wait=14):
-    sh(f"am start -W -n {PKG}/com.godot.game.GodotAppLauncher || am start -W -n {PKG}/com.godot.game.GodotApp", t=120)
+    global launched
+    r = sh(f"am start -W -n {PKG}/com.godot.game.GodotAppLauncher || am start -W -n {PKG}/com.godot.game.GodotApp", t=120)
+    launched = int((re.findall(r"TotalTime: (\d+)", r) or [0])[0])
     if not alive():
         sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
     time.sleep(wait)
@@ -268,6 +273,139 @@ if STORY == "shop":                        # paying at the stand-in for Myket: e
     adb("uninstall", "ir.mservices.market"); time.sleep(3)
     tap(134 * U, 61 * U, 5); tap(297 * U, 716 * U, 1.5); shot("no_market"); time.sleep(8)
     sh("input keyevent 4"); time.sleep(1); pid = check("no Myket on the phone", pid)
+def look_for(*words, tries=6):
+    """The middle of something in a window of the phone itself (the game has no such names)."""
+    for _ in range(tries):
+        sh("uiautomator dump /sdcard/w.xml")
+        t = sh("cat /sdcard/w.xml")
+        for w in words:
+            for n in re.findall(r"<node [^>]*>", t):
+                b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+                if b and re.search(rf'(text|resource-id|content-desc)="[^"]*{w}', n):
+                    x0, y0, x1, y1 = map(int, b.groups())
+                    return (x0 + x1) / 2, (y0 + y1) / 2
+        time.sleep(1.5)
+    return None
+
+
+def window():
+    return " ".join(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").split())
+
+
+def school():
+    keep("school")
+    f = f"{OUT}/saves/school.dat"
+    return open(f, "rb").read() if os.path.exists(f) else b""
+
+
+if STORY == "keep":                        # places from tools/keep_shot.gd, 720 x 1280
+    cog = (42 * U, 61 * U)
+    sh("rm -f /sdcard/Download/*.sand")
+    tap(*cog, 3); shot("settings")
+    tap(143 * U, 621 * U, 4); shot("bell_on", False)      # the reminder; from Android 13 on the phone asks
+    yes = look_for("permission_allow_button", tries=3) if SDK >= 33 else None
+    if SDK >= 33 and not yes:
+        fault("BAD the phone did not ask for the reminder")
+    if yes:
+        tap(*yes, 3)
+    if "android.settings" in window():
+        fault("BAD the settings of the phone opened instead of the question"); sh("input keyevent 4"); time.sleep(2)
+    shot("bell_allowed")
+    sh("input keyevent 4"); time.sleep(2)
+    # a file to keep
+    tap(*cog, 3); tap(360 * U, 723 * U, 3); shot("backup")
+    tap(360 * U, 826 * U, 6); shot("picker", False)
+    ok = look_for("android:id/button1", 'SAVE"', 'Save"')
+    if not ok:
+        fault("BAD no window to save a file: " + window())
+    else:
+        tap(*ok, 5)
+    shot("saved")
+    files = sh("find /sdcard/ -name '*.sand' -size +2k 2>/dev/null").split()
+    print("files", files, sh("ls -l /sdcard/Download"))
+    if not files:
+        fault("BAD the backup was not written")
+    else:
+        adb("pull", files[0], OUT + "/school.sand")
+    # to another app
+    tap(*cog, 3); tap(360 * U, 723 * U, 3); tap(360 * U, 738 * U, 6); shot("chooser", False)
+    print("chooser:", window())
+    if not re.search("Chooser|Resolver|intentresolver", window()):
+        fault("BAD no list of apps to send to")
+    sh("input keyevent 4"); time.sleep(3)
+    if not front():
+        sh("input keyevent 4"); time.sleep(3)
+    pid = check("after sending", pid); sh("input keyevent 4"); time.sleep(2)
+    # an older day may not come back over a newer one
+    tap(*cog, 3); tap(360 * U, 723 * U, 3); tap(360 * U, 914 * U, 3); shot("ask_back"); sh("input keyevent 4"); time.sleep(1); sh("input keyevent 4"); time.sleep(2)
+    before = school()
+    # a new phone: nothing of the game is left but the file
+    sh(f"am force-stop {PKG}; pm clear {PKG}"); time.sleep(2)
+    pid = start(20); shot("new_phone")
+    tap(94 * U, H - 61 * U, 6); shot("open_file", False)
+    f = look_for("oath-of-sand", tries=3)
+    if not f:                              # the list shows another place first: the menu, then the downloads
+        m = look_for("Show roots", tries=2)
+        if m:
+            tap(*m, 3)
+            d = look_for('Downloads"', tries=2)
+            if d: tap(*d, 4)
+        shot("open_file_2", False); f = look_for("oath-of-sand", tries=3)
+    if not f:
+        fault("BAD the file is not in the list: " + window())
+    else:
+        tap(*f, 8); shot("came_back")
+        after = school()
+        same = b"Sparta" in after and len(after) > 9000 and abs(len(after) - len(before)) < 4000
+        print(f"{'ok  ' if same else 'BAD '} the school on the new phone: {len(before)} bytes before, {len(after)} after")
+        if not same:
+            fault("BAD the school did not come back")
+        pid = check("the school came back", pid)
+    # the reminder: the phone lies there with the game shut
+    tap(*cog, 3); tap(143 * U, 621 * U, 4); yes = look_for("permission_allow_button", tries=3) if SDK >= 33 else None
+    if yes: tap(*yes, 3)
+    sh("input keyevent 4"); time.sleep(1)
+    clock(1, 8, 0); time.sleep(4); shot("next_morning")
+    sh("input keyevent 4"); time.sleep(3)
+    sh("input keyevent 3"); time.sleep(4)
+    def rang():
+        return sh("logcat -d -s OathPhone:I").count("rang ")
+    def list_():
+        return [int(x) for x in re.findall(r"&quot;at&quot;:([\d.]+?)(?:\.0)?[,}]", sh(f"cat /data/data/{PKG}/shared_prefs/bells.xml"))]
+    bells = list_()
+    print("bells", [time.strftime("%m-%d %H:%M", time.gmtime(b + 12600)) for b in bells], "now", sh("date"))
+    if not bells:
+        fault("BAD no bell is hanging: " + sh(f"cat /data/data/{PKG}/shared_prefs/bells.xml")[:300])
+    for n, at in enumerate(bells[:2]):
+        if n == 0:
+            sh(f"am kill {PKG}"); time.sleep(1); print("in memory:", sh(f"pidof {PKG}") or "no")
+        else:                              # the phone was off in between: all alarms are gone, the game hangs them up again
+            sh(f"kill -9 $(pidof {PKG})"); time.sleep(1); sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -p {PKG}"); time.sleep(3)
+        old, t0 = rang(), time.time()
+        t = time.gmtime(at - 25)
+        sh(f"date -u {time.strftime('%m%d%H%M%Y.%S', t)}")
+        while rang() == old and time.time() - t0 < 420:
+            time.sleep(5)
+        note = sh(f"dumpsys notification --noredact | grep -A60 'pkg={PKG}' | grep -E 'android.title|android.text' | head -4")
+        print(f"bell {n}: after {time.time() - t0:.0f} s,", note)
+        if rang() == old or "android.text" not in note:
+            fault(f"BAD bell {n} did not ring")
+        sh("cmd statusbar expand-notifications"); time.sleep(2); shot(f"bell_{n}", False)
+        if n == 1:                         # a touch opens the game
+            b = look_for("نبرد", tries=2)
+            if b:
+                tap(*b, 14)
+                if not front(): fault("BAD the reminder did not open the game")
+            else:
+                print("NOTE the reminder was not found in the bar"); sh("cmd statusbar collapse")
+        sh("cmd statusbar collapse"); time.sleep(1)
+    pid = start(12); shot("after_bells")
+    if PKG in sh("dumpsys notification --noredact | grep 'NotificationRecord'"):
+        fault("BAD the reminder still hangs there")
+    sh(f"am force-stop {PKG}; pm clear {PKG}"); clock(0, 12, 0)      # the rest of the story starts from the beginning
+    pid = start(20); tap(W / 2, H - 885 * U, 4); adb("shell", "input", "text", "Sparta"); time.sleep(2)
+    if "mInputShown=true" in sh("dumpsys input_method"): sh("input keyevent 4"); time.sleep(1)
+    tap(W / 2, H - 92 * U, 6)
 for i, n in enumerate(["home", "team", "market", "league", "school"]):
     tap(W - W * (i + 0.5) / 5, H - 60 * U, 2)
     sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .35)} 350"); time.sleep(1)
@@ -295,6 +433,7 @@ pid = check("wild fingers 0", pid)
 keep("day_0")
 
 # ------------------------------------------------------------------ day after day
+mbs, kbs, starts = [], [], []
 for d in range(1, DAYS + 1):
     way = d % 3
     if way == 0:                           # killed by the system over night
@@ -306,10 +445,21 @@ for d in range(1, DAYS + 1):
     if way == 0: pid = now
     pid = check(f"day {d} begins", pid)
     shot(f"day_{d}")
-    wild(d, 330)
+    wild(d, 90 if STORY == "season" else 330)
     pid = check(f"day {d} wild fingers", pid)
     last = memory(f"day {d}")
     keep(f"day_{d}")
+    mbs.append(last); kbs.append(os.path.getsize(f"{OUT}/saves/day_{d}.dat") // 1024 if os.path.exists(f"{OUT}/saves/day_{d}.dat") else 0)
+    if way == 0:
+        starts.append(launched)
+
+if STORY == "season":
+    print("SEASON memory", *mbs); print("SEASON save KB", *kbs); print("SEASON start ms", *starts)
+    third = max(1, len(mbs) // 3)
+    if sum(mbs[-third:]) > 1.5 * sum(mbs[:third]):
+        fault("BAD memory grows with the weeks")
+    if sorted(starts)[len(starts) // 2] > 0 and sum(starts[-4:]) > 2.5 * sum(starts[:4]):
+        fault("BAD the game opens more and more slowly")
 
 # ------------------------------------------------------------------ the story of this phone
 def poke(n):
@@ -456,7 +606,7 @@ if last > max(450, first * 3):
     fault(f"BAD memory grew from {first} to {last} MB")
 
 log = adb("logcat", "-d", t=120).decode(errors="replace").splitlines()
-mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l or "ProcessPhoenix" in l or "OathShop" in l or "FakeShop" in l or "phoenix" in l]
+mine = [l for l in log if "godot" in l.lower() or PKG in l or "GLThread" in l or "EglHelper" in l or "ProcessPhoenix" in l or "OathShop" in l or "FakeShop" in l or "OathPhone" in l or "phoenix" in l]
 bad = [l for l in mine if re.search(r"SCRIPT ERROR|Lambda capture|Program linking failed|FATAL|ANR in " + PKG + r"|signal \d+ \(SIG|USER ERROR|Out of memory|E godot +: +ERROR", l) and "shader_file_header" not in l and "variant_size" not in l]      # half a shader in the cache: it is made again
 bad += [l for l in log if "F DEBUG" in l and "libgodot" in l and l not in bad][:6]
 open(f"{OUT}/fell.txt", "w").write("\n".join(l for l in log if "F DEBUG" in l))

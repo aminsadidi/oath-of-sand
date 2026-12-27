@@ -68,6 +68,7 @@ func _ready() -> void:
 	var had: bool = App.game != null or App.load_save()
 	App.music("home")
 	if had:
+		App.device.here(true)
 		enter()
 	else:
 		Intro.build(self)
@@ -289,36 +290,49 @@ func _top() -> void:
 	_bar.add_child(p)
 
 
-## Sound, music, thanks, new start.
+## Sound, music, reminder, backup, thanks, new start.
 func settings() -> void:
 	if not _pops.is_empty():
 		return
 	var box: VBoxContainer = pop("تنظیمات")
 	for q: Array in [["shout", "صدای میدان", "sound"], ["smile", "موسیقی", "tunes"]]:
-		var p: PanelContainer = UI.plate("panel", 14)
-		var r: HBoxContainer = UI.row(14)
-		r.add_child(UI.icon(q[0], 50))
-		r.add_child(UI.grow(UI.label(q[1], 26, UI.SAND, UI.BOLD)))
-		var b: Button = UI.button("روشن" if App.get(q[2]) else "خاموش", func() -> void: pass, "green" if App.get(q[2]) else "dark", 24)
-		b.custom_minimum_size.x = 170
-		b.pressed.connect(func() -> void:
-			App.set(q[2], not App.get(q[2]))
+		box.add_child(_switch(q[0], q[1], App.get(q[2]), func(on: bool) -> void:
+			App.set(q[2], on)
 			App.music("home")
-			App.save()
-			close()
-			settings())
-		r.add_child(b)
-		p.add_child(r)
-		box.add_child(p)
+			App.save()))
+	if App.device.bridge:
+		box.add_child(_switch("clock", "یادآور نبرد", App.bell == Device.ON, App.device.set_bell))
+		if App.device.muted():
+			box.add_child(UI.button("گوشی اجازه‌ی اعلان نداده؛ درستش کن", func() -> void:
+				close()
+				App.device.set_bell(true), "red", 21))
+	box.add_child(UI.button("پشتیبان مدرسه", func() -> void: SafePage.open(self), "dark", 24, "chest"))
 	box.add_child(UI.button("سازندگان و سپاس", func() -> void: SchoolPage.thanks(self), "dark", 24, "scroll"))
 	box.add_child(UI.button("شروع دوباره", func() -> void: ask("مدرسه‌ی تازه", "همه چیز پاک می‌شود و دیگر برنمی‌گردد. مطمئنی؟", "پاک کن و از نو بساز", func() -> void:
+		App.device.remember()
 		App.game = null
+		App.device.ring()
 		App.wipe()
 		tab = "home"
 		sub.clear()
 		close_all()
 		Intro.build(self), "red"), "dark", 24))
 	box.add_child(UI.label("سوگند شن، نسخه‌ی %s" % ProjectSettings.get_setting("application/config/version", ""), 18, UI.MUTED))
+
+
+func _switch(icon: String, text: String, on: bool, turn: Callable) -> Control:
+	var p: PanelContainer = UI.plate("panel", 14)
+	var r: HBoxContainer = UI.row(14)
+	r.add_child(UI.icon(icon, 50))
+	r.add_child(UI.grow(UI.label(text, 26, UI.SAND, UI.BOLD)))
+	var b: Button = UI.button("روشن" if on else "خاموش", func() -> void:
+		turn.call(not on)
+		close()
+		settings(), "green" if on else "dark", 24)
+	b.custom_minimum_size.x = 170
+	r.add_child(b)
+	p.add_child(r)
+	return p
 
 
 ## The road of fame: what every level of the school opens.

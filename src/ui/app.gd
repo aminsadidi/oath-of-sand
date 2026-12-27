@@ -6,6 +6,7 @@ const SAVE: String = "user://save.dat"
 var game: Game
 var sound: bool = true
 var tunes: bool = true
+var bell: int = Device.UNASKED       ## the reminder before a fight
 var _tune: AudioStreamPlayer
 var _tune_id: String = ""
 var _crowd: AudioStreamPlayer
@@ -15,6 +16,7 @@ var _soon: Timer
 var _first: int = 0                  ## when the first touch that is not saved yet came
 var warm: Warm
 var pay: Pay
+var device: Device
 
 
 func _ready() -> void:
@@ -27,6 +29,8 @@ func _ready() -> void:
 	add_child(warm)
 	pay = Pay.new()
 	add_child(pay)
+	device = Device.new()
+	add_child(device)
 
 
 func sfx(id: String, db: float = -6.0, pitch: float = 1.0) -> void:
@@ -131,7 +135,7 @@ func save() -> bool:
 	var f: FileAccess = FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if not f:
 		return false
-	var ok: bool = f.store_var({"game": game.to_save(), "sound": sound, "tunes": tunes})
+	var ok: bool = f.store_var({"game": game.to_save(), "sound": sound, "tunes": tunes, "bell": bell})
 	f.close()
 	if not ok:                               # the phone is full: keep what is there
 		return false
@@ -148,6 +152,7 @@ func load_save() -> bool:
 			game = Game.from_save(d["game"])
 			sound = d.get("sound", true)
 			tunes = d.get("tunes", true)
+			bell = d.get("bell", Device.UNASKED)
 			return true
 	return false
 
@@ -165,12 +170,11 @@ func _read(path: String) -> Dictionary:
 	if not f or f.get_length() < 9 or f.get_32() + 4 > f.get_length():       # cut short
 		return {}
 	f.seek(0)
-	var d: Variant = f.get_var()
-	if not (d is Dictionary) or not (d.get("game") is Dictionary) or not d["game"].has_all(["rng", "v", "glads", "teams"]):
-		return {}
-	return d
+	return Backup.whole(f.get_var())
 
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
 		save()
+	if device and game and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED]:
+		device.here(what == NOTIFICATION_APPLICATION_RESUMED)

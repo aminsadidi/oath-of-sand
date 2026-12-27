@@ -184,6 +184,9 @@ static func result(m: Main, b: Battle, me: int, dead: Array, out: Dictionary, ow
 				nc.add_child(line())
 		np.add_child(nc)
 		box.add_child(np)
+	var star: Dictionary = HeroCard.star(b, me, dead) if win and not own and not out.has("cleared") else {}
+	if not star.is_empty() and App.device.bridge:
+		box.add_child(UI.button("کارت قهرمان برای دوستان", func() -> void: HeroCard.open(m, star, b, me), "dark", 24, "laurel"))
 	box.add_child(UI.button("برگشت به مدرسه", m.close, "gold"))
 
 

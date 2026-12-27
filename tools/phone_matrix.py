@@ -27,10 +27,18 @@ def phones(many, first):
             if i >= 296:
                 story, api, image = ["days", "full"][i % 2], "30", "google_apis"
                 extra = {"build": "arm32", "image": "system-images;android-30;google_apis;x86", "ram": 3072}
+        if 300 <= i < 340:                   # backup, reminder and the card of a hero, on every Android
+            story, name, size, density = "keep", "small", "720x1280", 320
+            api, image = ANDROID[(i - 300) % 12].split(";")
+            extra = {"locale": "en-US", "ram": max(RAM[i % 4], 3072 if int(api) >= 34 else 2048)}      # the robot reads the windows of the phone
+        elif i >= 340:                       # weeks and months on weak phones
+            story = "season"
+            name, size, density = SCREEN[[0, 1, 5, 2][i % 4]]
+            api, image = ANDROID[[1, 3, 5, 8, 10, 4][i % 6]].split(";")
         yield {"id": f"{i:03d}-a{api}{'-16k' if '16k' in image else ''}-{name}{'' if i < 60 else '-' + story}", "image": f"system-images;android-{api};{image};x86_64", "size": size, "density": density,
                "ram": max(RAM[i % len(RAM)], 2048 if float(api) >= 31 else 0, 3072 if float(api) >= 35 else 0),
                "build": "debug" if i % 3 else "release", "seed": i, "locale": LOCALE[(i // 2) % 4], "font": [1.0, 1.3, 1.0, 0.85, 1.5][i % 5], "dark": i % 2, "gpu": "swiftshader_indirect" if api == "37.0" else "swangle_indirect", "nav": ["gestural", "threebutton"][(i // 3) % 2],
-               "story": story, **extra}
+               "story": story, "cores": 2 if story == "season" else 4, **extra}
 
 
 print(json.dumps({"include": list(phones(int(sys.argv[1]), int(sys.argv[2])))}))

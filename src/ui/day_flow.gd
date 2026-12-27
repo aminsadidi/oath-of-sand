@@ -141,6 +141,23 @@ static func surprise(m: Main) -> void:
 		_soon(m, 0.5, func() -> void:
 			if not g.s["event"].is_empty():
 				HomePage.event(m))
+	elif App.device.wants_to_ask():
+		_soon(m, 0.6, func() -> void: _offer_bell(m))
+
+
+## Before the first hour he has to wait for. Asked once; later it stands in the settings.
+static func _offer_bell(m: Main) -> void:
+	if not App.device.wants_to_ask():
+		return
+	var box: VBoxContainer = m.pop("خبرت کنیم؟", func() -> void:
+		if App.bell == Device.UNASKED:
+			App.device.set_bell(false))
+	box.add_child(NightView.emblem("clock", true))
+	box.add_child(UI.wrap("نبردها ساعت دارند و اگر نباشی، بچه‌ها بدون تو می‌جنگند. می‌خواهی نیم ساعت قبل از هر نبرد گوشی خبرت کند؟", 25, UI.SAND, UI.BOLD))
+	box.add_child(UI.button("آره، خبرم کن", func() -> void:
+		App.device.set_bell(true)
+		m.close(), "gold", 28))
+	box.add_child(UI.button("نه", m.close, "dark", 24))
 
 
 ## After a moment, if the player still stands in the empty yard. Dies together with the screen.

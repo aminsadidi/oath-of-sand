@@ -4,6 +4,16 @@ extends Node
 ## godot --path . res://tools/touch_player.tscn -- <seed> <seconds> [picture folder]
 
 const RULES: GDScript = preload("res://tools/rules.gd")
+
+
+class Bridge extends RefCounted:     ## a phone that lets everything happen
+	func bells(_a: Object, l: String) -> void: assert(JSON.parse_string(l) is Array)
+	func here(_a: Object, _is: bool) -> void: pass
+	func may(_a: Object) -> bool: return randf() < 0.5
+	func ask(_a: Object) -> void: pass
+	func send(_a: Object, _path: String, _kind: String, _head: String, _text: String) -> bool: return randf() < 0.8
+
+
 var _m: Main
 var _seen: Dictionary = {}           ## what was touched, how often
 var _said: Dictionary = {}
@@ -25,6 +35,7 @@ func _ready() -> void:
 	seed(int(a[0]))
 	_dir = a[2] if a.size() > 2 else ""
 	App.wipe()
+	App.device.bridge = Bridge.new()
 	App.sound = int(a[0]) % 2 == 0
 	_fast = [12, 30, 60][int(a[0]) % 3]
 	Clock.at = 20000 * Clock.DAY - Clock.EAST + (7 + int(a[0]) % 14) * 3600

@@ -44,11 +44,15 @@ static func build(m: Main) -> void:
 	name.add_theme_stylebox_override("focus", Plate.of("tile", 10, UI.GOLD))
 	c.add_child(name)
 	c.add_child(Crest.editor(pick, 190))
-	c.add_child(UI.button("سوگند می‌خورم", func() -> void:
+	var last: HBoxContainer = UI.row(12)
+	c.add_child(last)
+	last.add_child(UI.grow(UI.button("سوگند می‌خورم", func() -> void:
 		var t: String = name.text.strip_edges()
 		if t.length() < 2:
 			m.toast("یک نام برای مدرسه‌ات بنویس.", true)
 			return
 		App.game = Game.start(t, pick["sign"], pick["a"], randi())
 		Crest.keep(pick)
-		m.enter(), "gold", 34))
+		m.enter(), "gold", 34)))
+	if App.device.picker:                                     # beside the other: on a small screen there is no line to spare
+		last.add_child(UI.button("پشتیبان\nدارم", func() -> void: SafePage.back(m), "dark", 20))

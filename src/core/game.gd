@@ -8,6 +8,7 @@ const HOURS: Array[int] = [12, 17, 19, 21, 23]
 ## A season: l = league fight, c = cup fight. There is exactly one official fight every day.
 const CAL: Array[String] = ["l", "l", "c", "l", "l", "c", "l", "l", "c", "l", "l", "c", "l"]
 const DAYS: int = 13
+const FORM: int = 5                  ## of the save, see from_save
 const MAX_SIDE: int = 5
 ## One entry for each of the ten leagues, the poorest first.
 const MONEY: Array[int] = [100, 132, 170, 216, 270, 338, 420, 525, 650, 800]
@@ -29,7 +30,7 @@ static func start(school: String, emblem: int, color: int, seed_value: int) -> G
 	var g: Game = Game.new()
 	g.rng = Pcg32.new(seed_value)
 	g.s = {
-		"v": 5, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": LAST,
+		"v": FORM, "school": school, "emblem": emblem, "color": color, "day": 1, "season": 1, "sday": 1, "league": LAST,
 		"coins": 120, "gems": 40, "fame": 0, "glads": [], "items": [], "shop": [], "market": [], "bonds": {},
 		"build": {"yard": 0, "infirmary": 0, "barracks": 0, "kitchen": 0, "smithy": 0, "arena": 0}, "work": {},
 		"trainers": [], "camp_slots": 1, "teams": [], "fixtures": [], "lineup": [], "orders": [], "played": [],
@@ -271,7 +272,12 @@ func size_today() -> int:
 
 
 func today() -> Array:
-	return Cup.pairs(self) if is_cup() else s["fixtures"][round_of(int(s["sday"]))]
+	return pairs_of(int(s["sday"]))
+
+
+## Who meets whom on a day of this season; for the cup only until its next round.
+func pairs_of(day: int) -> Array:
+	return Cup.pairs(self) if is_cup(day) else s["fixtures"][round_of(day)]
 
 
 ## League team or free cup fighter.
@@ -287,7 +293,12 @@ func my_pair() -> Array:
 
 
 func hour_of(pair: Array) -> int:
-	return HOURS[(today().find(pair) + int(s["sday"]) * 2) % 5]
+	return hour(today().find(pair), int(s["sday"]))
+
+
+## The hour of the fight number <at> of a day.
+static func hour(at: int, day: int) -> int:
+	return HOURS[(at + day * 2) % 5]
 
 
 func is_played(pair: Array) -> bool:
