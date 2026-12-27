@@ -75,5 +75,18 @@ func _run() -> void:
 		m.close_all()
 		g.s["league"] = [7, 1, 1][k]
 		Night.end_day(g)
-	await get_tree().create_timer(0.3).timeout
+	for rnd: int in 12:                # the page after a won first fight, scrolled down as the robot does it
+		App.game = Game.start("Sparta", 7, 2, rnd)
+		Clock.begin(App.game)
+		var pr: Array = App.game.my_pair()
+		var f: Battle = Field.make_battle(App.game, pr)
+		f.run_all()
+		if f.winner != pr.find(0):
+			continue
+		FightFlow.result(m, f, pr.find(0), [], Field.apply_battle(App.game, pr, f, []), false, Coach.keep(f))
+		await get_tree().create_timer(0.5).timeout
+		var sc: ScrollContainer = m._pops.back().find_children("*", "ScrollContainer", true, false)[0]
+		sc.scroll_vertical = 9999
+		await _shot("result_%d" % rnd, 0.4)
+		m.close_all()
 	get_tree().quit()

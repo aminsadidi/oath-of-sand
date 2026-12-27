@@ -281,7 +281,7 @@ def look_for(*words, tries=6):
         for w in words:
             for n in re.findall(r"<node [^>]*>", t):
                 b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-                if b and re.search(rf'(text|resource-id|content-desc)="[^"]*{w}', n):
+                if b and re.search(w if w.startswith("text=") else rf'(text|resource-id|content-desc)="[^"]*{w}', n):
                     x0, y0, x1, y1 = map(int, b.groups())
                     return (x0 + x1) / 2, (y0 + y1) / 2
         time.sleep(1.5)
@@ -292,9 +292,9 @@ def window():
     return " ".join(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").split())
 
 
-def school():
-    keep("school")
-    f = f"{OUT}/saves/school.dat"
+def school(name):                          # each under its own name: an old copy must not pass for the new one
+    keep(name)
+    f = f"{OUT}/saves/{name}.dat"
     return open(f, "rb").read() if os.path.exists(f) else b""
 
 
@@ -315,6 +315,12 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     # a file to keep
     tap(*cog, 3); tap(360 * U, 723 * U, 3); shot("backup")
     tap(360 * U, 826 * U, 6); shot("picker", False)
+    if SDK <= 25:   # it opens on "Recent", where nothing can be written: the menu, then the downloads
+        m = look_for("Show roots", tries=3)
+        if m: tap(*m, 3)
+        d = look_for('text="Downloads"', tries=3)
+        if d: tap(*d, 4)
+        shot("picker_downloads", False)
     ok = look_for("android:id/button1", 'SAVE"', 'Save"')
     if not ok:
         fault("BAD no window to save a file: " + window())
@@ -338,24 +344,29 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     pid = check("after sending", pid); sh("input keyevent 4"); time.sleep(2)
     # an older day may not come back over a newer one
     tap(*cog, 3); tap(360 * U, 723 * U, 3); tap(360 * U, 914 * U, 3); shot("ask_back"); sh("input keyevent 4"); time.sleep(1); sh("input keyevent 4"); time.sleep(2)
-    before = school()
+    before = school("before")
     # a new phone: nothing of the game is left but the file
     sh(f"am force-stop {PKG}; pm clear {PKG}"); time.sleep(2)
     pid = start(20); shot("new_phone")
     tap(94 * U, H - 61 * U, 6); shot("open_file", False)
-    f = look_for("oath-of-sand", tries=3)
+    FILE = 'text="oath-of-sand'
+    f = look_for(FILE, tries=3)
     if not f:                              # the list shows another place first: the menu, then the downloads
         m = look_for("Show roots", tries=2)
         if m:
             tap(*m, 3)
             d = look_for('Downloads"', tries=2)
             if d: tap(*d, 4)
-        shot("open_file_2", False); f = look_for("oath-of-sand", tries=3)
+        shot("open_file_2", False); f = look_for(FILE, tries=3)
     if not f:
         fault("BAD the file is not in the list: " + window())
     else:
-        tap(*f, 8); shot("came_back")
-        after = school()
+        tap(*f, 8)
+        if not front():                    # some lists only mark the file with the first touch
+            o = look_for('text="(OPEN|Open|SELECT|Select)"', tries=2)
+            if o: tap(*o, 8)
+        shot("came_back")
+        after = school("after")
         same = b"Sparta" in after and len(after) > 9000 and abs(len(after) - len(before)) < 4000
         print(f"{'ok  ' if same else 'BAD '} the school on the new phone: {len(before)} bytes before, {len(after)} after")
         if not same:
@@ -406,6 +417,23 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     pid = start(20); tap(W / 2, H - 885 * U, 4); adb("shell", "input", "text", "Sparta"); time.sleep(2)
     if "mInputShown=true" in sh("dumpsys input_method"): sh("input keyevent 4"); time.sleep(1)
     tap(W / 2, H - 92 * U, 6)
+    # the first fight; if it is won, the card of the hero is drawn on this phone and handed to another app
+    tap(429 * U, 1078 * U, 3)
+    for k in range(4):
+        sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .2)} 200")
+    time.sleep(1); tap(W * .5, H - 130 * U, 100); shot("result")
+    for k in range(5):
+        sh(f"input swipe {W // 2} {int(H * .7)} {W // 2} {int(H * .3)} 200")
+    time.sleep(2); shot("result_end"); tap(360 * U, 1051 * U, 4); shot("card"); tap(360 * U, 1048 * U, 6); shot("card_sent", False)
+    if "sent image/jpeg" in sh("logcat -d -s OathPhone:I"):
+        adb("pull", f"/data/data/{PKG}/files/hero.jpg", OUT + "/hero.jpg")
+        print("CARD sent:", re.search("Chooser|Resolver|intentresolver", window()) is not None, os.path.getsize(OUT + "/hero.jpg") if os.path.exists(OUT + "/hero.jpg") else "no file")
+    else:
+        print("NOTE no card: the fight was lost or still going on")
+    for k in range(4):
+        sh("input keyevent 4"); time.sleep(1.5)
+        if not front(): start(4)
+    pid = check("the card of the hero", pid)
 for i, n in enumerate(["home", "team", "market", "league", "school"]):
     tap(W - W * (i + 0.5) / 5, H - 60 * U, 2)
     sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .35)} 350"); time.sleep(1)
