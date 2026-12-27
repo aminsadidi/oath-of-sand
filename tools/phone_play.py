@@ -34,6 +34,17 @@ def fault(text):
     print(text)
 
 
+def picture():
+    """A screenshot. An old emulator sometimes breaks off in the middle of one: then once more."""
+    p = b""
+    for _ in range(4):
+        p = adb("exec-out", "screencap", "-p")
+        if p[-8:-4] == b"IEND":
+            break
+        time.sleep(2)
+    return p if p[-8:-4] == b"IEND" else b""
+
+
 def shades(png, top=0.125):
     """How many different grey levels a screenshot has below <top>: a dead or empty screen has almost none."""
     if png[:8] != b"\x89PNG\r\n\x1a\n":
@@ -59,14 +70,14 @@ def loading(png):
 def shot(name, full=True):
     global shots
     shots += 1
-    p = adb("exec-out", "screencap", "-p")
+    p = picture()
     open(f"{OUT}/{shots:02d}_{name}.png", "wb").write(p)
     if full and "turn" not in name and "size" not in name and loading(p):      # (a small window has nothing below either)
         # an emulator without a graphics card needs long for its first picture
         t = time.time()
         while loading(p) and time.time() - t < 60:
             time.sleep(3)
-            p = adb("exec-out", "screencap", "-p")
+            p = picture()
         print(f"SLOW start before {name}: {time.time() - t:.0f} s more")
         open(f"{OUT}/{shots:02d}_{name}_started.png", "wb").write(p)
         if loading(p):
@@ -74,7 +85,7 @@ def shot(name, full=True):
     n = shades(p)
     if full and n < 12:                    # slow, or really black?
         time.sleep(8)
-        p = adb("exec-out", "screencap", "-p")
+        p = picture()
         open(f"{OUT}/{shots:02d}_{name}_later.png", "wb").write(p)
         if shades(p) < 12:
             fault(f"BLANK {name}: {n} shades")
@@ -375,6 +386,16 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
             f = None if front() else look_for(FILE, tries=2)
             if not f:
                 break
+        if not front():                    # the keys choose a file where the finger does not
+            for key in ("61", "61", "61", "61", "20", "66"):
+                sh(f"input keyevent {key}"); time.sleep(1)
+            time.sleep(6); print("PICKER by the keys:", bool(front())); shot("picker_keys", False)
+        if not front():                    # the same list opened without the game: does a touch choose there?
+            sh("am force-stop com.android.documentsui; am force-stop com.google.android.documentsui"); time.sleep(3)
+            sh("am start -a android.intent.action.OPEN_DOCUMENT -c android.intent.category.OPENABLE -t '*/*'"); time.sleep(8)
+            c = look_for(FILE, tries=3)
+            if c: tap(*c, 8)
+            print("PICKER without the game: file", c, "still open after the touch:", "documentsui" in window()); shot("picker_alone", False)
         if not front():                    # some lists only mark the file with the first touch
             o = look_for('text="(OPEN|Open|SELECT|Select)"', tries=2)
             if o: tap(*o, 8)
@@ -593,12 +614,12 @@ elif STORY == "flip":                      # left and opened again quickly, many
         sh(f"am start -n {PKG}/com.godot.game.GodotAppLauncher"); time.sleep(random.choice([0.1, 0.4, 1, 2]))
         if k % 3 == 2:
             time.sleep(6)
-            p = adb("exec-out", "screencap", "-p")
+            p = picture()
             if shades(p) < 12:
                 dark += 1
                 open(f"{OUT}/flip_{k}.png", "wb").write(p)
                 time.sleep(12)
-                p = adb("exec-out", "screencap", "-p")
+                p = picture()
                 open(f"{OUT}/flip_{k}_later.png", "wb").write(p)
                 if shades(p) < 12:
                     fault(f"BLANK flip {k}: dark for 18 s")
