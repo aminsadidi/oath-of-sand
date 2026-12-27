@@ -324,8 +324,11 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     ok = look_for("android:id/button1", 'SAVE"', 'Save"')
     if not ok:
         fault("BAD no window to save a file: " + window())
-    else:
+    for _ in range(3):                     # the first touch may only close the menu at the side
+        if not ok or front():
+            break
         tap(*ok, 5)
+        ok = None if front() else look_for("android:id/button1", 'SAVE"', 'Save"', tries=2)
     shot("saved")
     files = sh("find /sdcard/ -name '*.sand' -size +2k 2>/dev/null").split()
     print("files", files, sh("ls -l /sdcard/Download"))
@@ -361,7 +364,11 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     if not f:
         fault("BAD the file is not in the list: " + window())
     else:
-        tap(*f, 8)
+        for _ in range(3):
+            tap(*f, 8)
+            f = None if front() else look_for(FILE, tries=2)
+            if not f:
+                break
         if not front():                    # some lists only mark the file with the first touch
             o = look_for('text="(OPEN|Open|SELECT|Select)"', tries=2)
             if o: tap(*o, 8)
@@ -421,7 +428,12 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     tap(429 * U, 1078 * U, 3)
     for k in range(4):
         sh(f"input swipe {W // 2} {int(H * .75)} {W // 2} {int(H * .2)} 200")
-    time.sleep(1); tap(W * .5, H - 130 * U, 100); shot("result")
+    time.sleep(1); tap(W * .5, H - 130 * U, 12)
+    for k in range(20):                    # "to the end" and "go on" between the rounds, while the save says that the fight is on
+        if b"\x04\0\0\0live" not in school(f"fight_{k}"):
+            break
+        tap(85 * U, 1168 * U, 5); shot(f"fight_{k}"); tap(520 * U, 1193 * U, 6)
+    time.sleep(12); shot("result")
     for k in range(5):
         sh(f"input swipe {W // 2} {int(H * .7)} {W // 2} {int(H * .3)} 200")
     time.sleep(2); shot("result_end"); tap(360 * U, 1051 * U, 4); shot("card"); tap(360 * U, 1048 * U, 6); shot("card_sent", False)
