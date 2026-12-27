@@ -17,6 +17,7 @@ var _first: int = 0                  ## when the first touch that is not saved y
 var warm: Warm
 var pay: Pay
 var device: Device
+var _away: bool = false              ## in the back
 
 
 func _ready() -> void:
@@ -31,6 +32,13 @@ func _ready() -> void:
 	add_child(pay)
 	device = Device.new()
 	add_child(device)
+
+
+## A finger may be quicker than the screen: what it opens before the first picture after the return would be made without
+## the graphics card, and the engine falls. So nothing is touched until the game draws again.
+func _process(_delta: float) -> void:
+	if not _away and get_tree().root.is_input_disabled():
+		get_tree().root.set_disable_input(false)
 
 
 func sfx(id: String, db: float = -6.0, pitch: float = 1.0) -> void:
@@ -176,5 +184,10 @@ func _read(path: String) -> Dictionary:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
 		save()
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_away = true
+		get_tree().root.set_disable_input(true)
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_away = false
 	if device and game and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED]:
 		device.here(what == NOTIFICATION_APPLICATION_RESUMED)

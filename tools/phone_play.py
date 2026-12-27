@@ -316,10 +316,12 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
     tap(*cog, 3); tap(360 * U, 723 * U, 3); shot("backup")
     tap(360 * U, 826 * U, 6); shot("picker", False)
     if SDK <= 25:   # it opens on "Recent", where nothing can be written: the menu, then the downloads
+        if "mInputShown=true" in sh("dumpsys input_method"): sh("input keyevent 4"); time.sleep(2)      # the keyboard hides the button
         m = look_for("Show roots", tries=3)
         if m: tap(*m, 3)
         d = look_for('text="Downloads"', tries=3)
         if d: tap(*d, 4)
+        tap(690 * U, 640 * U, 2)           # the menu stays open until somebody touches beside it
         shot("picker_downloads", False)
     ok = look_for("android:id/button1", 'SAVE"', 'Save"')
     if not ok:
@@ -360,12 +362,16 @@ if STORY == "keep":                        # places from tools/keep_shot.gd, 720
             tap(*m, 3)
             d = look_for('Downloads"', tries=2)
             if d: tap(*d, 4)
+            if SDK <= 25: tap(690 * U, 640 * U, 2)
         shot("open_file_2", False); f = look_for(FILE, tries=3)
     if not f:
         fault("BAD the file is not in the list: " + window())
     else:
-        for _ in range(3):
-            tap(*f, 8)
+        for k in range(4):
+            if k % 2: sh(f"input swipe {int(f[0])} {int(f[1])} {int(f[0])} {int(f[1])} 90"); time.sleep(8)
+            else: tap(*f, 8)
+            if k and not front():
+                print("PICKER", f, window()[:200]); open(f"{OUT}/picker_{k}.xml", "w").write(sh("cat /sdcard/w.xml")); open(f"{OUT}/picker_log.txt", "w").write("\n".join(sh("logcat -d").splitlines()[-1500:]))
             f = None if front() else look_for(FILE, tries=2)
             if not f:
                 break

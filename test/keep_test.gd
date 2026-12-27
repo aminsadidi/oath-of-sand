@@ -164,3 +164,15 @@ func test_silence_until_wanted() -> void:
 	d.set_bell(false)
 	assert_array(b.bells_).is_empty()
 	assert_int(b.asked).is_equal(1)
+
+
+## A finger that is quicker than the screen after the return must not open anything.
+func test_no_touch_before_the_first_picture_after_a_return() -> void:
+	var root: Window = get_tree().root
+	App.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	App._process(0.0)
+	assert_bool(root.is_input_disabled()).is_true()
+	App.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	assert_bool(root.is_input_disabled()).is_true()
+	App._process(0.0)
+	assert_bool(root.is_input_disabled()).is_false()
